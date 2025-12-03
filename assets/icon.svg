@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg width="1024" height="1024" viewBox="0 0 1024 1024" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <!-- Background Gradient -->
+  <defs>
+    <linearGradient id="bgGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#FF6B35"/>
+      <stop offset="50%" style="stop-color:#FF4D7D"/>
+      <stop offset="100%" style="stop-color:#FFC233"/>
+    </linearGradient>
+    <linearGradient id="ringGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#FFFFFF"/>
+      <stop offset="100%" style="stop-color:#FFE1E8"/>
+    </linearGradient>
+  </defs>
+  
+  <!-- Background -->
+  <rect width="1024" height="1024" rx="220" fill="url(#bgGradient)"/>
+  
+  <!-- Decorative Ring -->
+  <circle cx="512" cy="512" r="320" stroke="rgba(255,255,255,0.2)" stroke-width="40" fill="none"/>
+  
+  <!-- Progress Ring (75% complete - showing achievement) -->
+  <circle cx="512" cy="512" r="320" stroke="url(#ringGradient)" stroke-width="40" fill="none"
+    stroke-dasharray="2010" stroke-dashoffset="502" stroke-linecap="round"
+    transform="rotate(-90 512 512)"/>
+  
+  <!-- Center Icon - Rocket/Arrow pointing up -->
+  <g transform="translate(512, 512)">
+    <!-- Main arrow/rocket shape -->
+    <path d="M0 -180 L80 60 L30 60 L30 140 L-30 140 L-30 60 L-80 60 Z" 
+      fill="white" 
+      stroke="none"/>
+    
+    <!-- Flame effect -->
+    <ellipse cx="0" cy="170" rx="35" ry="50" fill="rgba(255,255,255,0.6)"/>
+    <ellipse cx="0" cy="180" rx="20" ry="35" fill="rgba(255,194,51,0.8)"/>
+  </g>
+  
+  <!-- Sparkles/Stars -->
+  <circle cx="220" cy="300" r="15" fill="rgba(255,255,255,0.8)"/>
+  <circle cx="800" cy="350" r="12" fill="rgba(255,255,255,0.6)"/>
+  <circle cx="750" cy="700" r="18" fill="rgba(255,255,255,0.7)"/>
+  <circle cx="280" cy="720" r="10" fill="rgba(255,255,255,0.5)"/>
+</svg>

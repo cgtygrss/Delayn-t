@@ -1,0 +1,487 @@
+/**
+ * Delayn't - Storage Service
+ * Handles all data persistence using AsyncStorage
+ */
+
+import AsyncStorage from '@react-native-async-storage/async-storage';
+
+// Storage Keys
+const KEYS = {
+  GOALS: '@delaynnt_goals',
+  STREAKS: '@delaynnt_streaks',
+  ACHIEVEMENTS: '@delaynnt_achievements',
+  USER_PROFILE: '@delaynnt_user_profile',
+  ONBOARDING_COMPLETE: '@delaynnt_onboarding',
+  DAILY_CHECKINS: '@delaynnt_checkins',
+};
+
+// Types
+export interface Goal {
+  id: string;
+  title: string;
+  description: string;
+  category: string;
+  priority: 'high' | 'medium' | 'low';
+  progress: number;
+  isCompleted: boolean;
+  createdAt: string;
+  completedAt?: string;
+  milestones: Milestone[];
+  lastProgressUpdate: string; // ISO date string of last +10% button press
+}
+
+// Helper function to calculate days delayed since last progress update
+export const calculateDaysDelayed = (lastProgressUpdate: string | undefined): number => {
+  if (!lastProgressUpdate) return 0;
+  const last = new Date(lastProgressUpdate);
+  if (isNaN(last.getTime())) return 0;
+  const now = new Date();
+  const diffTime = Math.abs(now.getTime() - last.getTime());
+  const diffDays = Math.floor(diffTime / (1000 * 60 * 60 * 24));
+  return diffDays;
+};
+
+export interface Milestone {
+  id: string;
+  title: string;
+  isCompleted: boolean;
+  completedAt?: string;
+}
+
+export interface StreakData {
+  currentStreak: number;
+  longestStreak: number;
+  lastCheckIn: string | null;
+  totalCheckIns: number;
+  weeklyCheckIns: boolean[];
+}
+
+export interface Achievement {
+  id: string;
+  title: string;
+  description: string;
+  emoji: string;
+  unlockedAt: string | null;
+  requirement: number;
+  type: 'goals_completed' | 'streak' | 'check_ins' | 'milestones' | 'special';
+}
+
+export interface UserProfile {
+  name: string;
+  level: number;
+  xp: number;
+  totalGoalsCompleted: number;
+  totalGoalsCreated: number;
+  joinedAt: string;
+  avatarEmoji: string;
+}
+
+export interface DailyCheckIn {
+  date: string;
+  goalsWorkedOn: string[];
+  mood: 'great' | 'good' | 'okay' | 'struggling';
+  note?: string;
+}
+
+// Default Data
+const DEFAULT_ACHIEVEMENTS: Achievement[] = [
+  { id: 'first_goal', title: 'First Step', description: 'Create your first goal', emoji: '🎯', unlockedAt: null, requirement: 1, type: 'goals_completed' },
+  { id: 'goal_crusher', title: 'Goal Crusher', description: 'Complete 5 goals', emoji: '💪', unlockedAt: null, requirement: 5, type: 'goals_completed' },
+  { id: 'unstoppable', title: 'Unstoppable', description: 'Complete 10 goals', emoji: '🚀', unlockedAt: null, requirement: 10, type: 'goals_completed' },
+  { id: 'legend', title: 'Living Legend', description: 'Complete 25 goals', emoji: '👑', unlockedAt: null, requirement: 25, type: 'goals_completed' },
+  { id: 'streak_3', title: 'Getting Started', description: '3 day streak', emoji: '🔥', unlockedAt: null, requirement: 3, type: 'streak' },
+  { id: 'streak_7', title: 'Week Warrior', description: '7 day streak', emoji: '⚡', unlockedAt: null, requirement: 7, type: 'streak' },
+  { id: 'streak_14', title: 'Fortnight Fighter', description: '14 day streak', emoji: '🌟', unlockedAt: null, requirement: 14, type: 'streak' },
+  { id: 'streak_30', title: 'Monthly Master', description: '30 day streak', emoji: '🏆', unlockedAt: null, requirement: 30, type: 'streak' },
+  { id: 'streak_100', title: 'Century Champion', description: '100 day streak', emoji: '💎', unlockedAt: null, requirement: 100, type: 'streak' },
+  { id: 'checkin_10', title: 'Consistent', description: '10 total check-ins', emoji: '📅', unlockedAt: null, requirement: 10, type: 'check_ins' },
+  { id: 'checkin_50', title: 'Dedicated', description: '50 total check-ins', emoji: '📊', unlockedAt: null, requirement: 50, type: 'check_ins' },
+  { id: 'milestone_10', title: 'Milestone Hunter', description: 'Complete 10 milestones', emoji: '🎖️', unlockedAt: null, requirement: 10, type: 'milestones' },
+  { id: 'early_bird', title: 'Early Bird', description: 'Check in before 8 AM', emoji: '🌅', unlockedAt: null, requirement: 1, type: 'special' },
+  { id: 'night_owl', title: 'Night Owl', description: 'Check in after 10 PM', emoji: '🦉', unlockedAt: null, requirement: 1, type: 'special' },
+];
+
+const DEFAULT_STREAK: StreakData = {
+  currentStreak: 0,
+  longestStreak: 0,
+  lastCheckIn: null,
+  totalCheckIns: 0,
+  weeklyCheckIns: [false, false, false, false, false, false, false],
+};
+
+const DEFAULT_PROFILE: UserProfile = {
+  name: 'Achiever',
+  level: 1,
+  xp: 0,
+  totalGoalsCompleted: 0,
+  totalGoalsCreated: 0,
+  joinedAt: new Date().toISOString(),
+  avatarEmoji: '🚀',
+};
+
+// Storage Functions
+export const StorageService = {
+  // Goals
+  async getGoals(): Promise<Goal[]> {
+    try {
+      const data = await AsyncStorage.getItem(KEYS.GOALS);
+      return data ? JSON.parse(data) : [];
+    } catch (error) {
+      console.error('Error getting goals:', error);
+      return [];
+    }
+  },
+
+  async saveGoals(goals: Goal[]): Promise<void> {
+    try {
+      await AsyncStorage.setItem(KEYS.GOALS, JSON.stringify(goals));
+    } catch (error) {
+      console.error('Error saving goals:', error);
+    }
+  },
+
+  async addGoal(goal: Goal): Promise<void> {
+    const goals = await this.getGoals();
+    goals.push(goal);
+    await this.saveGoals(goals);
+    
+    // Update profile
+    const profile = await this.getProfile();
+    profile.totalGoalsCreated += 1;
+    profile.xp += 10;
+    await this.saveProfile(profile);
+  },
+
+  async updateGoal(updatedGoal: Goal): Promise<void> {
+    const goals = await this.getGoals();
+    const index = goals.findIndex(g => g.id === updatedGoal.id);
+    if (index !== -1) {
+      goals[index] = updatedGoal;
+      await this.saveGoals(goals);
+    }
+  },
+
+  async deleteGoal(goalId: string): Promise<void> {
+    const goals = await this.getGoals();
+    const filtered = goals.filter(g => g.id !== goalId);
+    await this.saveGoals(filtered);
+  },
+
+  async createRandomGoal(providedTemplate?: { title: string; description: string; category: string; priority: 'high' | 'medium' | 'low'; subtasks: string[] }): Promise<Goal> {
+    // Use provided template or generate random one
+    let template;
+    if (providedTemplate) {
+      template = providedTemplate;
+    } else {
+      const { getRandomGoal } = await import('../data/randomGoals');
+      template = getRandomGoal();
+    }
+    
+    const now = new Date().toISOString();
+    const newGoal: Goal = {
+      id: Date.now().toString(),
+      title: template.title,
+      description: template.description,
+      category: template.category,
+      priority: template.priority,
+      progress: 0,
+      isCompleted: false,
+      createdAt: now,
+      lastProgressUpdate: now,
+      milestones: template.subtasks.map((subtask, index) => ({
+        id: `${Date.now()}-${index}`,
+        title: subtask,
+        isCompleted: false,
+      })),
+    };
+
+    await this.addGoal(newGoal);
+    return newGoal;
+  },
+
+  async completeGoal(goalId: string): Promise<Achievement | null> {
+    const goals = await this.getGoals();
+    const goal = goals.find(g => g.id === goalId);
+    if (goal) {
+      goal.isCompleted = true;
+      goal.completedAt = new Date().toISOString();
+      goal.progress = 100;
+      await this.saveGoals(goals);
+      
+      // Update profile
+      const profile = await this.getProfile();
+      profile.totalGoalsCompleted += 1;
+      profile.xp += 50;
+      
+      // Level up check (every 100 XP)
+      const newLevel = Math.floor(profile.xp / 100) + 1;
+      if (newLevel > profile.level) {
+        profile.level = newLevel;
+      }
+      await this.saveProfile(profile);
+      
+      // Check for achievements
+      return await this.checkGoalAchievements(profile.totalGoalsCompleted);
+    }
+    return null;
+  },
+
+  // Streaks
+  async getStreakData(): Promise<StreakData> {
+    try {
+      const data = await AsyncStorage.getItem(KEYS.STREAKS);
+      return data ? JSON.parse(data) : DEFAULT_STREAK;
+    } catch (error) {
+      console.error('Error getting streak data:', error);
+      return DEFAULT_STREAK;
+    }
+  },
+
+  async saveStreakData(streak: StreakData): Promise<void> {
+    try {
+      await AsyncStorage.setItem(KEYS.STREAKS, JSON.stringify(streak));
+    } catch (error) {
+      console.error('Error saving streak data:', error);
+    }
+  },
+
+  async checkIn(): Promise<{ streak: StreakData; newAchievement: Achievement | null }> {
+    const streak = await this.getStreakData();
+    const today = new Date().toISOString().split('T')[0];
+    const dayOfWeek = new Date().getDay();
+    
+    // Check if already checked in today
+    if (streak.lastCheckIn === today) {
+      return { streak, newAchievement: null };
+    }
+    
+    // Calculate if streak continues
+    const yesterday = new Date();
+    yesterday.setDate(yesterday.getDate() - 1);
+    const yesterdayStr = yesterday.toISOString().split('T')[0];
+    
+    if (streak.lastCheckIn === yesterdayStr) {
+      // Streak continues!
+      streak.currentStreak += 1;
+    } else if (streak.lastCheckIn === null) {
+      // First check-in
+      streak.currentStreak = 1;
+    } else {
+      // Streak broken, start fresh
+      streak.currentStreak = 1;
+    }
+    
+    // Update longest streak
+    if (streak.currentStreak > streak.longestStreak) {
+      streak.longestStreak = streak.currentStreak;
+    }
+    
+    // Update weekly check-ins
+    streak.weeklyCheckIns[dayOfWeek] = true;
+    
+    streak.lastCheckIn = today;
+    streak.totalCheckIns += 1;
+    
+    await this.saveStreakData(streak);
+    
+    // Update profile XP
+    const profile = await this.getProfile();
+    profile.xp += 5;
+    await this.saveProfile(profile);
+    
+    // Check for achievements
+    const newAchievement = await this.checkStreakAchievements(streak);
+    
+    return { streak, newAchievement };
+  },
+
+  // Achievements
+  async getAchievements(): Promise<Achievement[]> {
+    try {
+      const data = await AsyncStorage.getItem(KEYS.ACHIEVEMENTS);
+      return data ? JSON.parse(data) : DEFAULT_ACHIEVEMENTS;
+    } catch (error) {
+      console.error('Error getting achievements:', error);
+      return DEFAULT_ACHIEVEMENTS;
+    }
+  },
+
+  async saveAchievements(achievements: Achievement[]): Promise<void> {
+    try {
+      await AsyncStorage.setItem(KEYS.ACHIEVEMENTS, JSON.stringify(achievements));
+    } catch (error) {
+      console.error('Error saving achievements:', error);
+    }
+  },
+
+  async unlockAchievement(achievementId: string): Promise<Achievement | null> {
+    const achievements = await this.getAchievements();
+    const achievement = achievements.find(a => a.id === achievementId);
+    if (achievement && !achievement.unlockedAt) {
+      achievement.unlockedAt = new Date().toISOString();
+      await this.saveAchievements(achievements);
+      
+      // Bonus XP for achievement
+      const profile = await this.getProfile();
+      profile.xp += 25;
+      await this.saveProfile(profile);
+      
+      return achievement;
+    }
+    return null;
+  },
+
+  async checkGoalAchievements(totalCompleted: number): Promise<Achievement | null> {
+    const achievements = await this.getAchievements();
+    const goalAchievements = achievements.filter(a => a.type === 'goals_completed' && !a.unlockedAt);
+    
+    for (const achievement of goalAchievements) {
+      if (totalCompleted >= achievement.requirement) {
+        return await this.unlockAchievement(achievement.id);
+      }
+    }
+    return null;
+  },
+
+  async checkStreakAchievements(streak: StreakData): Promise<Achievement | null> {
+    const achievements = await this.getAchievements();
+    
+    // Check streak achievements
+    const streakAchievements = achievements.filter(a => a.type === 'streak' && !a.unlockedAt);
+    for (const achievement of streakAchievements) {
+      if (streak.currentStreak >= achievement.requirement) {
+        return await this.unlockAchievement(achievement.id);
+      }
+    }
+    
+    // Check check-in achievements
+    const checkinAchievements = achievements.filter(a => a.type === 'check_ins' && !a.unlockedAt);
+    for (const achievement of checkinAchievements) {
+      if (streak.totalCheckIns >= achievement.requirement) {
+        return await this.unlockAchievement(achievement.id);
+      }
+    }
+    
+    // Check time-based achievements
+    const hour = new Date().getHours();
+    if (hour < 8) {
+      await this.unlockAchievement('early_bird');
+    } else if (hour >= 22) {
+      await this.unlockAchievement('night_owl');
+    }
+    
+    return null;
+  },
+
+  // Profile
+  async getProfile(): Promise<UserProfile> {
+    try {
+      const data = await AsyncStorage.getItem(KEYS.USER_PROFILE);
+      return data ? JSON.parse(data) : DEFAULT_PROFILE;
+    } catch (error) {
+      console.error('Error getting profile:', error);
+      return DEFAULT_PROFILE;
+    }
+  },
+
+  async saveProfile(profile: UserProfile): Promise<void> {
+    try {
+      await AsyncStorage.setItem(KEYS.USER_PROFILE, JSON.stringify(profile));
+    } catch (error) {
+      console.error('Error saving profile:', error);
+    }
+  },
+
+  async updateProfileName(name: string): Promise<void> {
+    const profile = await this.getProfile();
+    profile.name = name;
+    await this.saveProfile(profile);
+  },
+
+  async updateProfileAvatar(emoji: string): Promise<void> {
+    const profile = await this.getProfile();
+    profile.avatarEmoji = emoji;
+    await this.saveProfile(profile);
+  },
+
+  // Onboarding
+  async isOnboardingComplete(): Promise<boolean> {
+    try {
+      const data = await AsyncStorage.getItem(KEYS.ONBOARDING_COMPLETE);
+      return data === 'true';
+    } catch (error) {
+      return false;
+    }
+  },
+
+  async completeOnboarding(): Promise<void> {
+    try {
+      await AsyncStorage.setItem(KEYS.ONBOARDING_COMPLETE, 'true');
+    } catch (error) {
+      console.error('Error saving onboarding status:', error);
+    }
+  },
+
+  // Daily Check-ins
+  async getDailyCheckIns(): Promise<DailyCheckIn[]> {
+    try {
+      const data = await AsyncStorage.getItem(KEYS.DAILY_CHECKINS);
+      return data ? JSON.parse(data) : [];
+    } catch (error) {
+      return [];
+    }
+  },
+
+  async addDailyCheckIn(checkIn: DailyCheckIn): Promise<void> {
+    const checkIns = await this.getDailyCheckIns();
+    checkIns.push(checkIn);
+    await AsyncStorage.setItem(KEYS.DAILY_CHECKINS, JSON.stringify(checkIns));
+  },
+
+  // Stats helpers
+  async getStats() {
+    const goals = await this.getGoals();
+    const streak = await this.getStreakData();
+    const profile = await this.getProfile();
+    const achievements = await this.getAchievements();
+    
+    const completedGoals = goals.filter(g => g.isCompleted);
+    const activeGoals = goals.filter(g => !g.isCompleted);
+    const unlockedAchievements = achievements.filter(a => a.unlockedAt);
+    
+    const totalDaysDelayed = activeGoals.reduce((sum, g) => sum + calculateDaysDelayed(g.lastProgressUpdate), 0);
+    const avgProgress = activeGoals.length > 0 
+      ? Math.round(activeGoals.reduce((sum, g) => sum + g.progress, 0) / activeGoals.length)
+      : 0;
+    
+    return {
+      totalGoals: goals.length,
+      completedGoals: completedGoals.length,
+      activeGoals: activeGoals.length,
+      currentStreak: streak.currentStreak,
+      longestStreak: streak.longestStreak,
+      totalCheckIns: streak.totalCheckIns,
+      level: profile.level,
+      xp: profile.xp,
+      xpToNextLevel: 100 - (profile.xp % 100),
+      unlockedAchievements: unlockedAchievements.length,
+      totalAchievements: achievements.length,
+      totalDaysDelayed,
+      avgProgress,
+    };
+  },
+
+  // Reset all data (for testing)
+  async resetAll(): Promise<void> {
+    await AsyncStorage.multiRemove([
+      KEYS.GOALS,
+      KEYS.STREAKS,
+      KEYS.ACHIEVEMENTS,
+      KEYS.USER_PROFILE,
+      KEYS.ONBOARDING_COMPLETE,
+      KEYS.DAILY_CHECKINS,
+    ]);
+  },
+};
+
+export default StorageService;
