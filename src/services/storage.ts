@@ -1,9 +1,18 @@
 /**
  * Delayn't - Storage Service
- * Handles all data persistence using AsyncStorage
+ * Handles all data persistence using AsyncStorage + Firebase Cloud Sync
+ * 
+ * 🔄 HOW SYNC WORKS:
+ * 1. Data is ALWAYS saved locally first (AsyncStorage) - fast & works offline
+ * 2. Data is THEN synced to cloud (Firebase) - backup & cross-device sync
+ * 3. On app start, we can load from cloud if newer data exists
  */
 
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { FirestoreService } from './firestoreService';
+
+// Cloud sync enabled flag - Firebase is configured!
+export const CLOUD_SYNC_ENABLED = true; // ✅ Cloud sync is ON!
 
 // Storage Keys
 const KEYS = {
@@ -135,6 +144,10 @@ export const StorageService = {
   async saveGoals(goals: Goal[]): Promise<void> {
     try {
       await AsyncStorage.setItem(KEYS.GOALS, JSON.stringify(goals));
+      // ☁️ Sync to cloud if enabled
+      if (CLOUD_SYNC_ENABLED) {
+        FirestoreService.syncGoals(goals);
+      }
     } catch (error) {
       console.error('Error saving goals:', error);
     }
@@ -240,6 +253,10 @@ export const StorageService = {
   async saveStreakData(streak: StreakData): Promise<void> {
     try {
       await AsyncStorage.setItem(KEYS.STREAKS, JSON.stringify(streak));
+      // ☁️ Sync to cloud if enabled
+      if (CLOUD_SYNC_ENABLED) {
+        FirestoreService.syncStreakData(streak);
+      }
     } catch (error) {
       console.error('Error saving streak data:', error);
     }
@@ -309,6 +326,10 @@ export const StorageService = {
   async saveAchievements(achievements: Achievement[]): Promise<void> {
     try {
       await AsyncStorage.setItem(KEYS.ACHIEVEMENTS, JSON.stringify(achievements));
+      // ☁️ Sync to cloud if enabled
+      if (CLOUD_SYNC_ENABLED) {
+        FirestoreService.syncAchievements(achievements);
+      }
     } catch (error) {
       console.error('Error saving achievements:', error);
     }
@@ -387,6 +408,10 @@ export const StorageService = {
   async saveProfile(profile: UserProfile): Promise<void> {
     try {
       await AsyncStorage.setItem(KEYS.USER_PROFILE, JSON.stringify(profile));
+      // ☁️ Sync to cloud if enabled
+      if (CLOUD_SYNC_ENABLED) {
+        FirestoreService.syncProfile(profile);
+      }
     } catch (error) {
       console.error('Error saving profile:', error);
     }
@@ -481,6 +506,97 @@ export const StorageService = {
       KEYS.ONBOARDING_COMPLETE,
       KEYS.DAILY_CHECKINS,
     ]);
+  },
+
+  // ==========================================
+  // ☁️ CLOUD SYNC FUNCTIONS
+  // ==========================================
+
+  /**
+   * Initialize Firebase and optionally sync from cloud
+   * Call this once when app starts
+   */
+  async initializeCloudSync(): Promise<void> {
+    if (!CLOUD_SYNC_ENABLED) {
+      console.log('☁️ Cloud sync is disabled. Enable it in storage.ts');
+      return;
+    }
+    
+    try {
+      FirestoreService.initialize();
+      console.log('☁️ Cloud sync initialized!');
+    } catch (error) {
+      console.error('Error initializing cloud sync:', error);
+    }
+  },
+
+  /**
+   * Load all data from cloud and merge with local
+   * Use this to restore data on a new device
+   */
+  async loadFromCloud(): Promise<boolean> {
+    if (!CLOUD_SYNC_ENABLED) {
+      console.log('☁️ Cloud sync is disabled');
+      return false;
+    }
+
+    try {
+      const cloudData = await FirestoreService.loadAllData();
+      
+      if (cloudData) {
+        // Save cloud data to local storage
+        if (cloudData.goals) {
+          await AsyncStorage.setItem(KEYS.GOALS, JSON.stringify(cloudData.goals));
+        }
+        if (cloudData.streak) {
+          await AsyncStorage.setItem(KEYS.STREAKS, JSON.stringify(cloudData.streak));
+        }
+        if (cloudData.achievements) {
+          await AsyncStorage.setItem(KEYS.ACHIEVEMENTS, JSON.stringify(cloudData.achievements));
+        }
+        if (cloudData.profile) {
+          await AsyncStorage.setItem(KEYS.USER_PROFILE, JSON.stringify(cloudData.profile));
+        }
+        
+        console.log('☁️ Data restored from cloud!');
+        return true;
+      }
+      return false;
+    } catch (error) {
+      console.error('Error loading from cloud:', error);
+      return false;
+    }
+  },
+
+  /**
+   * Force sync all local data to cloud
+   * Use this for manual backup
+   */
+  async syncToCloud(): Promise<boolean> {
+    if (!CLOUD_SYNC_ENABLED) {
+      console.log('☁️ Cloud sync is disabled');
+      return false;
+    }
+
+    try {
+      const goals = await this.getGoals();
+      const streak = await this.getStreakData();
+      const achievements = await this.getAchievements();
+      const profile = await this.getProfile();
+
+      await FirestoreService.syncAllData({
+        goals,
+        streak,
+        achievements,
+        profile,
+      });
+
+      console.log('☁️ All data synced to cloud!');
+      return true;
+    } catch (error) {
+      console.error('Error syncing to cloud:', error);
+      return false;
+    }
   },
 };
 

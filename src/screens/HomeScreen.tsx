@@ -21,6 +21,7 @@ import { useFocusEffect } from '@react-navigation/native';
 import * as Haptics from 'expo-haptics';
 import { StorageService, Goal, StreakData, UserProfile, Achievement, calculateDaysDelayed } from '../services/storage';
 import { useTheme, ThemeColors } from '../context/ThemeContext';
+import { useAuth } from '../context/AuthContext';
 import { getRandomGoal, RandomGoalTemplate } from '../data/randomGoals';
 
 const { width } = Dimensions.get('window');
@@ -210,6 +211,7 @@ const RandomGoalPreview = ({
 
 const HomeScreen = ({ navigation }: { navigation?: any }) => {
   const { theme, isDark } = useTheme();
+  const { dataVersion } = useAuth();
   const [goals, setGoals] = useState<Goal[]>([]);
   const [streak, setStreak] = useState<StreakData>({ currentStreak: 0, longestStreak: 0, lastCheckIn: null, totalCheckIns: 0, weeklyCheckIns: [false, false, false, false, false, false, false] });
   const [profile, setProfile] = useState<UserProfile | null>(null);
@@ -231,7 +233,8 @@ const HomeScreen = ({ navigation }: { navigation?: any }) => {
     setCheckedInToday(streakData.lastCheckIn === today);
   };
 
-  useFocusEffect(useCallback(() => { loadData(); }, []));
+  // Reload data when screen focuses OR when dataVersion changes (user login/logout)
+  useFocusEffect(useCallback(() => { loadData(); }, [dataVersion]));
   const onRefresh = async () => { setRefreshing(true); await loadData(); setRefreshing(false); };
 
 

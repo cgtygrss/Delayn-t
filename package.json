@@ -26,6 +26,7 @@
     "expo-notifications": "~0.27.6",
     "expo-splash-screen": "~0.26.5",
     "expo-status-bar": "~1.11.1",
+    "firebase": "^12.6.0",
     "lottie-react-native": "6.5.1",
     "react": "18.2.0",
     "react-native": "0.73.6",

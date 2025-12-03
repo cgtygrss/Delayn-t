@@ -214,7 +214,7 @@ export const RANDOM_GOALS: RandomGoalTemplate[] = [
     priority: "high",
     subtasks: [
       "Choose your target language",
-      "Download Duolingo or similar app",
+      "Download a language learning app",
       "Study 30 minutes daily",
       "Watch movies in that language",
       "Find a conversation partner",
@@ -232,7 +232,7 @@ export const RANDOM_GOALS: RandomGoalTemplate[] = [
       "Set aside 30 min daily for reading",
       "Join a book club",
       "Mix fiction and non-fiction",
-      "Track books on Goodreads",
+      "Track your books in a journal",
       "Complete first 6 books",
       "Complete 12 books (halfway!)"
     ]
@@ -299,7 +299,7 @@ export const RANDOM_GOALS: RandomGoalTemplate[] = [
     ]
   },
   {
-    title: "Start a YouTube channel",
+    title: "Start a video channel",
     description: "Share your passion with the world and build an audience around what you love.",
     category: "creativity",
     priority: "medium",
@@ -336,8 +336,8 @@ export const RANDOM_GOALS: RandomGoalTemplate[] = [
       "Learn camera basics",
       "Understand composition rules",
       "Practice daily for a month",
-      "Edit photos with Lightroom",
-      "Create an Instagram portfolio",
+      "Edit photos with editing software",
+      "Create an online portfolio",
       "Do a themed photo project"
     ]
   },
@@ -696,7 +696,7 @@ export const RANDOM_GOALS: RandomGoalTemplate[] = [
     priority: "low",
     subtasks: [
       "Pick a topic you're curious about",
-      "Find a documentary on Netflix/YouTube",
+      "Find a documentary online",
       "Watch it without distractions",
       "Share one fact you learned"
     ]
@@ -787,7 +787,7 @@ export const RANDOM_GOALS: RandomGoalTemplate[] = [
     category: "education",
     priority: "low",
     subtasks: [
-      "Go to ted.com or YouTube",
+      "Go to ted.com",
       "Find a talk that interests you",
       "Watch the full talk",
       "Think about the key message"
@@ -812,7 +812,7 @@ export const RANDOM_GOALS: RandomGoalTemplate[] = [
     priority: "low",
     subtasks: [
       "Pick a genre you've never explored",
-      "Find a playlist on Spotify/YouTube",
+      "Find a playlist online",
       "Listen to at least 5 songs",
       "Save any songs you liked"
     ]

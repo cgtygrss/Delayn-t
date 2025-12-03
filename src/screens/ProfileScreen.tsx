@@ -12,6 +12,7 @@ import { useFocusEffect } from '@react-navigation/native';
 import * as Haptics from 'expo-haptics';
 import { StorageService, UserProfile, Achievement } from '../services/storage';
 import { useTheme, ThemeColors } from '../context/ThemeContext';
+import { useAuth } from '../context/AuthContext';
 
 const { width } = Dimensions.get('window');
 
@@ -42,6 +43,7 @@ const StatBadge = ({ value, label, emoji, theme }: { value: number; label: strin
 
 const ProfileScreen = () => {
   const { theme, isDark, toggleTheme } = useTheme();
+  const { user, isGuest, logOut, dataVersion } = useAuth();
   const [profile, setProfile] = useState<UserProfile>({
     name: 'Achiever', level: 1, xp: 0, totalGoalsCompleted: 0, totalGoalsCreated: 0,
     joinedAt: new Date().toISOString(), avatarEmoji: '🚀',
@@ -51,6 +53,24 @@ const ProfileScreen = () => {
   const [showAvatarModal, setShowAvatarModal] = useState(false);
   const [newName, setNewName] = useState('');
   const [streakData, setStreakData] = useState({ currentStreak: 0, longestStreak: 0, totalCheckIns: 0 });
+
+  const handleLogout = () => {
+    Alert.alert(
+      '👋 Sign Out',
+      'Are you sure you want to sign out?',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        { 
+          text: 'Sign Out', 
+          style: 'destructive',
+          onPress: async () => {
+            await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+            await logOut();
+          }
+        },
+      ]
+    );
+  };
 
   const loadData = async () => {
     const profileData = await StorageService.getProfile();
@@ -62,7 +82,8 @@ const ProfileScreen = () => {
     setStreakData(streak);
   };
 
-  useFocusEffect(useCallback(() => { loadData(); }, []));
+  // Reload when screen focuses OR when dataVersion changes (user login/logout)
+  useFocusEffect(useCallback(() => { loadData(); }, [dataVersion]));
 
   const handleUpdateName = async () => {
     if (newName.trim().length > 0) {
@@ -152,9 +173,18 @@ const ProfileScreen = () => {
         <View style={styles.section}>
           <Text style={[styles.sectionTitle, { color: theme.text }]}>👤 Account</Text>
           <View style={[styles.settingsCard, { backgroundColor: theme.card }]}>
+            {!isGuest && user && (
+              <SettingsItem emoji="📧" title="Email" subtitle={user.email || 'Not set'} onPress={() => {}} showArrow={false} theme={theme} />
+            )}
+            {isGuest && (
+              <SettingsItem emoji="👤" title="Guest Mode" subtitle="Sign in to sync across devices" onPress={handleLogout} theme={theme} />
+            )}
             <SettingsItem emoji="✏️" title="Edit Name" subtitle={profile.name} onPress={() => setShowNameModal(true)} theme={theme} />
             <SettingsItem emoji="😀" title="Change Avatar" subtitle={profile.avatarEmoji} onPress={() => setShowAvatarModal(true)} theme={theme} />
             <SettingsItem emoji="📅" title="Member Since" subtitle={memberSince} onPress={() => {}} showArrow={false} theme={theme} />
+            {!isGuest && (
+              <SettingsItem emoji="🚪" title="Sign Out" subtitle="Log out of your account" onPress={handleLogout} danger theme={theme} />
+            )}
           </View>
         </View>
 

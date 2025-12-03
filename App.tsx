@@ -13,8 +13,16 @@ import GoalDetailScreen from './src/screens/GoalDetailScreen';
 import StatsScreen from './src/screens/StatsScreen';
 import ProfileScreen from './src/screens/ProfileScreen';
 import OnboardingScreen from './src/screens/OnboardingScreen';
+import DiscoverScreen from './src/screens/DiscoverScreen';
+import CountryDetailScreen from './src/screens/CountryDetailScreen';
+import MeditationDetailScreen from './src/screens/MeditationDetailScreen';
+import StudyDetailScreen from './src/screens/StudyDetailScreen';
+import CareerDetailScreen from './src/screens/CareerDetailScreen';
+import CategoryListScreen from './src/screens/CategoryListScreen';
+import AuthScreen from './src/screens/AuthScreen';
 import { StorageService } from './src/services/storage';
 import { ThemeProvider, useTheme } from './src/context/ThemeContext';
+import { AuthProvider, useAuth } from './src/context/AuthContext';
 
 const Tab = createBottomTabNavigator();
 const Stack = createStackNavigator();
@@ -23,9 +31,9 @@ const TabIcon = ({ name, focused }: { name: string; focused: boolean }) => {
   const { theme } = useTheme();
   const icons: Record<string, string> = {
     HomeTab: '🏠',
+    DiscoverTab: '🧭',
     AddTab: '➕',
     GoalsTab: '🎯',
-    StatsTab: '📊',
     ProfileTab: '👤',
   };
   return (
@@ -60,9 +68,9 @@ function TabNavigator() {
       })}
     >
       <Tab.Screen name="HomeTab" component={HomeScreen} options={{ tabBarLabel: 'Home' }} />
-      <Tab.Screen name="GoalsTab" component={AllGoalsScreen} options={{ tabBarLabel: 'Goals' }} />
+      <Tab.Screen name="DiscoverTab" component={DiscoverScreen} options={{ tabBarLabel: 'Discover' }} />
       <Tab.Screen name="AddTab" component={AddGoalScreen} options={{ tabBarLabel: 'Add' }} />
-      <Tab.Screen name="StatsTab" component={StatsScreen} options={{ tabBarLabel: 'Stats' }} />
+      <Tab.Screen name="GoalsTab" component={AllGoalsScreen} options={{ tabBarLabel: 'Goals' }} />
       <Tab.Screen name="ProfileTab" component={ProfileScreen} options={{ tabBarLabel: 'Profile' }} />
     </Tab.Navigator>
   );
@@ -77,6 +85,11 @@ function MainNavigator() {
         <Stack.Navigator screenOptions={{ headerShown: false }}>
           <Stack.Screen name="MainTabs" component={TabNavigator} />
           <Stack.Screen name="GoalDetail" component={GoalDetailScreen} />
+          <Stack.Screen name="CountryDetail" component={CountryDetailScreen} />
+          <Stack.Screen name="MeditationDetail" component={MeditationDetailScreen} />
+          <Stack.Screen name="StudyDetail" component={StudyDetailScreen} />
+          <Stack.Screen name="CareerDetail" component={CareerDetailScreen} />
+          <Stack.Screen name="CategoryList" component={CategoryListScreen} />
         </Stack.Navigator>
       </NavigationContainer>
     </>
@@ -97,6 +110,8 @@ function LoadingScreen() {
 function AppContent() {
   const [isLoading, setIsLoading] = useState(true);
   const [showOnboarding, setShowOnboarding] = useState(false);
+  const { isAuthenticated, isLoading: authLoading } = useAuth();
+  const { isDark } = useTheme();
 
   useEffect(() => {
     checkOnboarding();
@@ -113,19 +128,28 @@ function AppContent() {
     }
   };
 
-  if (isLoading) return <LoadingScreen />;
+  // Show loading while checking auth state
+  if (authLoading || isLoading) return <LoadingScreen />;
+  
+  // Show auth screen if not authenticated
+  if (!isAuthenticated) return <><StatusBar style={isDark ? 'light' : 'dark'} /><AuthScreen /></>;
+  
+  // Show onboarding for new users
   if (showOnboarding) return <><StatusBar style="light" /><OnboardingScreen onComplete={() => setShowOnboarding(false)} /></>;
+  
   return <MainNavigator />;
 }
 
 export default function App() {
   return (
     <ThemeProvider>
-      <GestureHandlerRootView style={styles.container}>
-        <SafeAreaProvider>
-          <AppContent />
-        </SafeAreaProvider>
-      </GestureHandlerRootView>
+      <AuthProvider>
+        <GestureHandlerRootView style={styles.container}>
+          <SafeAreaProvider>
+            <AppContent />
+          </SafeAreaProvider>
+        </GestureHandlerRootView>
+      </AuthProvider>
     </ThemeProvider>
   );
 }

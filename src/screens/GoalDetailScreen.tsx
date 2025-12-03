@@ -4,13 +4,13 @@
  */
 
 import React, { useState, useEffect } from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Alert } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Alert, Modal } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import { StatusBar } from 'expo-status-bar';
 import * as Haptics from 'expo-haptics';
-import { useTheme } from '../context/ThemeContext';
-import { StorageService, Goal, calculateDaysDelayed } from '../services/storage';
+import { useTheme, ThemeColors } from '../context/ThemeContext';
+import { StorageService, Goal, Achievement, calculateDaysDelayed } from '../services/storage';
 
 const getCategoryEmoji = (cat: string) => {
   const map: Record<string, string> = { health: '💪', education: '📚', creativity: '🎨', career: '💼', finance: '💰', relationships: '❤️', travel: '✈️', personal: '🌟' };
@@ -39,6 +39,35 @@ const getMilestones = (progress: number) => [
   { percent: 100, label: 'Goal Complete!', achieved: progress >= 100 },
 ];
 
+// Completion Celebration Popup
+const CompletionPopup = ({ visible, onClose, achievement, theme }: { visible: boolean; onClose: () => void; achievement: Achievement | null; theme: ThemeColors }) => (
+  <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
+    <View style={styles.celebrationOverlay}>
+      <View style={[styles.celebrationPopup, { backgroundColor: theme.card, borderColor: '#10B981' }]}>
+        <Text style={styles.celebrationEmoji}>🎉</Text>
+        <Text style={[styles.celebrationTitle, { color: theme.text }]}>Goal Completed!</Text>
+        <Text style={[styles.celebrationSubtitle, { color: theme.textSecondary }]}>
+          Amazing work! You've earned +50 XP
+        </Text>
+        {achievement && (
+          <View style={[styles.achievementBanner, { backgroundColor: theme.surfaceLight }]}>
+            <Text style={styles.achievementBannerEmoji}>{achievement.emoji}</Text>
+            <View>
+              <Text style={[styles.achievementBannerTitle, { color: theme.primary }]}>New Achievement!</Text>
+              <Text style={[styles.achievementBannerName, { color: theme.text }]}>{achievement.title}</Text>
+            </View>
+          </View>
+        )}
+        <TouchableOpacity style={styles.celebrationButton} onPress={onClose}>
+          <LinearGradient colors={['#10B981', '#059669']} style={styles.celebrationButtonGradient}>
+            <Text style={styles.celebrationButtonText}>Continue</Text>
+          </LinearGradient>
+        </TouchableOpacity>
+      </View>
+    </View>
+  </Modal>
+);
+
 const GoalDetailScreen = ({ route, navigation }: { route?: any; navigation?: any }) => {
   const { theme, isDark } = useTheme();
   const now = new Date().toISOString();
@@ -51,6 +80,8 @@ const GoalDetailScreen = ({ route, navigation }: { route?: any; navigation?: any
   const [progress, setProgress] = useState(initialGoal.progress);
   const [daysDelayed, setDaysDelayed] = useState(calculateDaysDelayed(initialGoal.lastProgressUpdate));
   const [subtasks, setSubtasks] = useState(initialGoal.milestones || []);
+  const [showCompletion, setShowCompletion] = useState(false);
+  const [completionAchievement, setCompletionAchievement] = useState<Achievement | null>(null);
   const milestones = getMilestones(progress);
 
   const handleProgressUpdate = async (increment: number) => {
@@ -60,9 +91,6 @@ const GoalDetailScreen = ({ route, navigation }: { route?: any; navigation?: any
     
     // Only reset lastProgressUpdate when making positive progress (+10%)
     const newLastProgressUpdate = increment > 0 ? new Date().toISOString() : goal.lastProgressUpdate;
-    const updatedGoal = { ...goal, progress: newProgress, isCompleted: newProgress === 100, lastProgressUpdate: newLastProgressUpdate };
-    setGoal(updatedGoal);
-    await StorageService.updateGoal(updatedGoal);
     
     // Update displayed days delayed
     if (increment > 0) {
@@ -71,7 +99,18 @@ const GoalDetailScreen = ({ route, navigation }: { route?: any; navigation?: any
     
     if (newProgress === 100) {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-      Alert.alert('🎉 Congratulations!', "You've completed this goal! Amazing work!", [{ text: 'Celebrate!', style: 'default' }]);
+      // Use completeGoal to properly award XP and check achievements
+      const achievement = await StorageService.completeGoal(goal.id);
+      const updatedGoal = { ...goal, progress: 100, isCompleted: true, lastProgressUpdate: newLastProgressUpdate };
+      setGoal(updatedGoal);
+      
+      // Show celebration popup
+      setCompletionAchievement(achievement);
+      setShowCompletion(true);
+    } else {
+      const updatedGoal = { ...goal, progress: newProgress, isCompleted: false, lastProgressUpdate: newLastProgressUpdate };
+      setGoal(updatedGoal);
+      await StorageService.updateGoal(updatedGoal);
     }
   };
 
@@ -95,12 +134,22 @@ const GoalDetailScreen = ({ route, navigation }: { route?: any; navigation?: any
       { text: 'Yes, Complete!', onPress: async () => {
         setProgress(100);
         Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+        
+        // Use completeGoal to properly award XP and check achievements
+        const achievement = await StorageService.completeGoal(goal.id);
         const updatedGoal = { ...goal, progress: 100, isCompleted: true };
         setGoal(updatedGoal);
-        await StorageService.updateGoal(updatedGoal);
-        Alert.alert('🎉 Amazing!', 'You did it! This goal is now complete.');
+        
+        // Show celebration popup
+        setCompletionAchievement(achievement);
+        setShowCompletion(true);
       }}
     ]);
+  };
+
+  const handleCompletionClose = () => {
+    setShowCompletion(false);
+    setCompletionAchievement(null);
   };
 
   const handleDelete = () => {
@@ -254,6 +303,14 @@ const GoalDetailScreen = ({ route, navigation }: { route?: any; navigation?: any
           </TouchableOpacity>
         </View>
       </ScrollView>
+      
+      {/* Completion Celebration Popup */}
+      <CompletionPopup 
+        visible={showCompletion} 
+        onClose={handleCompletionClose} 
+        achievement={completionAchievement} 
+        theme={theme} 
+      />
     </View>
   );
 };
@@ -324,6 +381,19 @@ const styles = StyleSheet.create({
   completeButton: { borderRadius: 16, overflow: 'hidden' },
   completeButtonGradient: { paddingVertical: 18, alignItems: 'center' },
   completeButtonText: { color: '#FFF', fontSize: 18, fontWeight: '700' },
+  // Celebration popup styles
+  celebrationOverlay: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(0,0,0,0.7)', justifyContent: 'center', alignItems: 'center', zIndex: 1000 },
+  celebrationPopup: { width: '85%', padding: 32, borderRadius: 24, alignItems: 'center' },
+  celebrationEmoji: { fontSize: 72, marginBottom: 16 },
+  celebrationTitle: { fontSize: 28, fontWeight: '800', textAlign: 'center', marginBottom: 8 },
+  celebrationSubtitle: { fontSize: 16, textAlign: 'center', marginBottom: 24, lineHeight: 22 },
+  achievementBanner: { width: '100%', padding: 16, borderRadius: 16, alignItems: 'center', marginBottom: 24 },
+  achievementBannerEmoji: { fontSize: 32, marginBottom: 8 },
+  achievementBannerTitle: { fontSize: 12, fontWeight: '600', textTransform: 'uppercase', letterSpacing: 1, marginBottom: 4 },
+  achievementBannerName: { fontSize: 18, fontWeight: '700', textAlign: 'center' },
+  celebrationButton: { width: '100%', borderRadius: 16, overflow: 'hidden' },
+  celebrationButtonGradient: { paddingVertical: 16, alignItems: 'center' },
+  celebrationButtonText: { color: '#FFF', fontSize: 18, fontWeight: '700' },
 });
 
 export default GoalDetailScreen;

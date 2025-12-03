@@ -10,6 +10,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { StatusBar } from 'expo-status-bar';
 import { useFocusEffect } from '@react-navigation/native';
 import { useTheme, ThemeColors } from '../context/ThemeContext';
+import { useAuth } from '../context/AuthContext';
 import { StorageService, Goal, calculateDaysDelayed } from '../services/storage';
 
 const filters = [
@@ -62,6 +63,7 @@ const GoalCard = ({ goal, onPress, theme }: { goal: Goal; onPress: () => void; t
 
 const AllGoalsScreen = ({ navigation }: { navigation?: any }) => {
   const { theme, isDark } = useTheme();
+  const { dataVersion } = useAuth();
   const [goals, setGoals] = useState<Goal[]>([]);
   const [activeFilter, setActiveFilter] = useState('all');
   const [refreshing, setRefreshing] = useState(false);
@@ -71,7 +73,8 @@ const AllGoalsScreen = ({ navigation }: { navigation?: any }) => {
     setGoals(goalsData);
   };
 
-  useFocusEffect(useCallback(() => { loadGoals(); }, []));
+  // Reload when screen focuses OR when dataVersion changes (user login/logout)
+  useFocusEffect(useCallback(() => { loadGoals(); }, [dataVersion]));
 
   const onRefresh = async () => { setRefreshing(true); await loadGoals(); setRefreshing(false); };
 
