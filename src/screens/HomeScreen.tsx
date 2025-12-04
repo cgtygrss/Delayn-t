@@ -295,12 +295,12 @@ const HomeScreen = ({ navigation }: { navigation?: any }) => {
         <View style={styles.section}><StreakCard streak={streak} onCheckIn={handleCheckIn} checkedInToday={checkedInToday} theme={theme} /></View>
         {highPriorityGoals.length > 0 && (
           <View style={styles.section}>
-            <View style={styles.sectionHeader}><Text style={[styles.sectionTitle, { color: theme.text }]}>🔥 High Priority</Text><TouchableOpacity onPress={() => navigation?.navigate('GoalsTab')}><Text style={[styles.seeAll, { color: theme.primary }]}>See All</Text></TouchableOpacity></View>
+            <View style={styles.sectionHeader}><Text style={[styles.sectionTitle, { color: theme.text }]}>🔥 High Priority</Text><TouchableOpacity onPress={() => navigation?.navigate('AllGoals')}><Text style={[styles.seeAll, { color: theme.primary }]}>See All</Text></TouchableOpacity></View>
             {highPriorityGoals.map((goal) => <GoalCard key={goal.id} goal={goal} onPress={() => handleGoalPress(goal)} theme={theme} />)}
           </View>
         )}
         <View style={styles.section}>
-          <View style={styles.sectionHeader}><Text style={[styles.sectionTitle, { color: theme.text }]}>🎯 Your Goals</Text><TouchableOpacity onPress={() => navigation?.navigate('GoalsTab')}><Text style={[styles.seeAll, { color: theme.primary }]}>See All</Text></TouchableOpacity></View>
+          <View style={styles.sectionHeader}><Text style={[styles.sectionTitle, { color: theme.text }]}>🎯 Your Goals</Text><TouchableOpacity onPress={() => navigation?.navigate('AllGoals')}><Text style={[styles.seeAll, { color: theme.primary }]}>See All</Text></TouchableOpacity></View>
           {activeGoals.length > 0 ? activeGoals.map((goal) => <GoalCard key={goal.id} goal={goal} onPress={() => handleGoalPress(goal)} theme={theme} />) : <EmptyState onAddGoal={() => navigation?.navigate('AddTab')} onRandomGoal={handleRandomGoal} theme={theme} />}
         </View>
         <View style={styles.section}>

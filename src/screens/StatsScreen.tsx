@@ -108,14 +108,14 @@ const StatsScreen = () => {
           <StatCard emoji="🎯" value={stats.totalGoals} label="Total Goals" color="#FF6B35" theme={theme} />
           <StatCard emoji="✅" value={stats.completedGoals} label="Completed" color="#10B981" theme={theme} />
           <StatCard emoji="🔥" value={stats.currentStreak} label="Day Streak" color="#F59E0B" theme={theme} />
-          <StatCard emoji="🏆" value={stats.longestStreak} label="Best Streak" color="#8B5CF6" theme={theme} />
+          <StatCard emoji="🏆" value={stats.longestStreak} label="Best Streak" color="#FFC233" theme={theme} />
         </View>
 
         <View style={styles.section}>
           <Text style={[styles.sectionTitle, { color: theme.text }]}>📈 Progress</Text>
           <ProgressBar progress={completionRate} label="Goals Completed" color="#10B981" theme={theme} />
           <ProgressBar progress={stats.avgProgress} label="Average Progress" color="#FF6B35" theme={theme} />
-          <ProgressBar progress={Math.min((stats.unlockedAchievements / stats.totalAchievements) * 100, 100)} label="Achievements Unlocked" color="#8B5CF6" theme={theme} />
+          <ProgressBar progress={Math.min((stats.unlockedAchievements / stats.totalAchievements) * 100, 100)} label="Achievements Unlocked" color="#FFC233" theme={theme} />
         </View>
 
         <View style={styles.section}>

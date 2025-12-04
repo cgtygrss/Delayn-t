@@ -45,16 +45,16 @@ export interface ThemeColors {
   overlay: string;
 }
 
-// Dark Theme
+// Dark Theme - Black & Orange
 export const darkTheme: ThemeColors = {
-  background: '#0F172A',
-  surface: '#1E293B',
-  surfaceLight: '#334155',
-  card: '#1E293B',
+  background: '#0A0A0A',
+  surface: '#141414',
+  surfaceLight: '#1F1F1F',
+  card: '#141414',
   
   text: '#FFFFFF',
-  textSecondary: '#94A3B8',
-  textMuted: '#64748B',
+  textSecondary: '#A0A0A0',
+  textMuted: '#666666',
   
   primary: '#FF6B35',
   primaryLight: 'rgba(255, 107, 53, 0.15)',
@@ -62,16 +62,16 @@ export const darkTheme: ThemeColors = {
   accent: '#FFC233',
   
   success: '#10B981',
-  warning: '#F59E0B',
+  warning: '#FFC233',
   error: '#EF4444',
   
-  border: '#334155',
-  tabBar: '#1E293B',
-  tabBarBorder: '#334155',
-  inputBackground: '#0F172A',
-  placeholder: '#64748B',
+  border: '#2A2A2A',
+  tabBar: '#0A0A0A',
+  tabBarBorder: '#1F1F1F',
+  inputBackground: '#141414',
+  placeholder: '#666666',
   
-  overlay: 'rgba(0, 0, 0, 0.8)',
+  overlay: 'rgba(0, 0, 0, 0.9)',
 };
 
 // Light Theme

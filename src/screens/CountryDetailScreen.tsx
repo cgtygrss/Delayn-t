@@ -27,9 +27,9 @@ const getPlaceTypeColor = (type: string) => {
   const colors: Record<string, string> = {
     landmark: '#EF4444',
     nature: '#10B981',
-    city: '#3B82F6',
+    city: '#FFC233',
     beach: '#06B6D4',
-    museum: '#8B5CF6',
+    museum: '#FF6B35',
     historical: '#F59E0B',
   };
   return colors[type] || '#6B7280';

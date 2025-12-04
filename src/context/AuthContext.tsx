@@ -4,7 +4,33 @@
  * 🔐 WHAT THIS DOES:
  * Manages user authentication state across the entire app.
  * - Tracks if user is logged in
- * - Provides login, signup, logout functions
+ * - Provides login, signup      // Clear       // Clear guest mode
+      await AsyncStorage.removeItem(GUEST_MODE_KEY);
+      setIsGuest(false);
+      
+      // 📅 Save login timestamp for session expiry tracking
+      await AsyncStorage.setItem(LAST_LOGIN_KEY, new Date().toISOString());
+      
+      // 👤 Save/update user profile to Firestore for friend search
+      await saveUserProfile();
+      
+      // 🔄 Trigger screen refresh
+      setDataVersion(v => v + 1);e
+      await AsyncStorage.removeItem(GUEST_MODE_KEY);
+      setIsGuest(false);
+      
+      // 📅 Save login timestamp for session expiry tracking
+      await AsyncStorage.setItem(LAST_LOGIN_KEY, new Date().toISOString());
+      
+      // 👤 Save user profile to Firestore for friend search
+      await saveUserProfile();
+      
+      // 🔄 Trigger screen refresh
+      setDataVersion(v => v + 1);
+      
+      return { success: true };
+    } catch (error: any) {
+      console.error('Sign up error:', error);tions
  * - Stores user info (email, name, etc.)
  */
 
@@ -23,6 +49,7 @@ import {
 import { getAuthInstance, initializeFirebase } from '../config/firebase';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { StorageService } from '../services/storage';
+import { saveUserProfile } from '../services/friendsService';
 
 // Types
 interface AuthContextType {
@@ -131,6 +158,8 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
           // Update last activity when user is logged in
           if (firebaseUser) {
             await updateLastActivity();
+            // Ensure user profile exists in Firestore for friend search
+            await saveUserProfile();
           }
           
           setIsLoading(false);

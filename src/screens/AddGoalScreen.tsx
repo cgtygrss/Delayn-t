@@ -15,7 +15,7 @@ import { useTheme } from '../context/ThemeContext';
 const categories = [
   { id: 'health', label: 'Health', emoji: '💪', color: '#10B981' },
   { id: 'career', label: 'Career', emoji: '💼', color: '#FF6B35' },
-  { id: 'education', label: 'Education', emoji: '📚', color: '#8B5CF6' },
+  { id: 'education', label: 'Education', emoji: '📚', color: '#FF6B35' },
   { id: 'finance', label: 'Finance', emoji: '💰', color: '#FFC233' },
   { id: 'relationships', label: 'Love', emoji: '❤️', color: '#EF4444' },
   { id: 'creativity', label: 'Creative', emoji: '🎨', color: '#EC4899' },

@@ -20,31 +20,61 @@ import StudyDetailScreen from './src/screens/StudyDetailScreen';
 import CareerDetailScreen from './src/screens/CareerDetailScreen';
 import CategoryListScreen from './src/screens/CategoryListScreen';
 import AuthScreen from './src/screens/AuthScreen';
+import FriendsScreen from './src/screens/FriendsScreen';
+import ChatScreen from './src/screens/ChatScreen';
+import ChatListScreen from './src/screens/ChatListScreen';
 import { StorageService } from './src/services/storage';
 import { ThemeProvider, useTheme } from './src/context/ThemeContext';
 import { AuthProvider, useAuth } from './src/context/AuthContext';
+import { subscribeToChats, Chat } from './src/services/chatService';
 
 const Tab = createBottomTabNavigator();
 const Stack = createStackNavigator();
 
-const TabIcon = ({ name, focused }: { name: string; focused: boolean }) => {
+const TabIcon = ({ name, focused, badge }: { name: string; focused: boolean; badge?: number }) => {
   const { theme } = useTheme();
   const icons: Record<string, string> = {
     HomeTab: '🏠',
     DiscoverTab: '🧭',
     AddTab: '➕',
-    GoalsTab: '🎯',
+    FriendsTab: '👥',
     ProfileTab: '👤',
   };
   return (
     <View style={[styles.iconWrap, focused && { backgroundColor: theme.primaryLight }]}>
       <Text style={styles.icon}>{icons[name] || '📌'}</Text>
+      {badge !== undefined && badge > 0 ? (
+        <View style={styles.badge}>
+          <Text style={styles.badgeText}>{badge > 9 ? '9+' : badge}</Text>
+        </View>
+      ) : null}
     </View>
   );
 };
 
 function TabNavigator() {
   const { theme, isDark } = useTheme();
+  const { user, isGuest } = useAuth();
+  const [unreadCount, setUnreadCount] = useState(0);
+
+  // Subscribe to chats to get unread count
+  useEffect(() => {
+    if (isGuest || !user) {
+      setUnreadCount(0);
+      return;
+    }
+
+    const unsubscribe = subscribeToChats((chats: Chat[]) => {
+      let total = 0;
+      chats.forEach((chat) => {
+        total += chat.unreadCount?.[user.uid] || 0;
+      });
+      setUnreadCount(total);
+    });
+
+    return () => unsubscribe();
+  }, [user, isGuest]);
+
   return (
     <Tab.Navigator
       screenOptions={({ route }) => ({
@@ -63,14 +93,20 @@ function TabNavigator() {
         },
         tabBarActiveTintColor: theme.primary,
         tabBarInactiveTintColor: theme.textMuted,
-        tabBarIcon: ({ focused }) => <TabIcon name={route.name} focused={focused} />,
+        tabBarIcon: ({ focused }) => (
+          <TabIcon 
+            name={route.name} 
+            focused={focused} 
+            badge={route.name === 'FriendsTab' ? unreadCount : undefined}
+          />
+        ),
         tabBarLabelStyle: { fontSize: 11, fontWeight: '500' },
       })}
     >
       <Tab.Screen name="HomeTab" component={HomeScreen} options={{ tabBarLabel: 'Home' }} />
       <Tab.Screen name="DiscoverTab" component={DiscoverScreen} options={{ tabBarLabel: 'Discover' }} />
       <Tab.Screen name="AddTab" component={AddGoalScreen} options={{ tabBarLabel: 'Add' }} />
-      <Tab.Screen name="GoalsTab" component={AllGoalsScreen} options={{ tabBarLabel: 'Goals' }} />
+      <Tab.Screen name="FriendsTab" component={FriendsScreen} options={{ tabBarLabel: 'Friends' }} />
       <Tab.Screen name="ProfileTab" component={ProfileScreen} options={{ tabBarLabel: 'Profile' }} />
     </Tab.Navigator>
   );
@@ -85,11 +121,15 @@ function MainNavigator() {
         <Stack.Navigator screenOptions={{ headerShown: false }}>
           <Stack.Screen name="MainTabs" component={TabNavigator} />
           <Stack.Screen name="GoalDetail" component={GoalDetailScreen} />
+          <Stack.Screen name="AllGoals" component={AllGoalsScreen} />
           <Stack.Screen name="CountryDetail" component={CountryDetailScreen} />
           <Stack.Screen name="MeditationDetail" component={MeditationDetailScreen} />
           <Stack.Screen name="StudyDetail" component={StudyDetailScreen} />
           <Stack.Screen name="CareerDetail" component={CareerDetailScreen} />
           <Stack.Screen name="CategoryList" component={CategoryListScreen} />
+          <Stack.Screen name="Chat" component={ChatScreen} />
+          <Stack.Screen name="ChatList" component={ChatListScreen} />
+          <Stack.Screen name="Friends" component={FriendsScreen} />
         </Stack.Navigator>
       </NavigationContainer>
     </>
@@ -161,4 +201,21 @@ const styles = StyleSheet.create({
   loadingContainer: { flex: 1, justifyContent: 'center', alignItems: 'center' },
   loadingEmoji: { fontSize: 80, marginBottom: 16 },
   loadingText: { fontSize: 32, fontWeight: 'bold' },
+  badge: { 
+    position: 'absolute', 
+    top: -2, 
+    right: -2, 
+    backgroundColor: '#EF4444', 
+    borderRadius: 10, 
+    minWidth: 18, 
+    height: 18, 
+    justifyContent: 'center', 
+    alignItems: 'center',
+    paddingHorizontal: 4,
+  },
+  badgeText: { 
+    color: '#FFF', 
+    fontSize: 10, 
+    fontWeight: 'bold',
+  },
 });

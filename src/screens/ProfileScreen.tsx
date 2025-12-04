@@ -125,7 +125,7 @@ const ProfileScreen = () => {
     <SafeAreaView style={[styles.container, { backgroundColor: theme.background }]} edges={['top']}>
       <StatusBar style={isDark ? "light" : "dark"} />
       <ScrollView style={styles.scrollView} showsVerticalScrollIndicator={false}>
-        <LinearGradient colors={['#8B5CF6', '#6366F1']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.header}>
+        <LinearGradient colors={['#FF6B35', '#FF4D7D']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.header}>
           <TouchableOpacity style={styles.avatarContainer} onPress={() => setShowAvatarModal(true)} activeOpacity={0.8}>
             <Text style={styles.avatar}>{profile.avatarEmoji}</Text>
             <View style={styles.editBadge}><Text style={styles.editBadgeText}>✏️</Text></View>
@@ -282,7 +282,7 @@ const styles = StyleSheet.create({
   xpBar: { height: 8, backgroundColor: 'rgba(255, 255, 255, 0.3)', borderRadius: 4, overflow: 'hidden' },
   xpFill: { height: '100%', backgroundColor: '#FFC233', borderRadius: 4 },
   xpText: { color: 'rgba(255, 255, 255, 0.8)', fontSize: 12, marginTop: 8, textAlign: 'center' },
-  statsRow: { flexDirection: 'row', justifyContent: 'space-around', padding: 20, marginTop: -20 },
+  statsRow: { flexDirection: 'row', justifyContent: 'space-around', padding: 20, marginTop: 10 },
   statBadge: { borderRadius: 16, padding: 12, alignItems: 'center', minWidth: 70 },
   statBadgeEmoji: { fontSize: 24, marginBottom: 4 },
   statBadgeValue: { fontSize: 20, fontWeight: 'bold' },

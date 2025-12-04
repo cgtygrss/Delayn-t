@@ -44,7 +44,7 @@ const SLIDES: OnboardingSlide[] = [
     title: "Track Your",
     subtitle: "Delayed Goals",
     description: "See exactly how long you've been putting off your dreams. No more hiding from the truth.",
-    gradient: ['#FF4D7D', '#8B5CF6'],
+    gradient: ['#FF4D7D', '#FFC233'],
   },
   {
     id: '3',
@@ -52,7 +52,7 @@ const SLIDES: OnboardingSlide[] = [
     title: "Build Unstoppable",
     subtitle: "Momentum",
     description: "Daily check-ins build streaks. Streaks build habits. Habits change your life forever.",
-    gradient: ['#8B5CF6', '#6366F1'],
+    gradient: ['#FF6B35', '#FF4D7D'],
   },
   {
     id: '4',
@@ -60,7 +60,7 @@ const SLIDES: OnboardingSlide[] = [
     title: "Start Living",
     subtitle: "Today",
     description: "Join thousands who've stopped procrastinating and started achieving. Your future self will thank you.",
-    gradient: ['#6366F1', '#10B981'],
+    gradient: ['#FFC233', '#10B981'],
   },
 ];
 

@@ -22,7 +22,7 @@ const getDemandColor = (level: string) => {
   const colors: Record<string, string[]> = {
     high: ['#10B981', '#059669'],
     medium: ['#F59E0B', '#D97706'],
-    growing: ['#3B82F6', '#2563EB'],
+    growing: ['#FFC233', '#FF6B35'],
   };
   return colors[level] || ['#6B7280', '#4B5563'];
 };

@@ -30,8 +30,8 @@ const getResourceTypeEmoji = (type: string) => {
 
 const getResourceTypeColor = (type: string) => {
   const colors: Record<string, string> = {
-    book: '#8B5CF6',
-    course: '#3B82F6',
+    book: '#FF6B35',
+    course: '#FFC233',
     practice: '#10B981',
     community: '#F59E0B',
   };
