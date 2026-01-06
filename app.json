@@ -16,7 +16,7 @@
     ],
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.delaynt.app",
+      "bundleIdentifier": "com.cgtygrss.delaynt",
       "buildNumber": "1",
       "infoPlist": {
         "UIBackgroundModes": ["fetch", "remote-notification"]
@@ -27,7 +27,7 @@
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#FF6B35"
       },
-      "package": "com.delaynt.app"
+      "package": "com.cgtygrss.delaynt"
     },
     "web": {
       "favicon": "./assets/favicon.png"

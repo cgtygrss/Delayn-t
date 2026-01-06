@@ -3,11 +3,11 @@
  * 
  * Beautiful login/signup screen with:
  * - Email & Password
- * - Google Sign-In
+ * - Google Sign-In (Native - only in dev builds)
  * - Guest Mode
  */
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   View,
   Text,
@@ -22,13 +22,47 @@ import {
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
+import Constants from 'expo-constants';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
+
+// Check if running in Expo Go (no native modules available)
+const isExpoGo = Constants.appOwnership === 'expo';
+
+// Conditionally import Google Sign-In (only works in dev builds, not Expo Go)
+let GoogleSignin: any = null;
+let statusCodes: any = null;
+
+if (!isExpoGo) {
+  try {
+    const googleSignIn = require('@react-native-google-signin/google-signin');
+    GoogleSignin = googleSignIn.GoogleSignin;
+    statusCodes = googleSignIn.statusCodes;
+  } catch (e) {
+    console.log('Google Sign-In not available');
+  }
+}
+
+// Get Google OAuth Client IDs from app.config.js (via .env)
+const googleConfig = {
+  webClientId: Constants.expoConfig?.extra?.googleWebClientId,
+  iosClientId: Constants.expoConfig?.extra?.googleIosClientId,
+  androidClientId: Constants.expoConfig?.extra?.googleAndroidClientId,
+};
+
+// Configure Google Sign-In (only if available)
+if (GoogleSignin) {
+  GoogleSignin.configure({
+    webClientId: googleConfig.webClientId,
+    iosClientId: googleConfig.iosClientId,
+    offlineAccess: true,
+  });
+}
 
 type AuthMode = 'login' | 'signup' | 'forgot';
 
 const AuthScreen: React.FC = () => {
-  const { signIn, signUp, resetPassword, continueAsGuest, isLoading } = useAuth();
+  const { signIn, signUp, resetPassword, continueAsGuest, signInWithGoogle, isLoading } = useAuth();
   const { theme, isDark, toggleTheme } = useTheme();
   
   const [mode, setMode] = useState<AuthMode>('login');
@@ -37,6 +71,58 @@ const AuthScreen: React.FC = () => {
   const [confirmPassword, setConfirmPassword] = useState('');
   const [displayName, setDisplayName] = useState('');
   const [error, setError] = useState('');
+  const [googleLoading, setGoogleLoading] = useState(false);
+
+  // Check if Google Sign-In is available (not in Expo Go)
+  const isGoogleSignInAvailable = !isExpoGo && GoogleSignin !== null;
+
+  const initiateGoogleSignIn = async () => {
+    if (!isGoogleSignInAvailable) {
+      Alert.alert(
+        'Not Available',
+        'Google Sign-In is only available in development builds. Please use email/password or continue as guest.',
+        [{ text: 'OK' }]
+      );
+      return;
+    }
+
+    setError('');
+    setGoogleLoading(true);
+    try {
+      // Check if device has Google Play Services (Android)
+      await GoogleSignin.hasPlayServices();
+      
+      // Sign in and get user info
+      const userInfo = await GoogleSignin.signIn();
+      
+      // Get the ID token (v11 API returns idToken directly on userInfo)
+      const idToken = userInfo.idToken;
+      
+      if (idToken) {
+        // Use the ID token with Firebase
+        const result = await signInWithGoogle(idToken);
+        if (!result.success && result.error) {
+          setError(result.error);
+        }
+      } else {
+        setError('Could not get authentication token');
+      }
+    } catch (error: any) {
+      if (error.code === statusCodes?.SIGN_IN_CANCELLED) {
+        // User cancelled the sign-in
+        console.log('User cancelled Google Sign-In');
+      } else if (error.code === statusCodes?.IN_PROGRESS) {
+        setError('Sign-in already in progress');
+      } else if (error.code === statusCodes?.PLAY_SERVICES_NOT_AVAILABLE) {
+        setError('Google Play Services not available');
+      } else {
+        setError('Google sign-in failed. Please try again.');
+        console.error('Google Sign-In Error:', error);
+      }
+    } finally {
+      setGoogleLoading(false);
+    }
+  };
 
   const colors = {
     background: isDark ? '#0F0F0F' : '#F8FAFC',
@@ -343,16 +429,32 @@ const AuthScreen: React.FC = () => {
         {/* Social & Guest Options */}
         {mode !== 'forgot' && (
           <View style={styles.alternativeOptions}>
-            {/* Google Sign-In Button - Commented out until configured */}
-            {/* 
+            {/* Google Sign-In Button */}
             <TouchableOpacity 
-              style={[styles.socialButton, { backgroundColor: colors.card, borderColor: colors.border }]}
-              onPress={handleGoogleSignIn}
+              style={[
+                styles.socialButton, 
+                { 
+                  backgroundColor: colors.card, 
+                  borderColor: colors.border,
+                  opacity: isGoogleSignInAvailable ? 1 : 0.5
+                }
+              ]}
+              onPress={initiateGoogleSignIn}
+              disabled={googleLoading}
             >
-              <Text style={styles.socialIcon}>🔷</Text>
-              <Text style={[styles.socialButtonText, { color: colors.text }]}>Continue with Google</Text>
+              {googleLoading ? (
+                <ActivityIndicator color={colors.text} size="small" />
+              ) : (
+                <>
+                  <View style={styles.googleIconContainer}>
+                    <Text style={styles.googleIcon}>G</Text>
+                  </View>
+                  <Text style={[styles.socialButtonText, { color: colors.text }]}>
+                    {isGoogleSignInAvailable ? 'Continue with Google' : 'Google (Dev Build Only)'}
+                  </Text>
+                </>
+              )}
             </TouchableOpacity>
-            */}
 
             {/* Guest Mode */}
             <TouchableOpacity 
@@ -523,6 +625,20 @@ const styles = StyleSheet.create({
   socialIcon: {
     fontSize: 20,
     marginRight: 12,
+  },
+  googleIconContainer: {
+    width: 24,
+    height: 24,
+    borderRadius: 12,
+    backgroundColor: '#4285F4',
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginRight: 12,
+  },
+  googleIcon: {
+    color: '#FFFFFF',
+    fontSize: 16,
+    fontWeight: '700',
   },
   socialButtonText: {
     fontSize: 16,

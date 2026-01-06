@@ -31,17 +31,21 @@ import {
 // @ts-ignore - React Native persistence
 import { getReactNativePersistence } from '@firebase/auth/dist/rn/index.js';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import Constants from 'expo-constants';
+
+// Get Firebase config from environment variables (via app.config.js)
+const extra = Constants.expoConfig?.extra;
 
 // Your web app's Firebase configuration
-// For Firebase JS SDK v7.20.0 and later, measurementId is optional
+// Values are loaded from .env file via app.config.js
 const firebaseConfig = {
-  apiKey: "AIzaSyCME0lvwSK0Z8MpF3Isgg-xrzgU8Wx5uro",
-  authDomain: "delayn-t-d50c1.firebaseapp.com",
-  projectId: "delayn-t-d50c1",
-  storageBucket: "delayn-t-d50c1.firebasestorage.app",
-  messagingSenderId: "528866082980",
-  appId: "1:528866082980:web:b38b08669915a3fa1e6631",
-  measurementId: "G-HMVR2R5K0J"
+  apiKey: extra?.firebaseApiKey,
+  authDomain: extra?.firebaseAuthDomain,
+  projectId: extra?.firebaseProjectId,
+  storageBucket: extra?.firebaseStorageBucket,
+  messagingSenderId: extra?.firebaseMessagingSenderId,
+  appId: extra?.firebaseAppId,
+  measurementId: extra?.firebaseMeasurementId
 };
 
 

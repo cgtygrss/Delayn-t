@@ -1,11 +1,12 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { StyleSheet, View, Text, ActivityIndicator } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
-import { NavigationContainer } from '@react-navigation/native';
+import { NavigationContainer, NavigationContainerRef } from '@react-navigation/native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { createStackNavigator } from '@react-navigation/stack';
+import * as Notifications from 'expo-notifications';
 import HomeScreen from './src/screens/HomeScreen';
 import AddGoalScreen from './src/screens/AddGoalScreen';
 import AllGoalsScreen from './src/screens/AllGoalsScreen';
@@ -27,6 +28,7 @@ import { StorageService } from './src/services/storage';
 import { ThemeProvider, useTheme } from './src/context/ThemeContext';
 import { AuthProvider, useAuth } from './src/context/AuthContext';
 import { subscribeToChats, Chat } from './src/services/chatService';
+import { NotificationService } from './src/services/notificationService';
 
 const Tab = createBottomTabNavigator();
 const Stack = createStackNavigator();
@@ -112,12 +114,12 @@ function TabNavigator() {
   );
 }
 
-function MainNavigator() {
+function MainNavigator({ navigationRef }: { navigationRef?: React.RefObject<NavigationContainerRef<any>> }) {
   const { isDark } = useTheme();
   return (
     <>
       <StatusBar style={isDark ? 'light' : 'dark'} />
-      <NavigationContainer>
+      <NavigationContainer ref={navigationRef}>
         <Stack.Navigator screenOptions={{ headerShown: false }}>
           <Stack.Screen name="MainTabs" component={TabNavigator} />
           <Stack.Screen name="GoalDetail" component={GoalDetailScreen} />
@@ -152,10 +154,65 @@ function AppContent() {
   const [showOnboarding, setShowOnboarding] = useState(false);
   const { isAuthenticated, isLoading: authLoading } = useAuth();
   const { isDark } = useTheme();
+  const navigationRef = useRef<NavigationContainerRef<any>>(null);
 
   useEffect(() => {
     checkOnboarding();
   }, []);
+
+  // Set up notifications when authenticated
+  useEffect(() => {
+    if (!isAuthenticated) return;
+
+    // Check if we need to prompt for notifications
+    const promptForNotifications = async () => {
+      const hasAsked = await StorageService.hasAskedForNotifications();
+      if (!hasAsked) {
+        // Show alert to ask user about notifications
+        const { Alert } = require('react-native');
+        Alert.alert(
+          '🔔 Enable Notifications?',
+          'Would you like to receive reminders about your delayed goals? This helps you stay on track!',
+          [
+            {
+              text: 'No Thanks',
+              style: 'cancel',
+              onPress: async () => {
+                await StorageService.setNotificationsEnabled(false);
+              },
+            },
+            {
+              text: 'Yes, Enable',
+              onPress: async () => {
+                await StorageService.setNotificationsEnabled(true);
+                NotificationService.scheduleDelayedGoalNotifications();
+              },
+            },
+          ]
+        );
+      } else {
+        // User has already answered, schedule if enabled
+        NotificationService.scheduleDelayedGoalNotifications();
+      }
+    };
+
+    promptForNotifications();
+
+    // Handle notification tap - navigate to the goal
+    const responseSubscription = NotificationService.addNotificationResponseListener(
+      (response) => {
+        const data = response.notification.request.content.data;
+        if (data?.goalId && data?.type === 'goal_reminder') {
+          // Navigate to goal detail screen
+          navigationRef.current?.navigate('GoalDetail', { goalId: data.goalId });
+        }
+      }
+    );
+
+    return () => {
+      responseSubscription.remove();
+    };
+  }, [isAuthenticated]);
 
   const checkOnboarding = async () => {
     try {
@@ -177,7 +234,7 @@ function AppContent() {
   // Show onboarding for new users
   if (showOnboarding) return <><StatusBar style="light" /><OnboardingScreen onComplete={() => setShowOnboarding(false)} /></>;
   
-  return <MainNavigator />;
+  return <MainNavigator navigationRef={navigationRef} />;
 }
 
 export default function App() {

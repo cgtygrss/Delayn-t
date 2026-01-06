@@ -22,6 +22,7 @@ const KEYS = {
   USER_PROFILE: '@delaynnt_user_profile',
   ONBOARDING_COMPLETE: '@delaynnt_onboarding',
   DAILY_CHECKINS: '@delaynnt_checkins',
+  NOTIFICATIONS_ENABLED: '@delaynnt_notifications_enabled',
 };
 
 // Types
@@ -264,28 +265,46 @@ export const StorageService = {
 
   async checkIn(): Promise<{ streak: StreakData; newAchievement: Achievement | null }> {
     const streak = await this.getStreakData();
-    const today = new Date().toISOString().split('T')[0];
-    const dayOfWeek = new Date().getDay();
+    
+    // Use local date (not UTC) to avoid timezone issues
+    const now = new Date();
+    const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+    const dayOfWeek = now.getDay();
     
     // Check if already checked in today
     if (streak.lastCheckIn === today) {
       return { streak, newAchievement: null };
     }
     
-    // Calculate if streak continues
-    const yesterday = new Date();
+    // Calculate yesterday's date in local time
+    const yesterday = new Date(now);
     yesterday.setDate(yesterday.getDate() - 1);
-    const yesterdayStr = yesterday.toISOString().split('T')[0];
+    const yesterdayStr = `${yesterday.getFullYear()}-${String(yesterday.getMonth() + 1).padStart(2, '0')}-${String(yesterday.getDate()).padStart(2, '0')}`;
+    
+    console.log('Streak check - Today:', today, 'Yesterday:', yesterdayStr, 'Last check-in:', streak.lastCheckIn);
     
     if (streak.lastCheckIn === yesterdayStr) {
       // Streak continues!
       streak.currentStreak += 1;
+      console.log('Streak continues! New streak:', streak.currentStreak);
     } else if (streak.lastCheckIn === null) {
       // First check-in
       streak.currentStreak = 1;
+      console.log('First check-in, streak = 1');
     } else {
-      // Streak broken, start fresh
-      streak.currentStreak = 1;
+      // Check if the gap is more than 1 day
+      const lastCheckInDate = new Date(streak.lastCheckIn);
+      const daysDiff = Math.floor((now.getTime() - lastCheckInDate.getTime()) / (1000 * 60 * 60 * 24));
+      
+      if (daysDiff <= 1) {
+        // Same day or consecutive day (edge case with timezone)
+        streak.currentStreak += 1;
+        console.log('Edge case - streak continues, new streak:', streak.currentStreak);
+      } else {
+        // Streak broken, start fresh
+        streak.currentStreak = 1;
+        console.log('Streak broken after', daysDiff, 'days, resetting to 1');
+      }
     }
     
     // Update longest streak
@@ -595,6 +614,36 @@ export const StorageService = {
       return true;
     } catch (error) {
       console.error('Error syncing to cloud:', error);
+      return false;
+    }
+  },
+
+  // Notification Settings
+  async getNotificationsEnabled(): Promise<boolean> {
+    try {
+      const value = await AsyncStorage.getItem(KEYS.NOTIFICATIONS_ENABLED);
+      // Default to null (not yet asked) if not set
+      return value === 'true';
+    } catch (error) {
+      console.error('Error getting notification setting:', error);
+      return false;
+    }
+  },
+
+  async setNotificationsEnabled(enabled: boolean): Promise<void> {
+    try {
+      await AsyncStorage.setItem(KEYS.NOTIFICATIONS_ENABLED, enabled ? 'true' : 'false');
+    } catch (error) {
+      console.error('Error saving notification setting:', error);
+    }
+  },
+
+  async hasAskedForNotifications(): Promise<boolean> {
+    try {
+      const value = await AsyncStorage.getItem(KEYS.NOTIFICATIONS_ENABLED);
+      return value !== null; // Returns true if we've ever set a value
+    } catch (error) {
+      console.error('Error checking notification prompt status:', error);
       return false;
     }
   },

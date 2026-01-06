@@ -1,0 +1,18 @@
+<svg width="1024" height="1024" viewBox="0 0 1024 1024" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <!-- Adaptive Foreground Layer -->
+  <g transform="translate(512, 512)">
+    <!-- White Container Background -->
+    <rect x="-300" y="-300" width="600" height="600" rx="120" fill="white" />
+    
+    <!-- Black Clock Arc -->
+    <!-- Start at 12, go to 9 -->
+    <path d="M0 -220 A 220 220 0 1 1 -220 0" stroke="#1A1A1A" stroke-width="60" stroke-linecap="round" fill="none"/>
+    
+    <!-- Orange Bolt -->
+    <path d="M-60 -260 L80 -260 L20 -60 L180 -60 L-60 300 L0 40 L-160 40 Z" 
+          fill="#FF5722" 
+          stroke="white" stroke-width="20" stroke-linejoin="round"/>
+          
+    <circle cx="0" cy="0" r="40" fill="#1A1A1A"/>
+  </g>
+</svg>

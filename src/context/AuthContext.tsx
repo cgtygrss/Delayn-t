@@ -279,11 +279,40 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
       setIsLoading(true);
       const auth = getAuthInstance();
       const credential = GoogleAuthProvider.credential(idToken);
-      await signInWithCredential(auth, credential);
+      const result = await signInWithCredential(auth, credential);
+      
+      // 🔄 Check if this is an existing user or new user
+      await StorageService.resetAll();
+      
+      // Try to load user's data from Firebase
+      const loadedFromCloud = await StorageService.loadFromCloud();
+      
+      // If no cloud data, create fresh profile with Google display name
+      if (!loadedFromCloud && result.user?.displayName) {
+        const freshProfile = {
+          name: result.user.displayName,
+          level: 1,
+          xp: 0,
+          totalGoalsCompleted: 0,
+          totalGoalsCreated: 0,
+          joinedAt: new Date().toISOString(),
+          avatarEmoji: '🚀',
+        };
+        await StorageService.saveProfile(freshProfile);
+      }
       
       // Clear guest mode
       await AsyncStorage.removeItem(GUEST_MODE_KEY);
       setIsGuest(false);
+      
+      // 📅 Save login timestamp for session expiry tracking
+      await AsyncStorage.setItem(LAST_LOGIN_KEY, new Date().toISOString());
+      
+      // 👤 Save user profile to Firestore for friend search
+      await saveUserProfile();
+      
+      // 🔄 Trigger screen refresh
+      setDataVersion(v => v + 1);
       
       return { success: true };
     } catch (error: any) {

@@ -3,7 +3,7 @@
  * Fully themed for dark/light mode
  */
 
-import React, { useState, useCallback } from 'react';
+import React, { useState, useCallback, useEffect } from 'react';
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity, TextInput, Alert, Modal, Dimensions, Switch } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -13,6 +13,7 @@ import * as Haptics from 'expo-haptics';
 import { StorageService, UserProfile, Achievement } from '../services/storage';
 import { useTheme, ThemeColors } from '../context/ThemeContext';
 import { useAuth } from '../context/AuthContext';
+import { NotificationService } from '../services/notificationService';
 
 const { width } = Dimensions.get('window');
 
@@ -53,6 +54,32 @@ const ProfileScreen = () => {
   const [showAvatarModal, setShowAvatarModal] = useState(false);
   const [newName, setNewName] = useState('');
   const [streakData, setStreakData] = useState({ currentStreak: 0, longestStreak: 0, totalCheckIns: 0 });
+  const [notificationsEnabled, setNotificationsEnabled] = useState(false);
+
+  // Load notification preference
+  useEffect(() => {
+    const loadNotificationPreference = async () => {
+      const enabled = await StorageService.getNotificationsEnabled();
+      setNotificationsEnabled(enabled);
+    };
+    loadNotificationPreference();
+  }, []);
+
+  // Handle notification toggle
+  const handleNotificationToggle = async (value: boolean) => {
+    setNotificationsEnabled(value);
+    await StorageService.setNotificationsEnabled(value);
+    
+    if (value) {
+      // Schedule notifications when enabled
+      await NotificationService.scheduleDelayedGoalNotifications();
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    } else {
+      // Cancel all notifications when disabled
+      await NotificationService.cancelAll();
+      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    }
+  };
 
   const handleLogout = () => {
     Alert.alert(
@@ -198,6 +225,14 @@ const ProfileScreen = () => {
                 <Text style={[styles.settingsSubtitle, { color: theme.textMuted }]}>{isDark ? 'On' : 'Off'}</Text>
               </View>
               <Switch value={isDark} onValueChange={toggleTheme} trackColor={{ false: theme.surfaceLight, true: theme.primary }} thumbColor={isDark ? '#fff' : '#f4f3f4'} />
+            </TouchableOpacity>
+            <TouchableOpacity style={[styles.themeToggleRow, { borderBottomWidth: 0 }]} onPress={() => handleNotificationToggle(!notificationsEnabled)}>
+              <View style={styles.settingsIcon}><Text style={styles.settingsEmoji}>🔔</Text></View>
+              <View style={styles.settingsContent}>
+                <Text style={[styles.settingsTitle, { color: theme.text }]}>Goal Reminders</Text>
+                <Text style={[styles.settingsSubtitle, { color: theme.textMuted }]}>Notify about delayed goals</Text>
+              </View>
+              <Switch value={notificationsEnabled} onValueChange={handleNotificationToggle} trackColor={{ false: theme.surfaceLight, true: theme.primary }} thumbColor={notificationsEnabled ? '#fff' : '#f4f3f4'} />
             </TouchableOpacity>
           </View>
         </View>
