@@ -24,11 +24,14 @@ import AuthScreen from './src/screens/AuthScreen';
 import FriendsScreen from './src/screens/FriendsScreen';
 import ChatScreen from './src/screens/ChatScreen';
 import ChatListScreen from './src/screens/ChatListScreen';
+import PremiumScreen from './src/screens/PremiumScreen';
 import { StorageService } from './src/services/storage';
 import { ThemeProvider, useTheme } from './src/context/ThemeContext';
 import { AuthProvider, useAuth } from './src/context/AuthContext';
+import { PremiumProvider } from './src/context/PremiumContext';
 import { subscribeToChats, Chat } from './src/services/chatService';
 import { NotificationService } from './src/services/notificationService';
+import { initAdMob } from './src/services/admobService';
 
 const Tab = createBottomTabNavigator();
 const Stack = createStackNavigator();
@@ -132,6 +135,7 @@ function MainNavigator({ navigationRef }: { navigationRef?: React.RefObject<Navi
           <Stack.Screen name="Chat" component={ChatScreen} />
           <Stack.Screen name="ChatList" component={ChatListScreen} />
           <Stack.Screen name="Friends" component={FriendsScreen} />
+          <Stack.Screen name="Premium" component={PremiumScreen} />
         </Stack.Navigator>
       </NavigationContainer>
     </>
@@ -238,14 +242,27 @@ function AppContent() {
 }
 
 export default function App() {
+  // Initialize AdMob early
+  React.useEffect(() => {
+    try {
+      initAdMob();
+    } catch (e) {
+      // ignored — initAdMob safely no-ops if native module missing
+      // eslint-disable-next-line no-console
+      console.warn('AdMob init failed at app start:', e);
+    }
+  }, []);
+
   return (
     <ThemeProvider>
       <AuthProvider>
+        <PremiumProvider>
         <GestureHandlerRootView style={styles.container}>
           <SafeAreaProvider>
             <AppContent />
           </SafeAreaProvider>
         </GestureHandlerRootView>
+        </PremiumProvider>
       </AuthProvider>
     </ThemeProvider>
   );

@@ -3,7 +3,7 @@
  * Fully themed for dark/light mode
  */
 
-import React, { useState, useCallback } from 'react';
+import React, { useState, useCallback, useEffect } from 'react';
 import {
   View,
   Text,
@@ -20,6 +20,8 @@ import { StatusBar } from 'expo-status-bar';
 import { useFocusEffect } from '@react-navigation/native';
 import * as Haptics from 'expo-haptics';
 import { StorageService, Goal, StreakData, UserProfile, Achievement, calculateDaysDelayed } from '../services/storage';
+import { initAdMob, ADMOB_BANNER_UNIT_ID, BannerAd, BannerAdSize } from '../services/admobService';
+import { usePremium } from '../context/PremiumContext';
 import { useTheme, ThemeColors } from '../context/ThemeContext';
 import { useAuth } from '../context/AuthContext';
 import { getRandomGoal, RandomGoalTemplate } from '../data/randomGoals';
@@ -233,6 +235,17 @@ const HomeScreen = ({ navigation }: { navigation?: any }) => {
     setCheckedInToday(streakData.lastCheckIn === today);
   };
 
+  useEffect(() => {
+    // Initialize AdMob when HomeScreen mounts
+    try {
+      initAdMob();
+    } catch (e) {
+      console.warn('AdMob init error:', e);
+    }
+  }, []);
+
+  const { isPremium } = usePremium();
+
   // Reload data when screen focuses OR when dataVersion changes (user login/logout)
   useFocusEffect(useCallback(() => { loadData(); }, [dataVersion]));
   const onRefresh = async () => { setRefreshing(true); await loadData(); setRefreshing(false); };
@@ -287,9 +300,6 @@ const HomeScreen = ({ navigation }: { navigation?: any }) => {
             <Text style={[styles.greeting, { color: theme.text }]}>Welcome back{profile?.name ? `, ${profile.name}` : ''}! 👋</Text>
             <Text style={[styles.subtitle, { color: theme.textSecondary }]}>Ready to stop delaying?</Text>
           </View>
-          <TouchableOpacity style={[styles.surpriseHeaderButton, { backgroundColor: theme.card }]} onPress={handleRandomGoal}>
-            <Text style={styles.surpriseHeaderText}>🎲</Text>
-          </TouchableOpacity>
         </View>
         <View style={styles.section}><QuoteCard quote={quote} /></View>
         <View style={styles.section}><StreakCard streak={streak} onCheckIn={handleCheckIn} checkedInToday={checkedInToday} theme={theme} /></View>
@@ -311,6 +321,16 @@ const HomeScreen = ({ navigation }: { navigation?: any }) => {
             <View style={styles.statBox}><Text style={styles.statEmoji}>⭐</Text><Text style={[styles.statValue, { color: theme.text }]}>{profile?.xp || 0}</Text><Text style={[styles.statLabel, { color: theme.textMuted }]}>XP</Text></View>
           </View>
         </View>
+        {/* Show banner only for non-premium users */}
+        {!isPremium && (
+          <View style={styles.adWrapper}>
+            <BannerAd
+              unitId={ADMOB_BANNER_UNIT_ID}
+              size={BannerAdSize.FULL_BANNER}
+              requestOptions={{ requestNonPersonalizedAdsOnly: true }}
+            />
+          </View>
+        )}
         <View style={styles.bottomPadding} />
       </ScrollView>
       <AchievementPopup achievement={newAchievement} onClose={() => setNewAchievement(null)} theme={theme} />
@@ -415,6 +435,7 @@ const styles = StyleSheet.create({
   approveButton: { flex: 1, borderRadius: 12, overflow: 'hidden' },
   approveButtonGradient: { paddingVertical: 14, alignItems: 'center' },
   approveButtonText: { fontSize: 15, fontWeight: '600', color: '#FFFFFF' },
+  adWrapper: { alignItems: 'center', marginTop: 12, marginBottom: 8 },
 });
 
 export default HomeScreen;

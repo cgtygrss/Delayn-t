@@ -83,6 +83,11 @@ export const FirestoreService = {
    */
   async syncGoals(goals: Goal[]): Promise<void> {
     try {
+      const auth = getAuthInstance();
+      if (!auth.currentUser) {
+        console.log('User not authenticated, skipping goals sync');
+        return;
+      }
       const db = getDb();
       const userId = getUserId();
       const userGoalsRef = doc(db, COLLECTIONS.USERS, userId);
@@ -129,6 +134,11 @@ export const FirestoreService = {
    */
   async syncStreakData(streak: StreakData): Promise<void> {
     try {
+      const auth = getAuthInstance();
+      if (!auth.currentUser) {
+        console.log('User not authenticated, skipping streak sync');
+        return;
+      }
       const db = getDb();
       const userId = getUserId();
       const userRef = doc(db, COLLECTIONS.USERS, userId);
@@ -174,6 +184,11 @@ export const FirestoreService = {
    */
   async syncAchievements(achievements: Achievement[]): Promise<void> {
     try {
+      const auth = getAuthInstance();
+      if (!auth.currentUser) {
+        console.log('User not authenticated, skipping achievements sync');
+        return;
+      }
       const db = getDb();
       const userId = getUserId();
       const userRef = doc(db, COLLECTIONS.USERS, userId);
@@ -219,6 +234,11 @@ export const FirestoreService = {
    */
   async syncProfile(profile: UserProfile): Promise<void> {
     try {
+      const auth = getAuthInstance();
+      if (!auth.currentUser) {
+        console.log('User not authenticated, skipping profile sync');
+        return;
+      }
       const db = getDb();
       const userId = getUserId();
       const userRef = doc(db, COLLECTIONS.USERS, userId);
@@ -270,6 +290,11 @@ export const FirestoreService = {
     profile: UserProfile;
   }): Promise<void> {
     try {
+      const auth = getAuthInstance();
+      if (!auth.currentUser) {
+        console.log('User not authenticated, skipping full data sync');
+        return;
+      }
       const db = getDb();
       const userId = getUserId();
       const userRef = doc(db, COLLECTIONS.USERS, userId);

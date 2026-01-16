@@ -12,7 +12,9 @@ import { useFocusEffect } from '@react-navigation/native';
 import * as Haptics from 'expo-haptics';
 import { StorageService, UserProfile, Achievement } from '../services/storage';
 import { useTheme, ThemeColors } from '../context/ThemeContext';
+import { usePremium } from '../context/PremiumContext';
 import { useAuth } from '../context/AuthContext';
+import { useNavigation } from '@react-navigation/native';
 import { NotificationService } from '../services/notificationService';
 
 const { width } = Dimensions.get('window');
@@ -45,6 +47,7 @@ const StatBadge = ({ value, label, emoji, theme }: { value: number; label: strin
 const ProfileScreen = () => {
   const { theme, isDark, toggleTheme } = useTheme();
   const { user, isGuest, logOut, dataVersion } = useAuth();
+    const navigation = useNavigation();
   const [profile, setProfile] = useState<UserProfile>({
     name: 'Achiever', level: 1, xp: 0, totalGoalsCompleted: 0, totalGoalsCreated: 0,
     joinedAt: new Date().toISOString(), avatarEmoji: '🚀',
@@ -148,6 +151,8 @@ const ProfileScreen = () => {
   const xpProgress = (profile.xp % 100);
   const memberSince = new Date(profile.joinedAt).toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
 
+  const { isPremium, setPremium } = usePremium();
+
   return (
     <SafeAreaView style={[styles.container, { backgroundColor: theme.background }]} edges={['top']}>
       <StatusBar style={isDark ? "light" : "dark"} />
@@ -209,6 +214,17 @@ const ProfileScreen = () => {
             <SettingsItem emoji="✏️" title="Edit Name" subtitle={profile.name} onPress={() => setShowNameModal(true)} theme={theme} />
             <SettingsItem emoji="😀" title="Change Avatar" subtitle={profile.avatarEmoji} onPress={() => setShowAvatarModal(true)} theme={theme} />
             <SettingsItem emoji="📅" title="Member Since" subtitle={memberSince} onPress={() => {}} showArrow={false} theme={theme} />
+            <SettingsItem emoji="💎" title="Go Premium" subtitle="Unlock premium features" onPress={() => navigation.navigate('Premium' as never)} theme={theme} />
+            {/* DEV helper to toggle premium locally (keeps existing server flag as well) */}
+            {__DEV__ && (
+              <SettingsItem
+                emoji="🧪"
+                title={isPremium ? 'Disable Premium (DEV)' : 'Enable Premium (DEV)'}
+                subtitle={isPremium ? 'Turn off premium for testing' : 'Turn on premium for testing'}
+                onPress={async () => { await setPremium(!isPremium); }}
+                theme={theme}
+              />
+            )}
             {!isGuest && (
               <SettingsItem emoji="🚪" title="Sign Out" subtitle="Log out of your account" onPress={handleLogout} danger theme={theme} />
             )}

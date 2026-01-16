@@ -5,8 +5,8 @@
   "main": "expo/AppEntry.js",
   "scripts": {
     "start": "expo start",
-    "android": "expo start --android",
-    "ios": "expo start --ios",
+    "android": "expo run:android",
+    "ios": "expo run:ios",
     "web": "expo start --web",
     "build:ios": "eas build --platform ios",
     "build:android": "eas build --platform android",
@@ -44,6 +44,9 @@
     "react-native-safe-area-context": "4.8.2",
     "react-native-screens": "~3.29.0",
     "react-native-svg": "14.1.0"
+  },
+  "optionalDependencies": {
+    "react-native-google-mobile-ads": "^11.7.0"
   },
   "devDependencies": {
     "@babel/core": "^7.23.7",
