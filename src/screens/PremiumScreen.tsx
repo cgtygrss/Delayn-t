@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, Alert, ActivityIndicator } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity, Alert, ActivityIndicator, TextInput } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTheme } from '../context/ThemeContext';
 import { usePremium } from '../context/PremiumContext';
@@ -15,9 +15,15 @@ const PRODUCT_IDS = {
 const PremiumScreen = ({ navigation }: { navigation?: any }) => {
   const { theme } = useTheme();
   const { isPremium, setPremium } = usePremium();
-  const { user } = useAuth();
+  const { user, isGuest, signIn, signUp } = useAuth();
   const [loading, setLoading] = useState(false);
   const [products, setProducts] = useState<any[]>([]);
+  const [showAuthModal, setShowAuthModal] = useState(false);
+  const [authMode, setAuthMode] = useState<'login' | 'signup'>('login');
+  const [authEmail, setAuthEmail] = useState('');
+  const [authPassword, setAuthPassword] = useState('');
+  const [authDisplayName, setAuthDisplayName] = useState('');
+  const [postAuthAction, setPostAuthAction] = useState<null | { type: 'buy' | 'restore'; productId?: string }>(null);
 
   useEffect(() => {
     (async () => {
@@ -29,6 +35,18 @@ const PremiumScreen = ({ navigation }: { navigation?: any }) => {
   }, []);
 
   const onBuy = async (productId: string) => {
+    // Require an account for purchases — guests must sign in / sign up first
+    if (isGuest) {
+      Alert.alert(
+        'Sign in required',
+        'You need an account to purchase premium. Please sign in or create an account.',
+        [
+          { text: 'Cancel', style: 'cancel' },
+          { text: 'Sign In / Create', onPress: () => { setPostAuthAction({ type: 'buy', productId }); setShowAuthModal(true); } },
+        ]
+      );
+      return;
+    }
     setLoading(true);
     try {
       const result = await PurchaseService.requestPurchase(productId);
@@ -52,6 +70,18 @@ const PremiumScreen = ({ navigation }: { navigation?: any }) => {
   };
 
   const onRestore = async () => {
+    // Require an account to restore purchases
+    if (isGuest) {
+      Alert.alert(
+        'Sign in required',
+        'You need an account to restore purchases. Please sign in or create an account.',
+        [
+          { text: 'Cancel', style: 'cancel' },
+          { text: 'Sign In / Create', onPress: () => { setPostAuthAction({ type: 'restore' }); setShowAuthModal(true); } },
+        ]
+      );
+      return;
+    }
     setLoading(true);
     try {
       const restored = await PurchaseService.restorePurchases();
@@ -72,6 +102,53 @@ const PremiumScreen = ({ navigation }: { navigation?: any }) => {
 
   return (
     <SafeAreaView style={[styles.container, { backgroundColor: theme.background }]}>
+      {/* Simple embedded auth modal for guest->sign-in flow (keeps user in app) */}
+      {showAuthModal && (
+        <View style={[styles.authModal, { backgroundColor: theme.card }]}> 
+          <Text style={[styles.title, { color: theme.text }]}>Sign In / Create Account</Text>
+          <View style={{ marginTop: 12 }}>
+            <Text style={{ color: theme.textSecondary }}>Email</Text>
+            <TextInput value={authEmail} onChangeText={setAuthEmail} style={styles.authInput} placeholder="you@email.com" />
+            <Text style={{ color: theme.textSecondary, marginTop: 8 }}>Password</Text>
+            <TextInput value={authPassword} onChangeText={setAuthPassword} secureTextEntry style={styles.authInput} placeholder="••••••" />
+            {authMode === 'signup' && (
+              <>
+                <Text style={{ color: theme.textSecondary, marginTop: 8 }}>Display name</Text>
+                <TextInput value={authDisplayName} onChangeText={setAuthDisplayName} style={styles.authInput} placeholder="Your name" />
+              </>
+            )}
+
+            <View style={{ flexDirection: 'row', marginTop: 12 }}>
+              <TouchableOpacity style={[styles.buyButton, { flex: 1, marginRight: 8 }]} onPress={async () => {
+                try {
+                  if (authMode === 'login') {
+                    await signIn(authEmail, authPassword);
+                  } else {
+                    await signUp(authEmail, authPassword, authDisplayName || '');
+                  }
+                  setShowAuthModal(false);
+                  // After successful auth, continue the pending action
+                  if (postAuthAction) {
+                    if (postAuthAction.type === 'buy' && postAuthAction.productId) await onBuy(postAuthAction.productId);
+                    if (postAuthAction.type === 'restore') await onRestore();
+                    setPostAuthAction(null);
+                  }
+                } catch (e) {
+                  // errors are surfaced by AuthContext; keep modal open
+                }
+              }}>
+                <Text style={styles.buyText}>{authMode === 'login' ? 'Sign In' : 'Create Account'}</Text>
+              </TouchableOpacity>
+              <TouchableOpacity style={[styles.restoreButton, { flex: 1 }]} onPress={() => setAuthMode(authMode === 'login' ? 'signup' : 'login')}>
+                <Text style={[styles.restoreText, { color: theme.primary }]}>{authMode === 'login' ? 'Switch to Sign Up' : 'Switch to Sign In'}</Text>
+              </TouchableOpacity>
+            </View>
+            <TouchableOpacity style={{ marginTop: 8 }} onPress={() => setShowAuthModal(false)}>
+              <Text style={{ color: theme.textSecondary, textAlign: 'center' }}>Cancel</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      )}
       <View style={styles.header}>
         <Text style={[styles.title, { color: theme.text }]}>Go Premium</Text>
         <Text style={[styles.subtitle, { color: theme.textSecondary }]}>Remove ads and unlock premium features</Text>
@@ -122,6 +199,28 @@ const styles = StyleSheet.create({
   footer: { marginTop: 24, alignItems: 'center' },
   small: { fontSize: 12 },
   premiumTag: { marginTop: 8, fontWeight: '700' },
+  authModal: {
+    position: 'absolute',
+    top: 80,
+    left: 20,
+    right: 20,
+    padding: 16,
+    borderRadius: 12,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.1,
+    shadowRadius: 12,
+    elevation: 8,
+    zIndex: 50,
+  },
+  authInput: {
+    borderWidth: 1,
+    borderColor: '#E5E7EB',
+    borderRadius: 8,
+    padding: 10,
+    marginTop: 6,
+    backgroundColor: '#FFF',
+  },
 });
 
 export default PremiumScreen;

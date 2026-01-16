@@ -135,6 +135,7 @@ function MainNavigator({ navigationRef }: { navigationRef?: React.RefObject<Navi
           <Stack.Screen name="Chat" component={ChatScreen} />
           <Stack.Screen name="ChatList" component={ChatListScreen} />
           <Stack.Screen name="Friends" component={FriendsScreen} />
+          <Stack.Screen name="Auth" component={AuthScreen} options={{ presentation: 'modal' }} />
           <Stack.Screen name="Premium" component={PremiumScreen} />
         </Stack.Navigator>
       </NavigationContainer>

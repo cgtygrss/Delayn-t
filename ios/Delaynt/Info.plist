@@ -34,14 +34,19 @@
       <dict>
         <key>CFBundleURLSchemes</key>
         <array>
+          <!-- Reverse client id required by Google Sign-In -->
+          <string>com.googleusercontent.apps.188905400978-vk60thc0dd2o09vh1m8tlunomsv8dv1m</string>
+        </array>
+      </dict>
+      <dict>
+        <key>CFBundleURLSchemes</key>
+        <array>
           <string>exp+delaynt</string>
         </array>
       </dict>
     </array>
     <key>CFBundleVersion</key>
     <string>1</string>
-  <key>GADApplicationIdentifier</key>
-  <string>ca-app-pub-8003289282406955~3436271330</string>
     <key>ITSAppUsesNonExemptEncryption</key>
     <false/>
     <key>LSRequiresIPhoneOS</key>
@@ -84,5 +89,7 @@
     <string>Automatic</string>
     <key>UIViewControllerBasedStatusBarAppearance</key>
     <false/>
+    <key>GADApplicationIdentifier</key>
+    <string>ca-app-pub-8003289282406955~3436271330</string>
   </dict>
 </plist>

@@ -30,18 +30,7 @@ import { useTheme } from '../context/ThemeContext';
 const isExpoGo = Constants.appOwnership === 'expo';
 
 // Conditionally import Google Sign-In (only works in dev builds, not Expo Go)
-let GoogleSignin: any = null;
 let statusCodes: any = null;
-
-if (!isExpoGo) {
-  try {
-    const googleSignIn = require('@react-native-google-signin/google-signin');
-    GoogleSignin = googleSignIn.GoogleSignin;
-    statusCodes = googleSignIn.statusCodes;
-  } catch (e) {
-    console.log('Google Sign-In not available');
-  }
-}
 
 // Get Google OAuth Client IDs from app.config.js (via .env)
 const googleConfig = {
@@ -50,14 +39,11 @@ const googleConfig = {
   androidClientId: Constants.expoConfig?.extra?.googleAndroidClientId,
 };
 
-// Configure Google Sign-In (only if available)
-if (GoogleSignin) {
-  GoogleSignin.configure({
-    webClientId: googleConfig.webClientId,
-    iosClientId: googleConfig.iosClientId,
-    offlineAccess: true,
-  });
-}
+// NOTE: We intentionally do not require('@react-native-google-signin/google-signin')
+// at module load time. Requiring the native module can trigger native
+// initialisation that expects URL schemes to be present in Info.plist and can
+// crash the app on startup. Instead we lazy-load and configure the module when
+// the user explicitly taps the Google Sign-In button.
 
 type AuthMode = 'login' | 'signup' | 'forgot';
 
@@ -73,11 +59,8 @@ const AuthScreen: React.FC = () => {
   const [error, setError] = useState('');
   const [googleLoading, setGoogleLoading] = useState(false);
 
-  // Check if Google Sign-In is available (not in Expo Go)
-  const isGoogleSignInAvailable = !isExpoGo && GoogleSignin !== null;
-
   const initiateGoogleSignIn = async () => {
-    if (!isGoogleSignInAvailable) {
+    if (isExpoGo) {
       Alert.alert(
         'Not Available',
         'Google Sign-In is only available in development builds. Please use email/password or continue as guest.',
@@ -88,22 +71,56 @@ const AuthScreen: React.FC = () => {
 
     setError('');
     setGoogleLoading(true);
+
+    // Lazy-load native Google Sign-In to avoid native init crashes at app startup
+    let GoogleSignin: any = null;
     try {
+      // eslint-disable-next-line @typescript-eslint/no-var-requires
+      const googleSignIn = require('@react-native-google-signin/google-signin');
+      GoogleSignin = googleSignIn.GoogleSignin;
+      statusCodes = googleSignIn.statusCodes;
+    } catch (e) {
+      Alert.alert(
+        'Not Available',
+        'Google Sign-In is not available in this build. Use email/password or continue as guest.',
+        [{ text: 'OK' }]
+      );
+      setGoogleLoading(false);
+      return;
+    }
+
+    try {
+      // Only configure if client IDs exist; configuration can throw on iOS when
+      // URL schemes are missing, so guard it.
+      if (googleConfig.iosClientId || googleConfig.webClientId) {
+        try {
+          GoogleSignin.configure({
+            webClientId: googleConfig.webClientId,
+            iosClientId: googleConfig.iosClientId,
+            offlineAccess: true,
+          });
+        } catch (cfgErr) {
+          console.warn('GoogleSignin.configure failed:', cfgErr);
+          Alert.alert('Google Sign-In unavailable', 'Google Sign-In cannot be configured on this device.');
+          setGoogleLoading(false);
+          return;
+        }
+      } else {
+        Alert.alert('Google Sign-In not configured', 'No Google client IDs found for this app build.');
+        setGoogleLoading(false);
+        return;
+      }
+
       // Check if device has Google Play Services (Android)
-      await GoogleSignin.hasPlayServices();
-      
+      if (GoogleSignin.hasPlayServices) await GoogleSignin.hasPlayServices();
+
       // Sign in and get user info
       const userInfo = await GoogleSignin.signIn();
-      
-      // Get the ID token (v11 API returns idToken directly on userInfo)
-      const idToken = userInfo.idToken;
-      
+      const idToken = userInfo?.idToken;
+
       if (idToken) {
-        // Use the ID token with Firebase
         const result = await signInWithGoogle(idToken);
-        if (!result.success && result.error) {
-          setError(result.error);
-        }
+        if (!result.success && result.error) setError(result.error);
       } else {
         setError('Could not get authentication token');
       }
@@ -436,7 +453,7 @@ const AuthScreen: React.FC = () => {
                 { 
                   backgroundColor: colors.card, 
                   borderColor: colors.border,
-                  opacity: isGoogleSignInAvailable ? 1 : 0.5
+                  opacity: !isExpoGo ? 1 : 0.5
                 }
               ]}
               onPress={initiateGoogleSignIn}
@@ -450,7 +467,7 @@ const AuthScreen: React.FC = () => {
                     <Text style={styles.googleIcon}>G</Text>
                   </View>
                   <Text style={[styles.socialButtonText, { color: colors.text }]}>
-                    {isGoogleSignInAvailable ? 'Continue with Google' : 'Google (Dev Build Only)'}
+                    {!isExpoGo ? 'Continue with Google' : 'Google (Dev Build Only)'}
                   </Text>
                 </>
               )}
