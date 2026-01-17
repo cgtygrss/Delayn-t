@@ -4,6 +4,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTheme } from '../context/ThemeContext';
 import { usePremium } from '../context/PremiumContext';
 import PurchaseService from '../services/purchaseService';
+import { PACKAGES } from '../config/packages';
 import { useAuth } from '../context/AuthContext';
 
 // Example product ids — replace with your App Store / Play Console ids
@@ -16,6 +17,13 @@ const PremiumScreen = ({ navigation }: { navigation?: any }) => {
   const { theme } = useTheme();
   const { isPremium, setPremium } = usePremium();
   const { user, isGuest, signIn, signUp } = useAuth();
+
+  // For demo: treat all users as new. In production, check user creation date or Firestore flag.
+  const isNewCustomer = true;
+
+  // Get package info
+  const plus = PACKAGES.plus;
+  const ultra = PACKAGES.ultra;
   const [loading, setLoading] = useState(false);
   const [products, setProducts] = useState<any[]>([]);
   const [showAuthModal, setShowAuthModal] = useState(false);
@@ -155,19 +163,29 @@ const PremiumScreen = ({ navigation }: { navigation?: any }) => {
       </View>
 
       <View style={styles.features}>
-        <Text style={[styles.featureItem, { color: theme.text }]}>• Remove all ads</Text>
-        <Text style={[styles.featureItem, { color: theme.text }]}>• Unlimited goals & templates</Text>
-        <Text style={[styles.featureItem, { color: theme.text }]}>• Advanced analytics & export</Text>
-        <Text style={[styles.featureItem, { color: theme.text }]}>• Priority support</Text>
+        <Text style={[styles.featureItem, { color: theme.text }]}>• {plus.features.join('\n• ')}</Text>
+        <Text style={[styles.featureItem, { color: theme.text, marginTop: 12 }]}>Ultra includes everything in Plus, plus:</Text>
+        <Text style={[styles.featureItem, { color: theme.text }]}>• {ultra.features.filter(f => !plus.features.includes(f)).join('\n• ')}</Text>
       </View>
 
       <View style={styles.actions}>
         {loading ? (
           <ActivityIndicator size="large" color={theme.primary} />
         ) : (
-          <> 
+          <>
+            {/* Plus Offer */}
             <TouchableOpacity style={[styles.buyButton, { backgroundColor: theme.primary }]} onPress={() => onBuy(Object.values(PRODUCT_IDS)[0])}>
-              <Text style={styles.buyText}>Start Free Trial • {products[0]?.localizedPrice || '$4.99 / month'}</Text>
+              <Text style={styles.buyText}>
+                {plus.freeTrialDays ? `Start Free Trial (${plus.freeTrialDays} days)` : 'Upgrade to Plus'}
+                {isNewCustomer && plus.has3MonthsDiscount ? ` • ${plus.discount3MonthsPrice?.toFixed(2)} USD for 3 months` : ` • ${plus.priceMonthly?.toFixed(2)} USD / month`}
+              </Text>
+            </TouchableOpacity>
+            {/* Ultra Offer */}
+            <TouchableOpacity style={[styles.buyButton, { backgroundColor: '#6C47FF', marginTop: 12 }]} onPress={() => onBuy(Object.values(PRODUCT_IDS)[0])}>
+              <Text style={styles.buyText}>
+                {ultra.freeTrialDays ? `Start Free Trial (${ultra.freeTrialDays} days)` : 'Upgrade to Ultra'}
+                {isNewCustomer && ultra.has3MonthsDiscount ? ` • ${ultra.discount3MonthsPrice?.toFixed(2)} USD for 3 months` : ` • ${ultra.priceMonthly?.toFixed(2)} USD / month`}
+              </Text>
             </TouchableOpacity>
             <TouchableOpacity style={[styles.restoreButton, { borderColor: theme.primary }]} onPress={onRestore}>
               <Text style={[styles.restoreText, { color: theme.primary }]}>Restore Purchase</Text>
