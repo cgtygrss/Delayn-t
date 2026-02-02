@@ -88,7 +88,7 @@ export const ModernButton: React.FC<ModernButtonProps> = ({
       case 'secondary':
         return {
           button: {
-            backgroundColor: isDark ? 'rgba(255, 255, 255, 0.1)' : theme.surfaceLight,
+            backgroundColor: isDark ? 'rgba(255, 255, 255, 0.1)' : theme.surfaceSubtle,
           },
           text: { color: theme.text },
         };
@@ -97,9 +97,9 @@ export const ModernButton: React.FC<ModernButtonProps> = ({
           button: {
             backgroundColor: 'transparent',
             borderWidth: 2,
-            borderColor: isDisabled ? theme.textMuted : theme.primary,
+            borderColor: isDisabled ? theme.textTertiary : theme.primary,
           },
-          text: { color: isDisabled ? theme.textMuted : theme.primary },
+          text: { color: isDisabled ? theme.textTertiary : theme.primary },
         };
       case 'ghost':
         return {

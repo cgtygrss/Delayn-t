@@ -124,7 +124,7 @@ export const StatCard: React.FC<StatCardProps> = ({
       >
         {value}
       </Animated.Text>
-      <Text style={[styles.label, sizeStyles.label, { color: theme.textMuted }]}>
+      <Text style={[styles.label, sizeStyles.label, { color: theme.textTertiary }]}>
         {label}
       </Text>
     </Animated.View>

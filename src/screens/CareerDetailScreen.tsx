@@ -34,8 +34,8 @@ const StepCard = ({ step, index, theme }: { step: CareerStep; index: number; the
       <LinearGradient colors={['#43e97b', '#38f9d7']} style={styles.stepNumber}>
         <Text style={styles.stepNumberText}>{step.step}</Text>
       </LinearGradient>
-      <View style={[styles.stepTimeframe, { backgroundColor: theme.surfaceLight }]}>
-        <Text style={[styles.stepTimeframeText, { color: theme.textMuted }]}>⏱️ {step.timeframe}</Text>
+      <View style={[styles.stepTimeframe, { backgroundColor: theme.surfaceSubtle }]}>
+        <Text style={[styles.stepTimeframeText, { color: theme.textTertiary }]}>⏱️ {step.timeframe}</Text>
       </View>
     </View>
     <Text style={[styles.stepTitle, { color: theme.text }]}>{step.title}</Text>

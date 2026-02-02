@@ -1,109 +1,72 @@
 /**
  * Delayn't - Theme Context
- * Manages dark/light theme switching across the app
+ * 
+ * Manages warm, emotionally consistent light/dark themes
+ * Ensures the app feels safe and cozy in both modes
  */
 
 import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { lightTheme, darkTheme } from '../theme/colors';
 
 const THEME_STORAGE_KEY = '@delaynnt_theme';
 
-// Theme Types
 export type ThemeMode = 'dark' | 'light';
 
 export interface ThemeColors {
   // Backgrounds
   background: string;
   surface: string;
-  surfaceLight: string;
+  surfaceElevated: string;
+  surfaceSubtle: string;
+  surfaceLight: string; // Legacy alias for surfaceSubtle
   card: string;
+  cardPressed: string;
   
   // Text
   text: string;
   textSecondary: string;
-  textMuted: string;
+  textTertiary: string;
+  textMuted: string; // Legacy alias for textTertiary
+  textInverse: string;
   
-  // Primary colors (stay the same)
+  // Primary
   primary: string;
   primaryLight: string;
+  primaryLighter: string;
+  
+  // Accents
   secondary: string;
   accent: string;
   
-  // Status colors
+  // Status
   success: string;
   warning: string;
   error: string;
   
   // UI Elements
   border: string;
-  tabBar: string;
-  tabBarBorder: string;
+  borderSubtle: string;
+  divider: string;
+  
+  // Input
   inputBackground: string;
+  inputBorder: string;
   placeholder: string;
   
   // Overlays
   overlay: string;
+  overlayStrong: string;
+  
+  // Tab Bar
+  tabBar: string;
+  tabBarBorder: string;
+  
+  // Shadows
+  shadowColor: string;
+  shadowColorStrong: string;
 }
 
-// Dark Theme - Refined & Brighter (less harsh)
-export const darkTheme: ThemeColors = {
-  background: '#121218',
-  surface: '#1C1C24',
-  surfaceLight: '#282832',
-  card: '#1E1E28',
-  
-  text: '#FAFAFA',
-  textSecondary: '#B8B8C0',
-  textMuted: '#7C7C88',
-  
-  primary: '#FF6B35',
-  primaryLight: 'rgba(255, 107, 53, 0.18)',
-  secondary: '#FF4D7D',
-  accent: '#FFC233',
-  
-  success: '#10B981',
-  warning: '#FFC233',
-  error: '#EF4444',
-  
-  border: '#363642',
-  tabBar: '#15151C',
-  tabBarBorder: '#282832',
-  inputBackground: '#1E1E28',
-  placeholder: '#7C7C88',
-  
-  overlay: 'rgba(0, 0, 0, 0.85)',
-};
-
-// Light Theme
-export const lightTheme: ThemeColors = {
-  background: '#F8FAFC',
-  surface: '#FFFFFF',
-  surfaceLight: '#F1F5F9',
-  card: '#FFFFFF',
-  
-  text: '#0F172A',
-  textSecondary: '#475569',
-  textMuted: '#94A3B8',
-  
-  primary: '#FF6B35',
-  primaryLight: 'rgba(255, 107, 53, 0.1)',
-  secondary: '#FF4D7D',
-  accent: '#FFC233',
-  
-  success: '#10B981',
-  warning: '#F59E0B',
-  error: '#EF4444',
-  
-  border: '#E2E8F0',
-  tabBar: '#FFFFFF',
-  tabBarBorder: '#E2E8F0',
-  inputBackground: '#F1F5F9',
-  placeholder: '#94A3B8',
-  
-  overlay: 'rgba(0, 0, 0, 0.5)',
-};
-
-// Theme Context Type
 interface ThemeContextType {
   theme: ThemeColors;
   themeMode: ThemeMode;
@@ -112,14 +75,12 @@ interface ThemeContextType {
   setThemeMode: (mode: ThemeMode) => void;
 }
 
-// Create Context
 const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
 
-// Theme Provider Component
 export const ThemeProvider = ({ children }: { children: ReactNode }) => {
-  const [themeMode, setThemeModeState] = useState<ThemeMode>('dark');
+  const [themeMode, setThemeModeState] = useState<ThemeMode>('light');
+  const [isLoading, setIsLoading] = useState(true);
 
-  // Load saved theme on mount
   useEffect(() => {
     loadSavedTheme();
   }, []);
@@ -132,6 +93,8 @@ export const ThemeProvider = ({ children }: { children: ReactNode }) => {
       }
     } catch (error) {
       console.error('Error loading theme:', error);
+    } finally {
+      setIsLoading(false);
     }
   };
 
@@ -152,6 +115,11 @@ export const ThemeProvider = ({ children }: { children: ReactNode }) => {
   const theme = themeMode === 'dark' ? darkTheme : lightTheme;
   const isDark = themeMode === 'dark';
 
+  // Prevent flash of wrong theme
+  if (isLoading) {
+    return null;
+  }
+
   return (
     <ThemeContext.Provider value={{ theme, themeMode, isDark, toggleTheme, setThemeMode }}>
       {children}
@@ -159,7 +127,6 @@ export const ThemeProvider = ({ children }: { children: ReactNode }) => {
   );
 };
 
-// Custom hook to use theme
 export const useTheme = () => {
   const context = useContext(ThemeContext);
   if (context === undefined) {

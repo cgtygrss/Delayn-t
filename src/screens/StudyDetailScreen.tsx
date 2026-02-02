@@ -60,8 +60,8 @@ const ResourceCard = ({ resource, theme }: { resource: StudyResource; theme: The
     <View style={styles.resourceContent}>
       <View style={styles.resourceHeader}>
         <Text style={[styles.resourceTitle, { color: theme.text }]}>{resource.title}</Text>
-        <View style={[styles.resourceTypeBadge, { backgroundColor: theme.surfaceLight }]}>
-          <Text style={[styles.resourceTypeText, { color: theme.textMuted }]}>{resource.type}</Text>
+        <View style={[styles.resourceTypeBadge, { backgroundColor: theme.surfaceSubtle }]}>
+          <Text style={[styles.resourceTypeText, { color: theme.textTertiary }]}>{resource.type}</Text>
         </View>
       </View>
       <Text style={[styles.resourceDescription, { color: theme.textSecondary }]}>{resource.description}</Text>

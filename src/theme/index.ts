@@ -4,11 +4,58 @@
  * Central theme export for the entire app
  */
 
-export { Colors, default as colors } from './colors';
-export { Typography, FontSize, LineHeight, LetterSpacing, FontFamily } from './typography';
-export { Spacing, BorderRadius, Shadows, Layout } from './spacing';
+// Export new naming conventions
+export { 
+  lightTheme, 
+  darkTheme, 
+  gradients, 
+  categoryColors, 
+  semantic,
+  primary,
+  secondary,
+  accent,
+  success,
+  warning,
+  error,
+  neutral,
+} from './colors';
 
-// Theme object for easy access
+// Export legacy naming for backward compatibility
+export { 
+  Colors, 
+  default as colors 
+} from './colors';
+
+// Export typography
+export { 
+  typography,
+  fontFamily,
+  fontWeight,
+  fontSize,
+  lineHeight,
+  letterSpacing,
+  // Legacy exports
+  Typography, 
+  FontSize, 
+  LineHeight, 
+  LetterSpacing, 
+  FontFamily 
+} from './typography';
+
+// Export spacing
+export { 
+  spacing,
+  borderRadius,
+  shadows,
+  layout,
+  // Legacy exports
+  Spacing, 
+  BorderRadius, 
+  Shadows, 
+  Layout 
+} from './spacing';
+
+// Theme object for easy access (legacy structure)
 import { Colors } from './colors';
 import { Typography } from './typography';
 import { Spacing, BorderRadius, Shadows, Layout } from './spacing';

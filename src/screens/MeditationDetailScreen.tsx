@@ -114,7 +114,7 @@ const MeditationDetailScreen = ({ route, navigation }: { route: any; navigation:
                 key={index} 
                 style={[
                   styles.stepDot, 
-                  { backgroundColor: index <= currentStep ? getCategoryGradient(session.category)[0] : theme.surfaceLight }
+                  { backgroundColor: index <= currentStep ? getCategoryGradient(session.category)[0] : theme.surfaceSubtle }
                 ]} 
               />
             ))}
@@ -129,7 +129,7 @@ const MeditationDetailScreen = ({ route, navigation }: { route: any; navigation:
           {/* Navigation Buttons */}
           <View style={styles.stepNavigation}>
             <TouchableOpacity 
-              style={[styles.navButton, { backgroundColor: theme.surfaceLight, opacity: currentStep === 0 ? 0.5 : 1 }]} 
+              style={[styles.navButton, { backgroundColor: theme.surfaceSubtle, opacity: currentStep === 0 ? 0.5 : 1 }]} 
               onPress={handlePrevStep}
               disabled={currentStep === 0}
             >
@@ -160,7 +160,7 @@ const MeditationDetailScreen = ({ route, navigation }: { route: any; navigation:
               ]}
               onPress={() => { setCurrentStep(index); Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); }}
             >
-              <View style={[styles.allStepsNumber, { backgroundColor: index <= currentStep ? theme.primary : theme.surfaceLight }]}>
+              <View style={[styles.allStepsNumber, { backgroundColor: index <= currentStep ? theme.primary : theme.surfaceSubtle }]}>
                 <Text style={[styles.allStepsNumberText, { color: index <= currentStep ? '#FFFFFF' : theme.text }]}>{index + 1}</Text>
               </View>
               <Text style={[styles.allStepsText, { color: theme.text }]}>{step}</Text>

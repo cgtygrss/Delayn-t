@@ -67,7 +67,7 @@ const MeditationCard = ({ session, onPress, theme }: { session: MeditationSessio
   <TouchableOpacity style={[styles.meditationCard, { backgroundColor: theme.card }]} onPress={onPress} activeOpacity={0.7}>
     <Text style={styles.meditationEmoji}>{session.emoji}</Text>
     <Text style={[styles.meditationTitle, { color: theme.text }]} numberOfLines={2}>{session.title}</Text>
-    <Text style={[styles.meditationDuration, { color: theme.textMuted }]}>{session.duration}</Text>
+    <Text style={[styles.meditationDuration, { color: theme.textTertiary }]}>{session.duration}</Text>
   </TouchableOpacity>
 );
 
@@ -76,7 +76,7 @@ const StudyCard = ({ topic, onPress, theme }: { topic: StudyTopic; onPress: () =
   <TouchableOpacity style={[styles.studyCard, { backgroundColor: theme.card }]} onPress={onPress} activeOpacity={0.7}>
     <Text style={styles.studyEmoji}>{topic.emoji}</Text>
     <Text style={[styles.studyTitle, { color: theme.text }]} numberOfLines={2}>{topic.title}</Text>
-    <Text style={[styles.studyTime, { color: theme.textMuted }]}>{topic.timeToLearn}</Text>
+    <Text style={[styles.studyTime, { color: theme.textTertiary }]}>{topic.timeToLearn}</Text>
   </TouchableOpacity>
 );
 

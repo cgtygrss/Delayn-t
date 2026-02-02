@@ -35,7 +35,7 @@ const GoalCard = ({ goal, onPress, theme }: { goal: Goal; onPress: () => void; t
   return (
     <TouchableOpacity style={[styles.goalCard, { backgroundColor: theme.card }]} onPress={onPress} activeOpacity={0.7}>
       <View style={styles.goalHeader}>
-        <View style={[styles.categoryBadge, { backgroundColor: theme.surfaceLight }]}>
+        <View style={[styles.categoryBadge, { backgroundColor: theme.surfaceSubtle }]}>
           <Text style={styles.categoryEmoji}>{getCategoryEmoji(goal.category)}</Text>
         </View>
         <View style={[styles.priorityBadge, { backgroundColor: getPriorityColor(goal.priority) }]}>
@@ -45,13 +45,13 @@ const GoalCard = ({ goal, onPress, theme }: { goal: Goal; onPress: () => void; t
       <Text style={[styles.goalTitle, { color: theme.text }]}>{goal.title}</Text>
       <Text style={[styles.goalDesc, { color: theme.textSecondary }]} numberOfLines={2}>{goal.description}</Text>
       <View style={styles.goalFooter}>
-        <View style={[styles.delayBadge, { backgroundColor: theme.surfaceLight }]}>
+        <View style={[styles.delayBadge, { backgroundColor: theme.surfaceSubtle }]}>
           <Text style={[styles.delayText, { color: daysDelayed === 0 ? theme.success : theme.warning }]}>
             {daysDelayed === 0 ? '✅ On track!' : `⏰ ${daysDelayed} days`}
           </Text>
         </View>
         <View style={styles.progressContainer}>
-          <View style={[styles.progressBar, { backgroundColor: theme.surfaceLight }]}>
+          <View style={[styles.progressBar, { backgroundColor: theme.surfaceSubtle }]}>
             <View style={[styles.progressFill, { width: `${goal.progress}%` }]} />
           </View>
           <Text style={[styles.progressText, { color: theme.textSecondary }]}>{goal.progress}%</Text>
@@ -110,7 +110,7 @@ const AllGoalsScreen = ({ navigation }: { navigation?: any }) => {
           {filters.map(filter => (
             <TouchableOpacity
               key={filter.id}
-              style={[styles.filterChip, { backgroundColor: theme.surfaceLight }, activeFilter === filter.id && styles.filterChipActive]}
+              style={[styles.filterChip, { backgroundColor: theme.surfaceSubtle }, activeFilter === filter.id && styles.filterChipActive]}
               onPress={() => setActiveFilter(filter.id)}
             >
               <Text style={[styles.filterText, { color: theme.textSecondary }, activeFilter === filter.id && styles.filterTextActive]}>{filter.label}</Text>
@@ -137,7 +137,7 @@ const AllGoalsScreen = ({ navigation }: { navigation?: any }) => {
 
         <View style={styles.bottomMotivation}>
           <Text style={styles.bottomEmoji}>💪</Text>
-          <Text style={[styles.bottomText, { color: theme.textMuted }]}>Every goal you complete is a step towards the life you deserve!</Text>
+          <Text style={[styles.bottomText, { color: theme.textTertiary }]}>Every goal you complete is a step towards the life you deserve!</Text>
         </View>
       </ScrollView>
     </View>

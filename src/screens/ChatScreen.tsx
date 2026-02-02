@@ -98,7 +98,7 @@ export default function ChatScreen({ route, navigation }: ChatScreenProps) {
       <>
         {showDate && (
           <View style={styles.dateContainer}>
-            <Text style={[styles.dateText, { color: theme.textMuted }]}>
+            <Text style={[styles.dateText, { color: theme.textTertiary }]}>
               {formatDate(item.createdAt)}
             </Text>
           </View>
@@ -121,7 +121,7 @@ export default function ChatScreen({ route, navigation }: ChatScreenProps) {
             </Text>
             <Text style={[
               styles.messageTime,
-              { color: isMyMessage ? 'rgba(255,255,255,0.7)' : theme.textMuted }
+              { color: isMyMessage ? 'rgba(255,255,255,0.7)' : theme.textTertiary }
             ]}>
               {formatTime(item.createdAt)}
             </Text>
@@ -227,7 +227,7 @@ export default function ChatScreen({ route, navigation }: ChatScreenProps) {
           <TouchableOpacity
             style={[
               styles.sendButton,
-              { backgroundColor: inputText.trim() ? theme.primary : theme.surfaceLight }
+              { backgroundColor: inputText.trim() ? theme.primary : theme.surfaceSubtle }
             ]}
             onPress={handleSend}
             disabled={!inputText.trim() || sending}
@@ -238,7 +238,7 @@ export default function ChatScreen({ route, navigation }: ChatScreenProps) {
               <Ionicons 
                 name="send" 
                 size={20} 
-                color={inputText.trim() ? '#FFF' : theme.textMuted} 
+                color={inputText.trim() ? '#FFF' : theme.textTertiary} 
               />
             )}
           </TouchableOpacity>

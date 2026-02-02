@@ -54,7 +54,7 @@ const TabButton = ({ title, isActive, onPress, theme }: { title: string; isActiv
     onPress={onPress}
     activeOpacity={0.7}
   >
-    <Text style={[styles.tabButtonText, { color: isActive ? '#FFFFFF' : theme.textMuted }]}>{title}</Text>
+    <Text style={[styles.tabButtonText, { color: isActive ? '#FFFFFF' : theme.textTertiary }]}>{title}</Text>
   </TouchableOpacity>
 );
 
@@ -92,7 +92,7 @@ const InfoRow = ({ emoji, label, value, theme }: { emoji: string; label: string;
   <View style={[styles.infoRow, { backgroundColor: theme.card }]}>
     <Text style={styles.infoEmoji}>{emoji}</Text>
     <View style={styles.infoContent}>
-      <Text style={[styles.infoLabel, { color: theme.textMuted }]}>{label}</Text>
+      <Text style={[styles.infoLabel, { color: theme.textTertiary }]}>{label}</Text>
       <Text style={[styles.infoValue, { color: theme.text }]}>{value}</Text>
     </View>
   </View>
@@ -180,7 +180,7 @@ const CountryDetailScreen = ({ route, navigation }: { route: any; navigation: an
       </LinearGradient>
 
       {/* Tab Bar */}
-      <View style={[styles.tabBar, { backgroundColor: theme.surfaceLight }]}>
+      <View style={[styles.tabBar, { backgroundColor: theme.surfaceSubtle }]}>
         <TabButton title="Overview" isActive={activeTab === 'overview'} onPress={() => setActiveTab('overview')} theme={theme} />
         <TabButton title="Places" isActive={activeTab === 'places'} onPress={() => setActiveTab('places')} theme={theme} />
         <TabButton title="Food" isActive={activeTab === 'food'} onPress={() => setActiveTab('food')} theme={theme} />

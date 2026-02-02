@@ -113,7 +113,7 @@ export default function ChatListScreen({ navigation }: any) {
             ]}>
               {friend.name}
             </Text>
-            <Text style={[styles.timeText, { color: theme.textMuted }]}>
+            <Text style={[styles.timeText, { color: theme.textTertiary }]}>
               {formatTime(item.lastMessageTime)}
             </Text>
           </View>

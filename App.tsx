@@ -99,7 +99,7 @@ function TabNavigator() {
           paddingTop: 10,
         },
         tabBarActiveTintColor: theme.primary,
-        tabBarInactiveTintColor: theme.textMuted,
+        tabBarInactiveTintColor: theme.textTertiary,
         tabBarIcon: ({ focused }) => (
           <TabIcon 
             name={route.name} 

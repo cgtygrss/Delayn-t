@@ -28,7 +28,7 @@ const ProgressBar = ({ progress, label, color = '#FF6B35', theme }: { progress: 
       <Text style={[styles.progressBarLabel, { color: theme.textSecondary }]}>{label}</Text>
       <Text style={[styles.progressBarValue, { color }]}>{progress}%</Text>
     </View>
-    <View style={[styles.progressBarTrack, { backgroundColor: theme.surfaceLight }]}>
+    <View style={[styles.progressBarTrack, { backgroundColor: theme.surfaceSubtle }]}>
       <View style={[styles.progressBarFill, { width: `${Math.min(progress, 100)}%`, backgroundColor: color }]} />
     </View>
   </View>
@@ -37,7 +37,7 @@ const ProgressBar = ({ progress, label, color = '#FF6B35', theme }: { progress: 
 const AchievementBadge = ({ achievement, theme }: { achievement: Achievement; theme: ThemeColors }) => (
   <View style={[styles.achievementBadge, { backgroundColor: theme.card }, !achievement.unlockedAt && styles.achievementLocked]}>
     <Text style={styles.achievementEmoji}>{achievement.unlockedAt ? achievement.emoji : '🔒'}</Text>
-    <Text style={[styles.achievementTitle, { color: theme.text }, !achievement.unlockedAt && { color: theme.textMuted }]}>{achievement.title}</Text>
+    <Text style={[styles.achievementTitle, { color: theme.text }, !achievement.unlockedAt && { color: theme.textTertiary }]}>{achievement.title}</Text>
   </View>
 );
 
@@ -52,7 +52,7 @@ const WeeklyActivity = ({ weeklyCheckIns, theme }: { weeklyCheckIns: boolean[]; 
         {days.map((day, index) => (
           <View key={index} style={styles.weeklyDay}>
             <Text style={[styles.weeklyDayLabel, { color: theme.textSecondary }]}>{day}</Text>
-            <View style={[styles.weeklyDot, { backgroundColor: theme.surfaceLight }, weeklyCheckIns[index] && styles.weeklyDotActive, index === today && styles.weeklyDotToday]}>
+            <View style={[styles.weeklyDot, { backgroundColor: theme.surfaceSubtle }, weeklyCheckIns[index] && styles.weeklyDotActive, index === today && styles.weeklyDotToday]}>
               {weeklyCheckIns[index] && <Text style={styles.weeklyCheck}>✓</Text>}
             </View>
           </View>

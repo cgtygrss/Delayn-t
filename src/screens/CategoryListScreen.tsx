@@ -52,7 +52,7 @@ const CountryListItem = ({ country, onPress, theme }: { country: Country; onPres
       <Text style={[styles.listItemTitle, { color: theme.text }]}>{country.name}</Text>
       <Text style={[styles.listItemSubtitle, { color: theme.textSecondary }]} numberOfLines={1}>{country.capital} • {country.language}</Text>
     </View>
-    <Text style={[styles.listItemArrow, { color: theme.textMuted }]}>→</Text>
+    <Text style={[styles.listItemArrow, { color: theme.textTertiary }]}>→</Text>
   </TouchableOpacity>
 );
 
@@ -64,7 +64,7 @@ const MeditationListItem = ({ session, onPress, theme }: { session: MeditationSe
       <Text style={[styles.listItemTitle, { color: theme.text }]}>{session.title}</Text>
       <Text style={[styles.listItemSubtitle, { color: theme.textSecondary }]}>{session.duration} • {session.level}</Text>
     </View>
-    <Text style={[styles.listItemArrow, { color: theme.textMuted }]}>→</Text>
+    <Text style={[styles.listItemArrow, { color: theme.textTertiary }]}>→</Text>
   </TouchableOpacity>
 );
 
@@ -76,7 +76,7 @@ const StudyListItem = ({ topic, onPress, theme }: { topic: StudyTopic; onPress: 
       <Text style={[styles.listItemTitle, { color: theme.text }]}>{topic.title}</Text>
       <Text style={[styles.listItemSubtitle, { color: theme.textSecondary }]}>{topic.timeToLearn}</Text>
     </View>
-    <Text style={[styles.listItemArrow, { color: theme.textMuted }]}>→</Text>
+    <Text style={[styles.listItemArrow, { color: theme.textTertiary }]}>→</Text>
   </TouchableOpacity>
 );
 
@@ -93,7 +93,7 @@ const CareerListItem = ({ career, onPress, theme }: { career: CareerPath; onPres
         </View>
       </View>
     </View>
-    <Text style={[styles.listItemArrow, { color: theme.textMuted }]}>→</Text>
+    <Text style={[styles.listItemArrow, { color: theme.textTertiary }]}>→</Text>
   </TouchableOpacity>
 );
 

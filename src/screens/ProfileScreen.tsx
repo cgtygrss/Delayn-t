@@ -29,14 +29,14 @@ const SettingsItem = ({ icon, title, subtitle, onPress, showArrow = true, danger
   icon: string; title: string; subtitle?: string; onPress: () => void; showArrow?: boolean; danger?: boolean; theme: ThemeColors;
 }) => (
   <TouchableOpacity style={[styles.settingsItem, { borderBottomColor: theme.border }]} onPress={onPress} activeOpacity={0.7}>
-    <View style={[styles.settingsIconContainer, { backgroundColor: danger ? `${theme.error}15` : theme.surfaceLight }]}>
+    <View style={[styles.settingsIconContainer, { backgroundColor: danger ? `${theme.error}15` : theme.surfaceSubtle }]}>
       <Ionicons name={icon as any} size={20} color={danger ? theme.error : theme.primary} />
     </View>
     <View style={styles.settingsContent}>
       <Text style={[styles.settingsTitle, { color: theme.text }, danger && { color: theme.error }]}>{title}</Text>
-      {subtitle && <Text style={[styles.settingsSubtitle, { color: theme.textMuted }]} numberOfLines={1}>{subtitle}</Text>}
+      {subtitle && <Text style={[styles.settingsSubtitle, { color: theme.textTertiary }]} numberOfLines={1}>{subtitle}</Text>}
     </View>
-    {showArrow && <Ionicons name="chevron-forward" size={20} color={theme.textMuted} />}
+    {showArrow && <Ionicons name="chevron-forward" size={20} color={theme.textTertiary} />}
   </TouchableOpacity>
 );
 
@@ -252,7 +252,7 @@ const ProfileScreen = () => {
             ))}
             {unlockedCount === 0 && (
               <View style={[styles.noAchievements, { backgroundColor: theme.card }]}>
-                <Text style={[styles.noAchievementsText, { color: theme.textMuted }]}>🔒 Complete goals to unlock achievements!</Text>
+                <Text style={[styles.noAchievementsText, { color: theme.textTertiary }]}>🔒 Complete goals to unlock achievements!</Text>
               </View>
             )}
           </ScrollView>
@@ -297,24 +297,24 @@ const ProfileScreen = () => {
           </View>
           <View style={[styles.settingsCard, { backgroundColor: theme.card }]}>
             <TouchableOpacity style={[styles.themeToggleRow, { borderBottomColor: theme.border }]} onPress={toggleTheme}>
-              <View style={[styles.settingsIconContainer, { backgroundColor: theme.surfaceLight }]}>
+              <View style={[styles.settingsIconContainer, { backgroundColor: theme.surfaceSubtle }]}>
                 <Ionicons name={isDark ? 'moon' : 'sunny'} size={20} color={theme.primary} />
               </View>
               <View style={styles.settingsContent}>
                 <Text style={[styles.settingsTitle, { color: theme.text }]}>Dark Mode</Text>
-                <Text style={[styles.settingsSubtitle, { color: theme.textMuted }]}>{isDark ? 'On' : 'Off'}</Text>
+                <Text style={[styles.settingsSubtitle, { color: theme.textTertiary }]}>{isDark ? 'On' : 'Off'}</Text>
               </View>
-              <Switch value={isDark} onValueChange={toggleTheme} trackColor={{ false: theme.surfaceLight, true: theme.primary }} thumbColor={isDark ? '#fff' : '#f4f3f4'} />
+              <Switch value={isDark} onValueChange={toggleTheme} trackColor={{ false: theme.surfaceSubtle, true: theme.primary }} thumbColor={isDark ? '#fff' : '#f4f3f4'} />
             </TouchableOpacity>
             <TouchableOpacity style={[styles.themeToggleRow, { borderBottomWidth: 0 }]} onPress={() => handleNotificationToggle(!notificationsEnabled)}>
-              <View style={[styles.settingsIconContainer, { backgroundColor: theme.surfaceLight }]}>
+              <View style={[styles.settingsIconContainer, { backgroundColor: theme.surfaceSubtle }]}>
                 <Ionicons name="notifications" size={20} color={theme.primary} />
               </View>
               <View style={styles.settingsContent}>
                 <Text style={[styles.settingsTitle, { color: theme.text }]}>Goal Reminders</Text>
-                <Text style={[styles.settingsSubtitle, { color: theme.textMuted }]}>Notify about delayed goals</Text>
+                <Text style={[styles.settingsSubtitle, { color: theme.textTertiary }]}>Notify about delayed goals</Text>
               </View>
-              <Switch value={notificationsEnabled} onValueChange={handleNotificationToggle} trackColor={{ false: theme.surfaceLight, true: theme.primary }} thumbColor={notificationsEnabled ? '#fff' : '#f4f3f4'} />
+              <Switch value={notificationsEnabled} onValueChange={handleNotificationToggle} trackColor={{ false: theme.surfaceSubtle, true: theme.primary }} thumbColor={notificationsEnabled ? '#fff' : '#f4f3f4'} />
             </TouchableOpacity>
           </View>
         </View>
@@ -342,8 +342,8 @@ const ProfileScreen = () => {
 
         <View style={styles.appInfo}>
           <Text style={[styles.appName, { color: theme.primary }]}>Delayn't</Text>
-          <Text style={[styles.appTagline, { color: theme.textMuted }]}>Stop Delaying. Start Living.</Text>
-          <Text style={[styles.appVersion, { color: theme.textMuted }]}>Version 1.0.0</Text>
+          <Text style={[styles.appTagline, { color: theme.textTertiary }]}>Stop Delaying. Start Living.</Text>
+          <Text style={[styles.appVersion, { color: theme.textTertiary }]}>Version 1.0.0</Text>
         </View>
 
         <View style={styles.bottomPadding} />
@@ -355,7 +355,7 @@ const ProfileScreen = () => {
             <Text style={[styles.modalTitle, { color: theme.text }]}>Edit Your Name</Text>
             <TextInput style={[styles.modalInput, { backgroundColor: theme.inputBackground, borderColor: theme.border, color: theme.text }]} value={newName} onChangeText={setNewName} placeholder="Enter your name" placeholderTextColor={theme.placeholder} maxLength={20} autoFocus />
             <View style={styles.modalButtons}>
-              <TouchableOpacity style={[styles.modalButton, { backgroundColor: theme.surfaceLight }]} onPress={() => setShowNameModal(false)}>
+              <TouchableOpacity style={[styles.modalButton, { backgroundColor: theme.surfaceSubtle }]} onPress={() => setShowNameModal(false)}>
                 <Text style={[styles.cancelButtonText, { color: theme.text }]}>Cancel</Text>
               </TouchableOpacity>
               <TouchableOpacity style={[styles.modalButton, { backgroundColor: theme.primary }]} onPress={handleUpdateName}>
@@ -377,7 +377,7 @@ const ProfileScreen = () => {
                 </TouchableOpacity>
               ))}
             </View>
-            <TouchableOpacity style={[styles.modalButton, { backgroundColor: theme.surfaceLight, marginTop: 16 }]} onPress={() => setShowAvatarModal(false)}>
+            <TouchableOpacity style={[styles.modalButton, { backgroundColor: theme.surfaceSubtle, marginTop: 16 }]} onPress={() => setShowAvatarModal(false)}>
               <Text style={[styles.cancelButtonText, { color: theme.text }]}>Close</Text>
             </TouchableOpacity>
           </View>

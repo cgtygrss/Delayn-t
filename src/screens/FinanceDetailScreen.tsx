@@ -196,7 +196,7 @@ const FinanceDetailScreen = ({ route, navigation }: { route: any; navigation: an
               <View key={index} style={[styles.resourceItem, { backgroundColor: theme.card }]}>
                 <Ionicons name="open-outline" size={18} color={theme.primary} />
                 <Text style={[styles.resourceText, { color: theme.text }]}>{resource}</Text>
-                <Ionicons name="chevron-forward" size={18} color={theme.textMuted} />
+                <Ionicons name="chevron-forward" size={18} color={theme.textTertiary} />
               </View>
             ))}
           </View>
