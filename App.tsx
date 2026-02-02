@@ -19,6 +19,8 @@ import CountryDetailScreen from './src/screens/CountryDetailScreen';
 import MeditationDetailScreen from './src/screens/MeditationDetailScreen';
 import StudyDetailScreen from './src/screens/StudyDetailScreen';
 import CareerDetailScreen from './src/screens/CareerDetailScreen';
+import FitnessDetailScreen from './src/screens/FitnessDetailScreen';
+import FinanceDetailScreen from './src/screens/FinanceDetailScreen';
 import CategoryListScreen from './src/screens/CategoryListScreen';
 import AuthScreen from './src/screens/AuthScreen';
 import FriendsScreen from './src/screens/FriendsScreen';
@@ -131,6 +133,8 @@ function MainNavigator({ navigationRef }: { navigationRef?: React.RefObject<Navi
           <Stack.Screen name="MeditationDetail" component={MeditationDetailScreen} />
           <Stack.Screen name="StudyDetail" component={StudyDetailScreen} />
           <Stack.Screen name="CareerDetail" component={CareerDetailScreen} />
+          <Stack.Screen name="FitnessDetail" component={FitnessDetailScreen} />
+          <Stack.Screen name="FinanceDetail" component={FinanceDetailScreen} />
           <Stack.Screen name="CategoryList" component={CategoryListScreen} />
           <Stack.Screen name="Chat" component={ChatScreen} />
           <Stack.Screen name="ChatList" component={ChatListScreen} />

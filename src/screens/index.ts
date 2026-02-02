@@ -14,4 +14,6 @@ export { default as CountryDetailScreen } from './CountryDetailScreen';
 export { default as MeditationDetailScreen } from './MeditationDetailScreen';
 export { default as StudyDetailScreen } from './StudyDetailScreen';
 export { default as CareerDetailScreen } from './CareerDetailScreen';
+export { default as FitnessDetailScreen } from './FitnessDetailScreen';
+export { default as FinanceDetailScreen } from './FinanceDetailScreen';
 export { default as CategoryListScreen } from './CategoryListScreen';

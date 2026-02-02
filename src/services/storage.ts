@@ -14,6 +14,9 @@ import { FirestoreService } from './firestoreService';
 // Cloud sync enabled flag - Firebase is configured!
 export const CLOUD_SYNC_ENABLED = true; // ✅ Cloud sync is ON!
 
+// Free user limits
+export const FREE_SURPRISE_ME_LIMIT = 5;
+
 // Storage Keys
 const KEYS = {
   GOALS: '@delaynnt_goals',
@@ -23,6 +26,7 @@ const KEYS = {
   ONBOARDING_COMPLETE: '@delaynnt_onboarding',
   DAILY_CHECKINS: '@delaynnt_checkins',
   NOTIFICATIONS_ENABLED: '@delaynnt_notifications_enabled',
+  SURPRISE_ME_USES: '@delaynnt_surprise_me_uses',
 };
 
 // Types
@@ -646,6 +650,38 @@ export const StorageService = {
       console.error('Error checking notification prompt status:', error);
       return false;
     }
+  },
+
+  // Surprise Me! Usage Tracking
+  async getSurpriseMeUses(): Promise<number> {
+    try {
+      const value = await AsyncStorage.getItem(KEYS.SURPRISE_ME_USES);
+      return value ? parseInt(value, 10) : 0;
+    } catch (error) {
+      console.error('Error getting surprise me uses:', error);
+      return 0;
+    }
+  },
+
+  async incrementSurpriseMeUses(): Promise<number> {
+    try {
+      const current = await this.getSurpriseMeUses();
+      const newCount = current + 1;
+      await AsyncStorage.setItem(KEYS.SURPRISE_ME_USES, newCount.toString());
+      return newCount;
+    } catch (error) {
+      console.error('Error incrementing surprise me uses:', error);
+      return 0;
+    }
+  },
+
+  async canUseSurpriseMe(isPremium: boolean): Promise<{ allowed: boolean; remaining: number }> {
+    if (isPremium) {
+      return { allowed: true, remaining: -1 }; // -1 means unlimited
+    }
+    const uses = await this.getSurpriseMeUses();
+    const remaining = FREE_SURPRISE_ME_LIMIT - uses;
+    return { allowed: remaining > 0, remaining: Math.max(0, remaining) };
   },
 };
 

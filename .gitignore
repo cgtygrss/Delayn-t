@@ -26,10 +26,20 @@ yarn-error.*
 .DS_Store
 *.pem
 
-# Local env files
-.env*.local
+# Local env files - CRITICAL: Never commit secrets
 .env
-.env
+.env.*
+.env.local
+.env.development
+.env.production
+!.env.example
+
+# Firebase service account keys
+*-firebase-adminsdk*.json
+firebase-adminsdk*.json
+service-account*.json
+google-services.json
+GoogleService-Info.plist
 
 # TypeScript
 *.tsbuildinfo

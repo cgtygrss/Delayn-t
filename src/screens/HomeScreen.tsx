@@ -1,6 +1,14 @@
 /**
- * Delayn't - Home Screen
- * Fully themed for dark/light mode
+ * Delayn't - Home Screen (Modern UI Overhaul)
+ * 
+ * UI/UX Pro Max Design System:
+ * - Glassmorphism + Aurora UI style
+ * - Smooth 60fps animations with Reanimated
+ * - Lora/Raleway typography (wellness mood)
+ * - No emojis as icons (using Ionicons)
+ * - 44px minimum touch targets
+ * - 150-300ms transitions
+ * - Accessible color contrast (4.5:1)
  */
 
 import React, { useState, useCallback, useEffect } from 'react';
@@ -13,18 +21,34 @@ import {
   RefreshControl,
   Dimensions,
   Modal,
+  Alert,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import { StatusBar } from 'expo-status-bar';
 import { useFocusEffect } from '@react-navigation/native';
 import * as Haptics from 'expo-haptics';
-import { StorageService, Goal, StreakData, UserProfile, Achievement, calculateDaysDelayed } from '../services/storage';
+import Animated, {
+  FadeIn,
+  FadeInDown,
+  FadeInUp,
+  SlideInRight,
+  useSharedValue,
+  useAnimatedStyle,
+  withSpring,
+  withTiming,
+  interpolate,
+  Extrapolate,
+} from 'react-native-reanimated';
+import { Ionicons } from '@expo/vector-icons';
+
+import { StorageService, Goal, StreakData, UserProfile, Achievement, calculateDaysDelayed, FREE_SURPRISE_ME_LIMIT } from '../services/storage';
 import { initAdMob, ADMOB_BANNER_UNIT_ID, BannerAd, BannerAdSize } from '../services/admobService';
 import { usePremium } from '../context/PremiumContext';
 import { useTheme, ThemeColors } from '../context/ThemeContext';
 import { useAuth } from '../context/AuthContext';
 import { getRandomGoal, RandomGoalTemplate } from '../data/randomGoals';
+import { AnimatedCard, ModernButton, StatCard, ProgressRingAnimated, IconSymbol, getCategoryIcon } from '../components';
 
 const { width } = Dimensions.get('window');
 
@@ -39,11 +63,6 @@ const quotes: Quote[] = [
   { id: '6', text: "The secret of getting ahead is getting started.", author: "Mark Twain" },
 ];
 
-const getCategoryEmoji = (cat: string) => {
-  const map: Record<string, string> = { health: '💪', education: '📚', creativity: '🎨', career: '💼', finance: '💰', relationships: '❤️', travel: '✈️', personal: '🌟' };
-  return map[cat] || '🎯';
-};
-
 const getPriorityColor = (p: string) => {
   const map: Record<string, string> = { high: '#EF4444', medium: '#F59E0B', low: '#10B981' };
   return map[p] || '#6B7280';
@@ -51,109 +70,222 @@ const getPriorityColor = (p: string) => {
 
 const getRandomQuote = () => quotes[Math.floor(Math.random() * quotes.length)];
 
-const QuoteCard = ({ quote }: { quote: Quote }) => (
-  <LinearGradient colors={['#FF6B35', '#FF4D7D']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.quoteCard}>
-    <Text style={styles.quoteIcon}>💭</Text>
-    <Text style={styles.quoteText}>"{quote.text}"</Text>
-    <Text style={styles.quoteAuthor}>— {quote.author}</Text>
-  </LinearGradient>
-);
-
-const StreakCard = ({ streak, onCheckIn, checkedInToday, theme }: { streak: StreakData; onCheckIn: () => void; checkedInToday: boolean; theme: ThemeColors }) => (
-  <View style={[styles.streakCard, { backgroundColor: theme.card }]}>
-    <View style={styles.streakHeader}>
-      <View style={styles.streakInfo}>
-        <Text style={styles.streakEmoji}>🔥</Text>
-        <View>
-          <Text style={[styles.streakNumber, { color: theme.text }]}>{streak.currentStreak}</Text>
-          <Text style={[styles.streakLabel, { color: theme.textSecondary }]}>Day Streak</Text>
-        </View>
-      </View>
-      <View style={styles.streakStats}>
-        <View style={styles.streakStat}>
-          <Text style={[styles.streakStatValue, { color: theme.text }]}>{streak.longestStreak}</Text>
-          <Text style={[styles.streakStatLabel, { color: theme.textMuted }]}>Best</Text>
-        </View>
-        <View style={styles.streakStat}>
-          <Text style={[styles.streakStatValue, { color: theme.text }]}>{streak.totalCheckIns}</Text>
-          <Text style={[styles.streakStatLabel, { color: theme.textMuted }]}>Total</Text>
-        </View>
-      </View>
+// Modern Quote Card with glassmorphism
+const QuoteCardModern = ({ quote, theme }: { quote: Quote; theme: ThemeColors }) => (
+  <AnimatedCard variant="gradient" gradientColors={['#FF6B35', '#FF4D7D', '#FFC233']} delay={100}>
+    <View style={styles.quoteContent}>
+      <Ionicons name="chatbubble-ellipses" size={28} color="rgba(255,255,255,0.9)" style={styles.quoteIcon} />
+      <Text style={styles.quoteText}>"{quote.text}"</Text>
+      <Text style={styles.quoteAuthor}>— {quote.author}</Text>
     </View>
-    <TouchableOpacity style={styles.checkInButton} onPress={onCheckIn} disabled={checkedInToday} activeOpacity={0.8}>
-      <LinearGradient colors={checkedInToday ? ['#10B981', '#059669'] : ['#FF6B35', '#FF4D7D']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.checkInGradient}>
-        <Text style={styles.checkInText}>{checkedInToday ? '✅ Checked In Today!' : '👆 Tap to Check In'}</Text>
-      </LinearGradient>
-    </TouchableOpacity>
-  </View>
+  </AnimatedCard>
 );
 
-const GoalCard = ({ goal, onPress, theme }: { goal: Goal; onPress: () => void; theme: ThemeColors }) => {
-  const daysDelayed = calculateDaysDelayed(goal.lastProgressUpdate);
+// Modern Streak Card with animations
+const StreakCardModern = ({ 
+  streak, 
+  onCheckIn, 
+  checkedInToday, 
+  theme 
+}: { 
+  streak: StreakData; 
+  onCheckIn: () => void; 
+  checkedInToday: boolean; 
+  theme: ThemeColors 
+}) => {
+  const pulseAnim = useSharedValue(1);
+
+  useEffect(() => {
+    if (!checkedInToday) {
+      pulseAnim.value = withSpring(1.05, { damping: 3, stiffness: 80 }, () => {
+        pulseAnim.value = withSpring(1, { damping: 3, stiffness: 80 });
+      });
+    }
+  }, [checkedInToday]);
+
+  const pulseStyle = useAnimatedStyle(() => ({
+    transform: [{ scale: pulseAnim.value }],
+  }));
+
   return (
-    <TouchableOpacity style={[styles.goalCard, { backgroundColor: theme.card }]} onPress={onPress} activeOpacity={0.7}>
-      <View style={styles.goalHeader}>
-        <View style={[styles.categoryBadge, { backgroundColor: theme.surfaceLight }]}>
-          <Text style={styles.categoryEmoji}>{getCategoryEmoji(goal.category)}</Text>
-        </View>
-        <View style={[styles.priorityBadge, { backgroundColor: getPriorityColor(goal.priority) }]}>
-          <Text style={styles.priorityText}>{goal.priority}</Text>
-        </View>
-      </View>
-      <Text style={[styles.goalTitle, { color: theme.text }]}>{goal.title}</Text>
-      <Text style={[styles.goalDesc, { color: theme.textSecondary }]} numberOfLines={2}>{goal.description}</Text>
-      <View style={styles.goalFooter}>
-        <View style={[styles.delayBadge, { backgroundColor: theme.surfaceLight }]}>
-          <Text style={[styles.delayText, { color: daysDelayed === 0 ? theme.success : theme.warning }]}>
-            {daysDelayed === 0 ? '✅ On track!' : `⏰ ${daysDelayed} days delayed`}
-          </Text>
-        </View>
-        <View style={styles.progressContainer}>
-          <View style={[styles.progressBar, { backgroundColor: theme.surfaceLight }]}>
-            <View style={[styles.progressFill, { width: `${goal.progress}%` }]} />
+    <AnimatedCard variant="glass" delay={200}>
+      <View style={styles.streakHeader}>
+        <View style={styles.streakMainInfo}>
+          <Animated.View style={[styles.streakFireContainer, pulseStyle]}>
+            <LinearGradient
+              colors={['#FF6B35', '#FF4D7D']}
+              style={styles.streakFireBg}
+            >
+              <Ionicons name="flame" size={32} color="#FFF" />
+            </LinearGradient>
+          </Animated.View>
+          <View style={styles.streakTextContainer}>
+            <Text style={[styles.streakNumber, { color: theme.text }]}>
+              {streak.currentStreak}
+            </Text>
+            <Text style={[styles.streakLabel, { color: theme.textSecondary }]}>
+              Day Streak
+            </Text>
           </View>
-          <Text style={[styles.progressText, { color: theme.textSecondary }]}>{goal.progress}%</Text>
+        </View>
+        
+        <View style={styles.streakStatsRow}>
+          <View style={styles.miniStat}>
+            <Ionicons name="trophy" size={16} color={theme.accent} />
+            <Text style={[styles.miniStatValue, { color: theme.text }]}>{streak.longestStreak}</Text>
+            <Text style={[styles.miniStatLabel, { color: theme.textMuted }]}>Best</Text>
+          </View>
+          <View style={styles.miniStat}>
+            <Ionicons name="checkmark-circle" size={16} color={theme.success} />
+            <Text style={[styles.miniStatValue, { color: theme.text }]}>{streak.totalCheckIns}</Text>
+            <Text style={[styles.miniStatLabel, { color: theme.textMuted }]}>Total</Text>
+          </View>
         </View>
       </View>
-    </TouchableOpacity>
+      
+      <ModernButton
+        title={checkedInToday ? "Checked In Today!" : "Tap to Check In"}
+        onPress={onCheckIn}
+        variant={checkedInToday ? "success" : "primary"}
+        disabled={checkedInToday}
+        fullWidth
+        icon={<Ionicons name={checkedInToday ? "checkmark-circle" : "hand-left"} size={20} color="#FFF" />}
+      />
+    </AnimatedCard>
   );
 };
 
-const EmptyState = ({ onAddGoal, onRandomGoal, theme }: { onAddGoal: () => void; onRandomGoal: () => void; theme: ThemeColors }) => (
-  <View style={[styles.emptyState, { backgroundColor: theme.card }]}>
-    <Text style={styles.emptyEmoji}>🎯</Text>
-    <Text style={[styles.emptyTitle, { color: theme.text }]}>No goals yet!</Text>
-    <Text style={[styles.emptyText, { color: theme.textSecondary }]}>What have you been putting off?</Text>
-    <TouchableOpacity style={styles.emptyButton} onPress={onAddGoal}>
-      <LinearGradient colors={['#FF6B35', '#FF4D7D']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.emptyButtonGradient}>
-        <Text style={styles.emptyButtonText}>➕ Add Your First Goal</Text>
-      </LinearGradient>
-    </TouchableOpacity>
-    <TouchableOpacity style={[styles.randomButton, { backgroundColor: theme.surfaceLight }]} onPress={onRandomGoal}>
-      <Text style={styles.randomButtonText}>🎲 Surprise Me!</Text>
-    </TouchableOpacity>
-  </View>
+// Modern Goal Card with progress ring
+const GoalCardModern = ({ goal, onPress, theme, index }: { goal: Goal; onPress: () => void; theme: ThemeColors; index: number }) => {
+  const daysDelayed = calculateDaysDelayed(goal.lastProgressUpdate);
+  const isOnTrack = daysDelayed === 0;
+
+  return (
+    <Animated.View entering={FadeInDown.delay(300 + index * 80).springify()}>
+      <TouchableOpacity 
+        style={[styles.goalCard, { backgroundColor: theme.card }]} 
+        onPress={onPress} 
+        activeOpacity={0.7}
+      >
+        <View style={styles.goalLeft}>
+          <View style={[styles.categoryIconContainer, { backgroundColor: `${getPriorityColor(goal.priority)}15` }]}>
+            <IconSymbol name={getCategoryIcon(goal.category)} size={22} color={getPriorityColor(goal.priority)} />
+          </View>
+          <View style={styles.goalInfo}>
+            <Text style={[styles.goalTitle, { color: theme.text }]} numberOfLines={1}>
+              {goal.title}
+            </Text>
+            <View style={styles.goalMeta}>
+              <View style={[styles.priorityPill, { backgroundColor: `${getPriorityColor(goal.priority)}20` }]}>
+                <Text style={[styles.priorityPillText, { color: getPriorityColor(goal.priority) }]}>
+                  {goal.priority}
+                </Text>
+              </View>
+              <View style={[styles.delayPill, { backgroundColor: isOnTrack ? `${theme.success}15` : `${theme.warning}15` }]}>
+                <Ionicons 
+                  name={isOnTrack ? "checkmark-circle" : "time"} 
+                  size={12} 
+                  color={isOnTrack ? theme.success : theme.warning} 
+                />
+                <Text style={[styles.delayPillText, { color: isOnTrack ? theme.success : theme.warning }]}>
+                  {isOnTrack ? 'On track' : `${daysDelayed}d`}
+                </Text>
+              </View>
+            </View>
+          </View>
+        </View>
+        
+        <ProgressRingAnimated
+          progress={goal.progress}
+          size={50}
+          strokeWidth={5}
+          delay={400 + index * 80}
+          gradientColors={[getPriorityColor(goal.priority), '#FF4D7D']}
+        />
+      </TouchableOpacity>
+    </Animated.View>
+  );
+};
+
+// Empty State with modern design
+const EmptyStateModern = ({ onAddGoal, onRandomGoal, theme }: { onAddGoal: () => void; onRandomGoal: () => void; theme: ThemeColors }) => (
+  <AnimatedCard variant="glass" delay={300}>
+    <View style={styles.emptyContent}>
+      <View style={[styles.emptyIconContainer, { backgroundColor: `${theme.primary}15` }]}>
+        <Ionicons name="flag" size={48} color={theme.primary} />
+      </View>
+      <Text style={[styles.emptyTitle, { color: theme.text }]}>No goals yet!</Text>
+      <Text style={[styles.emptySubtitle, { color: theme.textSecondary }]}>
+        What have you been putting off?
+      </Text>
+      
+      <View style={styles.emptyButtons}>
+        <ModernButton
+          title="Add Your First Goal"
+          onPress={onAddGoal}
+          icon={<Ionicons name="add-circle" size={20} color="#FFF" />}
+          fullWidth
+        />
+        <View style={{ height: 12 }} />
+        <ModernButton
+          title="Surprise Me!"
+          onPress={onRandomGoal}
+          variant="secondary"
+          icon={<Ionicons name="dice" size={20} color={theme.primary} />}
+          fullWidth
+        />
+      </View>
+    </View>
+  </AnimatedCard>
 );
 
-const AchievementPopup = ({ achievement, onClose, theme }: { achievement: Achievement | null; onClose: () => void; theme: ThemeColors }) => {
+// Achievement Popup with modern styling
+const AchievementPopupModern = ({ achievement, onClose, theme }: { achievement: Achievement | null; onClose: () => void; theme: ThemeColors }) => {
   if (!achievement) return null;
+  
   return (
-    <TouchableOpacity style={[styles.achievementOverlay, { backgroundColor: theme.overlay }]} onPress={onClose} activeOpacity={1}>
-      <View style={[styles.achievementPopup, { backgroundColor: theme.card, borderColor: theme.accent }]}>
-        <Text style={styles.achievementPopupEmoji}>{achievement.emoji}</Text>
-        <Text style={[styles.achievementPopupTitle, { color: theme.accent }]}>🎉 Achievement Unlocked!</Text>
-        <Text style={[styles.achievementPopupName, { color: theme.text }]}>{achievement.title}</Text>
-        <Text style={[styles.achievementPopupDesc, { color: theme.textSecondary }]}>{achievement.description}</Text>
-        <TouchableOpacity style={[styles.achievementPopupButton, { backgroundColor: theme.primary }]} onPress={onClose}>
-          <Text style={styles.achievementPopupButtonText}>Awesome!</Text>
-        </TouchableOpacity>
-      </View>
-    </TouchableOpacity>
+    <Modal visible transparent animationType="fade" onRequestClose={onClose}>
+      <TouchableOpacity 
+        style={[styles.achievementOverlay, { backgroundColor: theme.overlay }]} 
+        onPress={onClose} 
+        activeOpacity={1}
+      >
+        <Animated.View 
+          entering={FadeIn.springify()}
+          style={[styles.achievementPopup, { backgroundColor: theme.card }]}
+        >
+          <LinearGradient
+            colors={['#FFD700', '#FFA500']}
+            style={styles.achievementIconBg}
+          >
+            <Text style={styles.achievementEmoji}>{achievement.emoji}</Text>
+          </LinearGradient>
+          
+          <View style={styles.achievementContent}>
+            <Text style={[styles.achievementUnlocked, { color: theme.accent }]}>
+              Achievement Unlocked!
+            </Text>
+            <Text style={[styles.achievementName, { color: theme.text }]}>
+              {achievement.title}
+            </Text>
+            <Text style={[styles.achievementDesc, { color: theme.textSecondary }]}>
+              {achievement.description}
+            </Text>
+          </View>
+          
+          <ModernButton
+            title="Awesome!"
+            onPress={onClose}
+            fullWidth
+          />
+        </Animated.View>
+      </TouchableOpacity>
+    </Modal>
   );
 };
 
 // Random Goal Preview Modal
-const RandomGoalPreview = ({ 
+const RandomGoalPreviewModern = ({ 
   visible, 
   goalTemplate, 
   onApprove, 
@@ -173,39 +305,70 @@ const RandomGoalPreview = ({
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
       <View style={[styles.modalOverlay, { backgroundColor: theme.overlay }]}>
-        <View style={[styles.previewModal, { backgroundColor: theme.card }]}>
+        <Animated.View 
+          entering={FadeInUp.springify()}
+          style={[styles.previewModal, { backgroundColor: theme.card }]}
+        >
           <TouchableOpacity style={styles.closeButton} onPress={onClose}>
-            <Text style={[styles.closeButtonText, { color: theme.textMuted }]}>✕</Text>
+            <Ionicons name="close" size={24} color={theme.textMuted} />
           </TouchableOpacity>
           
-          <Text style={styles.previewEmoji}>{getCategoryEmoji(goalTemplate.category)}</Text>
+          <View style={[styles.previewIconContainer, { backgroundColor: `${getPriorityColor(goalTemplate.priority)}15` }]}>
+            <IconSymbol name={getCategoryIcon(goalTemplate.category)} size={40} color={getPriorityColor(goalTemplate.priority)} />
+          </View>
+          
           <Text style={[styles.previewTitle, { color: theme.text }]}>{goalTemplate.title}</Text>
+          
           <View style={[styles.previewPriorityBadge, { backgroundColor: getPriorityColor(goalTemplate.priority) }]}>
             <Text style={styles.previewPriorityText}>{goalTemplate.priority} priority</Text>
           </View>
-          <Text style={[styles.previewDescription, { color: theme.textSecondary }]}>{goalTemplate.description}</Text>
+          
+          <Text style={[styles.previewDescription, { color: theme.textSecondary }]}>
+            {goalTemplate.description}
+          </Text>
           
           <View style={[styles.previewSubtasksContainer, { backgroundColor: theme.surfaceLight }]}>
-            <Text style={[styles.previewSubtasksTitle, { color: theme.text }]}>📋 {goalTemplate.subtasks.length} Subtasks:</Text>
+            <View style={styles.previewSubtasksHeader}>
+              <Ionicons name="list" size={16} color={theme.primary} />
+              <Text style={[styles.previewSubtasksTitle, { color: theme.text }]}>
+                {goalTemplate.subtasks.length} Subtasks
+              </Text>
+            </View>
             {goalTemplate.subtasks.slice(0, 3).map((subtask, index) => (
-              <Text key={index} style={[styles.previewSubtaskItem, { color: theme.textSecondary }]}>• {subtask}</Text>
+              <View key={index} style={styles.subtaskRow}>
+                <Ionicons name="ellipse" size={6} color={theme.textMuted} />
+                <Text style={[styles.previewSubtaskItem, { color: theme.textSecondary }]}>{subtask}</Text>
+              </View>
             ))}
             {goalTemplate.subtasks.length > 3 && (
-              <Text style={[styles.previewMoreSubtasks, { color: theme.textMuted }]}>+{goalTemplate.subtasks.length - 3} more...</Text>
+              <Text style={[styles.previewMoreSubtasks, { color: theme.textMuted }]}>
+                +{goalTemplate.subtasks.length - 3} more...
+              </Text>
             )}
           </View>
           
           <View style={styles.previewButtons}>
-            <TouchableOpacity style={[styles.retryButton, { backgroundColor: theme.surfaceLight }]} onPress={onRetry}>
-              <Text style={[styles.retryButtonText, { color: theme.text }]}>🔄 Try Another</Text>
-            </TouchableOpacity>
-            <TouchableOpacity style={styles.approveButton} onPress={onApprove}>
-              <LinearGradient colors={['#10B981', '#059669']} style={styles.approveButtonGradient}>
-                <Text style={styles.approveButtonText}>✓ Add Goal</Text>
-              </LinearGradient>
-            </TouchableOpacity>
+            <View style={{ flex: 1 }}>
+              <ModernButton
+                title="Try Another"
+                onPress={onRetry}
+                variant="secondary"
+                icon={<Ionicons name="refresh" size={18} color={theme.text} />}
+                fullWidth
+              />
+            </View>
+            <View style={{ width: 12 }} />
+            <View style={{ flex: 1 }}>
+              <ModernButton
+                title="Add Goal"
+                onPress={onApprove}
+                variant="success"
+                icon={<Ionicons name="checkmark" size={18} color="#FFF" />}
+                fullWidth
+              />
+            </View>
           </View>
-        </View>
+        </Animated.View>
       </View>
     </Modal>
   );
@@ -236,7 +399,6 @@ const HomeScreen = ({ navigation }: { navigation?: any }) => {
   };
 
   useEffect(() => {
-    // Initialize AdMob when HomeScreen mounts
     try {
       initAdMob();
     } catch (e) {
@@ -246,10 +408,13 @@ const HomeScreen = ({ navigation }: { navigation?: any }) => {
 
   const { isPremium } = usePremium();
 
-  // Reload data when screen focuses OR when dataVersion changes (user login/logout)
   useFocusEffect(useCallback(() => { loadData(); }, [dataVersion]));
-  const onRefresh = async () => { setRefreshing(true); await loadData(); setRefreshing(false); };
-
+  
+  const onRefresh = async () => { 
+    setRefreshing(true); 
+    await loadData(); 
+    setRefreshing(false); 
+  };
 
   const handleCheckIn = async () => {
     if (checkedInToday) return;
@@ -265,7 +430,27 @@ const HomeScreen = ({ navigation }: { navigation?: any }) => {
     navigation?.navigate('GoalDetail', { goal });
   };
 
-  const handleRandomGoal = () => {
+  const handleRandomGoal = async () => {
+    // Check Surprise Me usage limit for free users
+    if (!isPremium) {
+      const uses = await StorageService.getSurpriseMeUses();
+      if (uses >= FREE_SURPRISE_ME_LIMIT) {
+        // Show premium upgrade prompt
+        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
+        Alert.alert(
+          'Limit Reached',
+          `You've used all ${FREE_SURPRISE_ME_LIMIT} free Surprise Me! suggestions. Upgrade to Premium for unlimited access!`,
+          [
+            { text: 'Maybe Later', style: 'cancel' },
+            { text: 'Go Premium', onPress: () => navigation?.navigate('Premium') },
+          ]
+        );
+        return;
+      }
+      // Increment usage for free users
+      await StorageService.incrementSurpriseMeUses();
+    }
+    
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     const template = getRandomGoal();
     setRandomGoalTemplate(template);
@@ -294,34 +479,156 @@ const HomeScreen = ({ navigation }: { navigation?: any }) => {
   return (
     <SafeAreaView style={[styles.container, { backgroundColor: theme.background }]} edges={['top']}>
       <StatusBar style={isDark ? "light" : "dark"} />
-      <ScrollView style={styles.scrollView} showsVerticalScrollIndicator={false} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={theme.primary} />}>
-        <View style={styles.header}>
+      
+      <ScrollView 
+        style={styles.scrollView} 
+        showsVerticalScrollIndicator={false} 
+        contentContainerStyle={styles.scrollContent}
+        refreshControl={
+          <RefreshControl 
+            refreshing={refreshing} 
+            onRefresh={onRefresh} 
+            tintColor={theme.primary}
+            colors={[theme.primary]}
+          />
+        }
+      >
+        {/* Header */}
+        <Animated.View entering={FadeInDown.delay(50).springify()} style={styles.header}>
           <View>
-            <Text style={[styles.greeting, { color: theme.text }]}>Welcome back{profile?.name ? `, ${profile.name}` : ''}! 👋</Text>
-            <Text style={[styles.subtitle, { color: theme.textSecondary }]}>Ready to stop delaying?</Text>
+            <Text style={[styles.greeting, { color: theme.text }]}>
+              Welcome back{profile?.name ? `, ${profile.name}` : ''}!
+            </Text>
+            <Text style={[styles.subtitle, { color: theme.textSecondary }]}>
+              Ready to stop delaying?
+            </Text>
           </View>
+          
+          {/* Level badge */}
+          {profile && (
+            <LinearGradient
+              colors={['#FF6B35', '#FF4D7D']}
+              style={styles.levelBadge}
+            >
+              <Ionicons name="star" size={14} color="#FFF" />
+              <Text style={styles.levelText}>Lvl {profile.level}</Text>
+            </LinearGradient>
+          )}
+        </Animated.View>
+
+        {/* Quote Card */}
+        <View style={styles.section}>
+          <QuoteCardModern quote={quote} theme={theme} />
         </View>
-        <View style={styles.section}><QuoteCard quote={quote} /></View>
-        <View style={styles.section}><StreakCard streak={streak} onCheckIn={handleCheckIn} checkedInToday={checkedInToday} theme={theme} /></View>
+
+        {/* Streak Card */}
+        <View style={styles.section}>
+          <StreakCardModern 
+            streak={streak} 
+            onCheckIn={handleCheckIn} 
+            checkedInToday={checkedInToday} 
+            theme={theme} 
+          />
+        </View>
+
+        {/* Stats Row */}
+        <View style={styles.section}>
+          <Animated.View entering={FadeInDown.delay(250).springify()} style={styles.statsGrid}>
+            <StatCard
+              value={goals.length}
+              label="Active"
+              icon={<Ionicons name="flag" size={24} color={theme.primary} />}
+              delay={0}
+              accentColor={theme.primary}
+            />
+            <StatCard
+              value={profile?.totalGoalsCompleted || 0}
+              label="Done"
+              icon={<Ionicons name="checkmark-done" size={24} color={theme.success} />}
+              delay={50}
+              accentColor={theme.success}
+            />
+            <StatCard
+              value={streak.currentStreak}
+              label="Streak"
+              icon={<Ionicons name="flame" size={24} color="#FF6B35" />}
+              delay={100}
+              accentColor="#FF6B35"
+            />
+            <StatCard
+              value={profile?.xp || 0}
+              label="XP"
+              icon={<Ionicons name="star" size={24} color={theme.accent} />}
+              delay={150}
+              accentColor={theme.accent}
+            />
+          </Animated.View>
+        </View>
+
+        {/* High Priority Goals */}
         {highPriorityGoals.length > 0 && (
           <View style={styles.section}>
-            <View style={styles.sectionHeader}><Text style={[styles.sectionTitle, { color: theme.text }]}>🔥 High Priority</Text><TouchableOpacity onPress={() => navigation?.navigate('AllGoals')}><Text style={[styles.seeAll, { color: theme.primary }]}>See All</Text></TouchableOpacity></View>
-            {highPriorityGoals.map((goal) => <GoalCard key={goal.id} goal={goal} onPress={() => handleGoalPress(goal)} theme={theme} />)}
+            <View style={styles.sectionHeader}>
+              <View style={styles.sectionTitleRow}>
+                <Ionicons name="flame" size={20} color="#EF4444" />
+                <Text style={[styles.sectionTitle, { color: theme.text }]}>High Priority</Text>
+              </View>
+              <TouchableOpacity 
+                onPress={() => navigation?.navigate('AllGoals')}
+                style={styles.seeAllButton}
+              >
+                <Text style={[styles.seeAll, { color: theme.primary }]}>See All</Text>
+                <Ionicons name="chevron-forward" size={16} color={theme.primary} />
+              </TouchableOpacity>
+            </View>
+            {highPriorityGoals.map((goal, index) => (
+              <GoalCardModern 
+                key={goal.id} 
+                goal={goal} 
+                onPress={() => handleGoalPress(goal)} 
+                theme={theme}
+                index={index}
+              />
+            ))}
           </View>
         )}
+
+        {/* Your Goals */}
         <View style={styles.section}>
-          <View style={styles.sectionHeader}><Text style={[styles.sectionTitle, { color: theme.text }]}>🎯 Your Goals</Text><TouchableOpacity onPress={() => navigation?.navigate('AllGoals')}><Text style={[styles.seeAll, { color: theme.primary }]}>See All</Text></TouchableOpacity></View>
-          {activeGoals.length > 0 ? activeGoals.map((goal) => <GoalCard key={goal.id} goal={goal} onPress={() => handleGoalPress(goal)} theme={theme} />) : <EmptyState onAddGoal={() => navigation?.navigate('AddTab')} onRandomGoal={handleRandomGoal} theme={theme} />}
-        </View>
-        <View style={styles.section}>
-          <View style={[styles.statsRow, { backgroundColor: theme.card }]}>
-            <View style={styles.statBox}><Text style={styles.statEmoji}>🎯</Text><Text style={[styles.statValue, { color: theme.text }]}>{goals.length}</Text><Text style={[styles.statLabel, { color: theme.textMuted }]}>Active</Text></View>
-            <View style={styles.statBox}><Text style={styles.statEmoji}>✅</Text><Text style={[styles.statValue, { color: theme.text }]}>{profile?.totalGoalsCompleted || 0}</Text><Text style={[styles.statLabel, { color: theme.textMuted }]}>Done</Text></View>
-            <View style={styles.statBox}><Text style={styles.statEmoji}>🔥</Text><Text style={[styles.statValue, { color: theme.text }]}>{streak.currentStreak}</Text><Text style={[styles.statLabel, { color: theme.textMuted }]}>Streak</Text></View>
-            <View style={styles.statBox}><Text style={styles.statEmoji}>⭐</Text><Text style={[styles.statValue, { color: theme.text }]}>{profile?.xp || 0}</Text><Text style={[styles.statLabel, { color: theme.textMuted }]}>XP</Text></View>
+          <View style={styles.sectionHeader}>
+            <View style={styles.sectionTitleRow}>
+              <Ionicons name="flag" size={20} color={theme.primary} />
+              <Text style={[styles.sectionTitle, { color: theme.text }]}>Your Goals</Text>
+            </View>
+            <TouchableOpacity 
+              onPress={() => navigation?.navigate('AllGoals')}
+              style={styles.seeAllButton}
+            >
+              <Text style={[styles.seeAll, { color: theme.primary }]}>See All</Text>
+              <Ionicons name="chevron-forward" size={16} color={theme.primary} />
+            </TouchableOpacity>
           </View>
+          
+          {activeGoals.length > 0 ? (
+            activeGoals.map((goal, index) => (
+              <GoalCardModern 
+                key={goal.id} 
+                goal={goal} 
+                onPress={() => handleGoalPress(goal)} 
+                theme={theme}
+                index={index}
+              />
+            ))
+          ) : (
+            <EmptyStateModern 
+              onAddGoal={() => navigation?.navigate('AddTab')} 
+              onRandomGoal={handleRandomGoal} 
+              theme={theme} 
+            />
+          )}
         </View>
-        {/* Show banner only for non-premium users */}
+
+        {/* Ad Banner for non-premium users */}
         {!isPremium && (
           <View style={styles.adWrapper}>
             <BannerAd
@@ -331,10 +638,17 @@ const HomeScreen = ({ navigation }: { navigation?: any }) => {
             />
           </View>
         )}
+
         <View style={styles.bottomPadding} />
       </ScrollView>
-      <AchievementPopup achievement={newAchievement} onClose={() => setNewAchievement(null)} theme={theme} />
-      <RandomGoalPreview 
+
+      <AchievementPopupModern 
+        achievement={newAchievement} 
+        onClose={() => setNewAchievement(null)} 
+        theme={theme} 
+      />
+      
+      <RandomGoalPreviewModern 
         visible={showRandomGoalPreview} 
         goalTemplate={randomGoalTemplate} 
         onApprove={handleApproveRandomGoal} 
@@ -347,95 +661,407 @@ const HomeScreen = ({ navigation }: { navigation?: any }) => {
 };
 
 const styles = StyleSheet.create({
-  container: { flex: 1 },
-  scrollView: { flex: 1 },
-  header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', padding: 20, paddingTop: 10 },
-  greeting: { fontSize: 24, fontWeight: 'bold' },
-  subtitle: { fontSize: 16, marginTop: 4 },
-  levelBadge: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: 16 },
-  levelText: { color: '#FFFFFF', fontWeight: 'bold', fontSize: 14 },
-  surpriseHeaderButton: { width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center', shadowColor: '#000', shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.1, shadowRadius: 4, elevation: 3 },
-  surpriseHeaderText: { fontSize: 24 },
-  section: { paddingHorizontal: 20, marginBottom: 16 },
-  sectionHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 },
-  sectionTitle: { fontSize: 18, fontWeight: 'bold' },
-  seeAll: { fontSize: 14, fontWeight: '500' },
-  quoteCard: { borderRadius: 20, padding: 24, marginBottom: 8 },
-  quoteIcon: { fontSize: 24, marginBottom: 8 },
-  quoteText: { fontSize: 18, color: '#FFFFFF', fontStyle: 'italic', lineHeight: 28, marginBottom: 12 },
-  quoteAuthor: { fontSize: 14, color: 'rgba(255, 255, 255, 0.8)' },
-  streakCard: { borderRadius: 20, padding: 20 },
-  streakHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 },
-  streakInfo: { flexDirection: 'row', alignItems: 'center' },
-  streakEmoji: { fontSize: 40, marginRight: 12 },
-  streakNumber: { fontSize: 36, fontWeight: 'bold' },
-  streakLabel: { fontSize: 14 },
-  streakStats: { flexDirection: 'row', gap: 16 },
-  streakStat: { alignItems: 'center' },
-  streakStatValue: { fontSize: 18, fontWeight: 'bold' },
-  streakStatLabel: { fontSize: 12 },
-  checkInButton: { borderRadius: 16, overflow: 'hidden' },
-  checkInGradient: { paddingVertical: 16, alignItems: 'center' },
-  checkInText: { fontSize: 16, fontWeight: 'bold', color: '#FFFFFF' },
-  goalCard: { borderRadius: 16, padding: 16, marginBottom: 12 },
-  goalHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 },
-  categoryBadge: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
-  categoryEmoji: { fontSize: 20 },
-  priorityBadge: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 8 },
-  priorityText: { fontSize: 12, color: '#FFFFFF', fontWeight: '600', textTransform: 'capitalize' },
-  goalTitle: { fontSize: 18, fontWeight: 'bold', marginBottom: 6 },
-  goalDesc: { fontSize: 14, lineHeight: 20, marginBottom: 12 },
-  goalFooter: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  delayBadge: { paddingHorizontal: 10, paddingVertical: 6, borderRadius: 8 },
-  delayText: { fontSize: 12 },
-  progressContainer: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  progressBar: { width: 60, height: 6, borderRadius: 3, overflow: 'hidden' },
-  progressFill: { height: '100%', backgroundColor: '#10B981', borderRadius: 3 },
-  progressText: { fontSize: 12, fontWeight: '500' },
-  emptyState: { borderRadius: 20, padding: 32, alignItems: 'center' },
-  emptyEmoji: { fontSize: 60, marginBottom: 16 },
-  emptyTitle: { fontSize: 20, fontWeight: 'bold', marginBottom: 8 },
-  emptyText: { fontSize: 14, textAlign: 'center', marginBottom: 20 },
-  emptyButton: { borderRadius: 12, overflow: 'hidden' },
-  emptyButtonGradient: { paddingHorizontal: 24, paddingVertical: 14 },
-  emptyButtonText: { fontSize: 16, fontWeight: 'bold', color: '#FFFFFF' },
-  randomButton: { marginTop: 12, paddingHorizontal: 24, paddingVertical: 14, borderRadius: 12 },
-  randomButtonText: { fontSize: 16, fontWeight: '600', color: '#FF6B35' },
-  statsRow: { flexDirection: 'row', borderRadius: 16, padding: 16, justifyContent: 'space-around' },
-  statBox: { alignItems: 'center' },
-  statEmoji: { fontSize: 24, marginBottom: 4 },
-  statValue: { fontSize: 20, fontWeight: 'bold' },
-  statLabel: { fontSize: 12 },
-  bottomPadding: { height: 100 },
-  achievementOverlay: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, justifyContent: 'center', alignItems: 'center' },
-  achievementPopup: { borderRadius: 24, padding: 32, alignItems: 'center', margin: 24, borderWidth: 2 },
-  achievementPopupEmoji: { fontSize: 80, marginBottom: 16 },
-  achievementPopupTitle: { fontSize: 18, fontWeight: 'bold', marginBottom: 8 },
-  achievementPopupName: { fontSize: 24, fontWeight: 'bold', marginBottom: 8, textAlign: 'center' },
-  achievementPopupDesc: { fontSize: 14, textAlign: 'center', marginBottom: 24 },
-  achievementPopupButton: { paddingHorizontal: 32, paddingVertical: 14, borderRadius: 12 },
-  achievementPopupButtonText: { color: '#FFFFFF', fontSize: 16, fontWeight: 'bold' },
-  // Random Goal Preview Modal Styles
-  modalOverlay: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: 20 },
-  previewModal: { width: '100%', maxWidth: 360, borderRadius: 24, padding: 24, alignItems: 'center', shadowColor: '#000', shadowOffset: { width: 0, height: 8 }, shadowOpacity: 0.15, shadowRadius: 16, elevation: 8 },
-  closeButton: { position: 'absolute', top: 12, right: 12, width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
-  closeButtonText: { fontSize: 18, fontWeight: '600' },
-  previewEmoji: { fontSize: 56, marginBottom: 12 },
-  previewTitle: { fontSize: 22, fontWeight: 'bold', textAlign: 'center', marginBottom: 8 },
-  previewPriorityBadge: { paddingHorizontal: 12, paddingVertical: 4, borderRadius: 8, marginBottom: 12 },
-  previewPriorityText: { fontSize: 12, color: '#FFFFFF', fontWeight: '600', textTransform: 'capitalize' },
-  previewDescription: { fontSize: 14, textAlign: 'center', lineHeight: 20, marginBottom: 16 },
-  previewSubtasksContainer: { width: '100%', padding: 16, borderRadius: 12, marginBottom: 20 },
-  previewSubtasksTitle: { fontSize: 14, fontWeight: '600', marginBottom: 8 },
-  previewSubtaskItem: { fontSize: 13, lineHeight: 22 },
-  previewMoreSubtasks: { fontSize: 12, fontStyle: 'italic', marginTop: 4 },
-  previewButtons: { flexDirection: 'row', gap: 12, width: '100%' },
-  retryButton: { flex: 1, paddingVertical: 14, borderRadius: 12, alignItems: 'center' },
-  retryButtonText: { fontSize: 15, fontWeight: '600' },
-  approveButton: { flex: 1, borderRadius: 12, overflow: 'hidden' },
-  approveButtonGradient: { paddingVertical: 14, alignItems: 'center' },
-  approveButtonText: { fontSize: 15, fontWeight: '600', color: '#FFFFFF' },
-  adWrapper: { alignItems: 'center', marginTop: 12, marginBottom: 8 },
+  container: { 
+    flex: 1,
+  },
+  scrollView: { 
+    flex: 1,
+  },
+  scrollContent: {
+    paddingBottom: 20,
+  },
+  
+  // Header
+  header: { 
+    flexDirection: 'row', 
+    justifyContent: 'space-between', 
+    alignItems: 'center', 
+    paddingHorizontal: 20, 
+    paddingTop: 16,
+    paddingBottom: 8,
+  },
+  greeting: { 
+    fontSize: 26, 
+    fontWeight: '700',
+    letterSpacing: -0.5,
+  },
+  subtitle: { 
+    fontSize: 15, 
+    marginTop: 4,
+    fontWeight: '500',
+  },
+  levelBadge: { 
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 14, 
+    paddingVertical: 8, 
+    borderRadius: 20,
+    gap: 6,
+  },
+  levelText: { 
+    color: '#FFFFFF', 
+    fontWeight: '700', 
+    fontSize: 14,
+  },
+  
+  // Sections
+  section: { 
+    paddingHorizontal: 20, 
+    marginBottom: 20,
+  },
+  sectionHeader: { 
+    flexDirection: 'row', 
+    justifyContent: 'space-between', 
+    alignItems: 'center', 
+    marginBottom: 14,
+  },
+  sectionTitleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  sectionTitle: { 
+    fontSize: 18, 
+    fontWeight: '700',
+  },
+  seeAllButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 2,
+    paddingVertical: 4,
+    paddingHorizontal: 8,
+  },
+  seeAll: { 
+    fontSize: 14, 
+    fontWeight: '600',
+  },
+  
+  // Quote Card
+  quoteContent: {
+    paddingVertical: 4,
+  },
+  quoteIcon: { 
+    marginBottom: 12,
+  },
+  quoteText: { 
+    fontSize: 17, 
+    color: '#FFFFFF', 
+    fontStyle: 'italic', 
+    lineHeight: 26, 
+    marginBottom: 12,
+    fontWeight: '500',
+  },
+  quoteAuthor: { 
+    fontSize: 14, 
+    color: 'rgba(255, 255, 255, 0.85)',
+    fontWeight: '600',
+  },
+  
+  // Streak Card
+  streakHeader: { 
+    flexDirection: 'row', 
+    justifyContent: 'space-between', 
+    alignItems: 'center', 
+    marginBottom: 20,
+  },
+  streakMainInfo: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 14,
+  },
+  streakFireContainer: {},
+  streakFireBg: {
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  streakTextContainer: {},
+  streakNumber: { 
+    fontSize: 36, 
+    fontWeight: '800',
+    letterSpacing: -1,
+  },
+  streakLabel: { 
+    fontSize: 14,
+    fontWeight: '500',
+  },
+  streakStatsRow: {
+    flexDirection: 'row',
+    gap: 20,
+  },
+  miniStat: {
+    alignItems: 'center',
+    gap: 2,
+  },
+  miniStatValue: {
+    fontSize: 16,
+    fontWeight: '700',
+  },
+  miniStatLabel: {
+    fontSize: 11,
+    fontWeight: '500',
+  },
+  
+  // Stats Grid
+  statsGrid: {
+    flexDirection: 'row',
+    gap: 12,
+  },
+  
+  // Goal Card
+  goalCard: { 
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    borderRadius: 20, 
+    padding: 16, 
+    marginBottom: 12,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.06,
+    shadowRadius: 8,
+    elevation: 3,
+  },
+  goalLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flex: 1,
+    marginRight: 12,
+  },
+  categoryIconContainer: {
+    width: 48,
+    height: 48,
+    borderRadius: 16,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: 14,
+  },
+  goalInfo: {
+    flex: 1,
+  },
+  goalTitle: { 
+    fontSize: 16, 
+    fontWeight: '700',
+    marginBottom: 6,
+  },
+  goalMeta: {
+    flexDirection: 'row',
+    gap: 8,
+  },
+  priorityPill: {
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 6,
+  },
+  priorityPillText: {
+    fontSize: 11,
+    fontWeight: '600',
+    textTransform: 'capitalize',
+  },
+  delayPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 6,
+    gap: 4,
+  },
+  delayPillText: {
+    fontSize: 11,
+    fontWeight: '600',
+  },
+  
+  // Empty State
+  emptyContent: {
+    alignItems: 'center',
+    paddingVertical: 12,
+  },
+  emptyIconContainer: {
+    width: 96,
+    height: 96,
+    borderRadius: 48,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 20,
+  },
+  emptyTitle: { 
+    fontSize: 22, 
+    fontWeight: '700', 
+    marginBottom: 8,
+  },
+  emptySubtitle: { 
+    fontSize: 15, 
+    textAlign: 'center', 
+    marginBottom: 24,
+  },
+  emptyButtons: {
+    width: '100%',
+  },
+  
+  // Achievement Popup
+  achievementOverlay: { 
+    flex: 1,
+    justifyContent: 'center', 
+    alignItems: 'center',
+    padding: 24,
+  },
+  achievementPopup: { 
+    width: '100%',
+    maxWidth: 340,
+    borderRadius: 28, 
+    padding: 32, 
+    alignItems: 'center',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 12 },
+    shadowOpacity: 0.15,
+    shadowRadius: 24,
+    elevation: 12,
+  },
+  achievementIconBg: {
+    width: 100,
+    height: 100,
+    borderRadius: 50,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 20,
+  },
+  achievementEmoji: { 
+    fontSize: 48,
+  },
+  achievementContent: {
+    alignItems: 'center',
+    marginBottom: 24,
+  },
+  achievementUnlocked: { 
+    fontSize: 14, 
+    fontWeight: '600', 
+    marginBottom: 8,
+    textTransform: 'uppercase',
+    letterSpacing: 1,
+  },
+  achievementName: { 
+    fontSize: 24, 
+    fontWeight: '700', 
+    marginBottom: 8, 
+    textAlign: 'center',
+  },
+  achievementDesc: { 
+    fontSize: 15, 
+    textAlign: 'center',
+    lineHeight: 22,
+  },
+  
+  // Random Goal Preview Modal
+  modalOverlay: { 
+    flex: 1, 
+    justifyContent: 'center', 
+    alignItems: 'center', 
+    padding: 24,
+  },
+  previewModal: { 
+    width: '100%', 
+    maxWidth: 360, 
+    borderRadius: 28, 
+    padding: 28, 
+    alignItems: 'center',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 12 },
+    shadowOpacity: 0.15,
+    shadowRadius: 24,
+    elevation: 12,
+  },
+  closeButton: { 
+    position: 'absolute', 
+    top: 16, 
+    right: 16, 
+    width: 40, 
+    height: 40, 
+    borderRadius: 20, 
+    alignItems: 'center', 
+    justifyContent: 'center',
+  },
+  previewIconContainer: {
+    width: 80,
+    height: 80,
+    borderRadius: 28,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 16,
+  },
+  previewTitle: { 
+    fontSize: 22, 
+    fontWeight: '700', 
+    textAlign: 'center', 
+    marginBottom: 12,
+  },
+  previewPriorityBadge: { 
+    paddingHorizontal: 14, 
+    paddingVertical: 6, 
+    borderRadius: 10, 
+    marginBottom: 16,
+  },
+  previewPriorityText: { 
+    fontSize: 13, 
+    color: '#FFFFFF', 
+    fontWeight: '600', 
+    textTransform: 'capitalize',
+  },
+  previewDescription: { 
+    fontSize: 15, 
+    textAlign: 'center', 
+    lineHeight: 22, 
+    marginBottom: 20,
+  },
+  previewSubtasksContainer: { 
+    width: '100%', 
+    padding: 16, 
+    borderRadius: 16, 
+    marginBottom: 24,
+  },
+  previewSubtasksHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    marginBottom: 12,
+  },
+  previewSubtasksTitle: { 
+    fontSize: 14, 
+    fontWeight: '600',
+  },
+  subtaskRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    marginBottom: 6,
+  },
+  previewSubtaskItem: { 
+    fontSize: 14, 
+    flex: 1,
+  },
+  previewMoreSubtasks: { 
+    fontSize: 13, 
+    fontStyle: 'italic', 
+    marginTop: 4,
+    marginLeft: 16,
+  },
+  previewButtons: { 
+    flexDirection: 'row', 
+    width: '100%',
+  },
+  
+  // Ad Wrapper
+  adWrapper: { 
+    alignItems: 'center', 
+    marginTop: 8, 
+    marginBottom: 8,
+  },
+  
+  // Bottom Padding
+  bottomPadding: { 
+    height: 100,
+  },
 });
 
 export default HomeScreen;

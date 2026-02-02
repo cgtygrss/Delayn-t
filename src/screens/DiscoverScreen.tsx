@@ -17,7 +17,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { StatusBar } from 'expo-status-bar';
 import * as Haptics from 'expo-haptics';
 import { useTheme, ThemeColors } from '../context/ThemeContext';
-import { COUNTRIES, MEDITATION_SESSIONS, STUDY_TOPICS, CAREER_PATHS, Country, MeditationSession, StudyTopic, CareerPath } from '../data/discoverData';
+import { COUNTRIES, MEDITATION_SESSIONS, STUDY_TOPICS, CAREER_PATHS, FITNESS_WORKOUTS, FINANCE_TIPS, Country, MeditationSession, StudyTopic, CareerPath, FitnessWorkout, FinanceTip } from '../data/discoverData';
 
 const { width } = Dimensions.get('window');
 
@@ -34,6 +34,8 @@ const CATEGORIES: DiscoverCategory[] = [
   { id: 'explore', title: 'Explore the World', emoji: '🌍', gradient: ['#f093fb', '#f5576c'], description: 'Discover new places' },
   { id: 'study', title: 'Study', emoji: '📚', gradient: ['#4facfe', '#00f2fe'], description: 'Learn something new' },
   { id: 'career', title: 'Career', emoji: '💼', gradient: ['#43e97b', '#38f9d7'], description: 'Build your future' },
+  { id: 'fitness', title: 'Fitness', emoji: '💪', gradient: ['#FF6B35', '#FF4D7D'], description: 'Stay fit & healthy' },
+  { id: 'finance', title: 'Personal Finance', emoji: '💰', gradient: ['#11998e', '#38ef7d'], description: 'Master your money' },
 ];
 
 // Category Header Component
@@ -92,6 +94,32 @@ const CareerCard = ({ career, onPress, theme }: { career: CareerPath; onPress: (
   </TouchableOpacity>
 );
 
+// Fitness Card Component
+const FitnessCard = ({ workout, onPress, theme }: { workout: FitnessWorkout; onPress: () => void; theme: ThemeColors }) => (
+  <TouchableOpacity style={[styles.fitnessCard, { backgroundColor: theme.card }]} onPress={onPress} activeOpacity={0.7}>
+    <View style={styles.fitnessHeader}>
+      <Text style={styles.fitnessEmoji}>{workout.emoji}</Text>
+      <View style={[styles.difficultyBadge, { backgroundColor: workout.difficulty === 'beginner' ? '#10B981' : workout.difficulty === 'intermediate' ? '#F59E0B' : '#EF4444' }]}>
+        <Text style={styles.difficultyText}>{workout.difficulty}</Text>
+      </View>
+    </View>
+    <Text style={[styles.fitnessTitle, { color: theme.text }]} numberOfLines={2}>{workout.title}</Text>
+    <View style={styles.fitnessInfo}>
+      <Text style={[styles.fitnessDetail, { color: theme.textSecondary }]}>{workout.duration}</Text>
+      <Text style={[styles.fitnessCal, { color: theme.primary }]}>{workout.caloriesBurn}</Text>
+    </View>
+  </TouchableOpacity>
+);
+
+// Finance Card Component
+const FinanceCard = ({ tip, onPress, theme }: { tip: FinanceTip; onPress: () => void; theme: ThemeColors }) => (
+  <TouchableOpacity style={[styles.financeCard, { backgroundColor: theme.card }]} onPress={onPress} activeOpacity={0.7}>
+    <Text style={styles.financeEmoji}>{tip.emoji}</Text>
+    <Text style={[styles.financeTitle, { color: theme.text }]} numberOfLines={2}>{tip.title}</Text>
+    <Text style={[styles.financeTime, { color: theme.textSecondary }]}>{tip.readTime} read</Text>
+  </TouchableOpacity>
+);
+
 const DiscoverScreen = ({ navigation }: { navigation?: any }) => {
   const { theme, isDark } = useTheme();
 
@@ -113,6 +141,16 @@ const DiscoverScreen = ({ navigation }: { navigation?: any }) => {
   const handleCareerPress = (career: CareerPath) => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     navigation?.navigate('CareerDetail', { career });
+  };
+
+  const handleFitnessPress = (workout: FitnessWorkout) => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    navigation?.navigate('FitnessDetail', { workout });
+  };
+
+  const handleFinancePress = (tip: FinanceTip) => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    navigation?.navigate('FinanceDetail', { tip });
   };
 
   const handleCategoryPress = (categoryId: string) => {
@@ -206,6 +244,44 @@ const DiscoverScreen = ({ navigation }: { navigation?: any }) => {
           </ScrollView>
         </View>
 
+        {/* Fitness Section */}
+        <View style={styles.section}>
+          <CategoryHeader 
+            category={CATEGORIES[4]} 
+            onPress={() => handleCategoryPress('fitness')} 
+            theme={theme} 
+          />
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.horizontalScroll}>
+            {FITNESS_WORKOUTS.map((workout) => (
+              <FitnessCard 
+                key={workout.id} 
+                workout={workout} 
+                onPress={() => handleFitnessPress(workout)} 
+                theme={theme} 
+              />
+            ))}
+          </ScrollView>
+        </View>
+
+        {/* Finance Section */}
+        <View style={styles.section}>
+          <CategoryHeader 
+            category={CATEGORIES[5]} 
+            onPress={() => handleCategoryPress('finance')} 
+            theme={theme} 
+          />
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.horizontalScroll}>
+            {FINANCE_TIPS.map((tip) => (
+              <FinanceCard 
+                key={tip.id} 
+                tip={tip} 
+                onPress={() => handleFinancePress(tip)} 
+                theme={theme} 
+              />
+            ))}
+          </ScrollView>
+        </View>
+
         <View style={styles.bottomPadding} />
       </ScrollView>
     </SafeAreaView>
@@ -249,6 +325,21 @@ const styles = StyleSheet.create({
   demandText: { fontSize: 10, color: '#FFFFFF', fontWeight: '600' },
   careerTitle: { fontSize: 15, fontWeight: 'bold', marginBottom: 4 },
   careerSalary: { fontSize: 12, fontWeight: '500', marginTop: 'auto' },
+  // Fitness Cards
+  fitnessCard: { width: 160, height: 160, borderRadius: 16, padding: 16, shadowColor: '#000', shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.1, shadowRadius: 4, elevation: 3 },
+  fitnessHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 8 },
+  fitnessEmoji: { fontSize: 32 },
+  difficultyBadge: { paddingHorizontal: 6, paddingVertical: 3, borderRadius: 6 },
+  difficultyText: { fontSize: 9, color: '#FFFFFF', fontWeight: '600', textTransform: 'capitalize' },
+  fitnessTitle: { fontSize: 14, fontWeight: '600', marginBottom: 8 },
+  fitnessInfo: { marginTop: 'auto' },
+  fitnessDetail: { fontSize: 12, marginBottom: 2 },
+  fitnessCal: { fontSize: 11, fontWeight: '500' },
+  // Finance Cards
+  financeCard: { width: 140, height: 140, borderRadius: 16, padding: 16, shadowColor: '#000', shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.1, shadowRadius: 4, elevation: 3 },
+  financeEmoji: { fontSize: 36, marginBottom: 8 },
+  financeTitle: { fontSize: 14, fontWeight: '600', marginBottom: 4 },
+  financeTime: { fontSize: 11, marginTop: 'auto' },
   bottomPadding: { height: 100 },
 });
 
