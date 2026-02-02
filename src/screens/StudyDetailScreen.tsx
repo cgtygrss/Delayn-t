@@ -10,6 +10,7 @@ import {
   StyleSheet,
   ScrollView,
   TouchableOpacity,
+  Alert,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -17,6 +18,7 @@ import { StatusBar } from 'expo-status-bar';
 import * as Haptics from 'expo-haptics';
 import { useTheme, ThemeColors } from '../context/ThemeContext';
 import { StudyTopic, StudyResource } from '../data/discoverData';
+import { StorageService, Goal } from '../services/storage';
 
 const getResourceTypeEmoji = (type: string) => {
   const emojis: Record<string, string> = {
@@ -72,10 +74,44 @@ const ResourceCard = ({ resource, theme }: { resource: StudyResource; theme: The
 const StudyDetailScreen = ({ route, navigation }: { route: any; navigation: any }) => {
   const { theme, isDark } = useTheme();
   const { topic } = route.params as { topic: StudyTopic };
+  const [isAdding, setIsAdding] = React.useState(false);
 
   const handleBack = () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     navigation.goBack();
+  };
+
+  const handleStartLearning = async () => {
+    if (isAdding) return;
+    setIsAdding(true);
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    
+    // Create new goal from topic
+    const now = new Date().toISOString();
+    const newGoal: Goal = {
+      id: Date.now().toString(),
+      title: `Learn ${topic.title}`,
+      description: `Mastering ${topic.title}. ${topic.description}`,
+      category: 'education',
+      priority: 'high',
+      lastProgressUpdate: now,
+      progress: 0,
+      createdAt: now,
+      isCompleted: false,
+      milestones: [],
+    };
+
+    await StorageService.addGoal(newGoal);
+    setIsAdding(false);
+    
+    Alert.alert(
+      'Goal Added!', 
+      `"${topic.title}" has been added to your goals.`,
+      [
+        { text: 'Go to Goals', onPress: () => navigation.navigate('HomeTab') },
+        { text: 'Stay Here', style: 'cancel' }
+      ]
+    );
   };
 
   return (
@@ -123,9 +159,15 @@ const StudyDetailScreen = ({ route, navigation }: { route: any; navigation: any 
 
         {/* Start Learning CTA */}
         <View style={styles.section}>
-          <TouchableOpacity style={styles.ctaButton} onPress={() => { Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success); }}>
+          <TouchableOpacity 
+            style={styles.ctaButton} 
+            onPress={handleStartLearning}
+            disabled={isAdding}
+          >
             <LinearGradient colors={getCategoryGradient(topic.category)} style={styles.ctaGradient}>
-              <Text style={styles.ctaText}>🚀 Start Learning Today!</Text>
+              <Text style={styles.ctaText}>
+                {isAdding ? 'Adding...' : '🚀 Start Learning Today!'}
+              </Text>
             </LinearGradient>
           </TouchableOpacity>
         </View>

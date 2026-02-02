@@ -78,15 +78,19 @@ const getPriorityColor = (p: string) => {
 
 const getRandomQuote = () => quotes[Math.floor(Math.random() * quotes.length)];
 
-// Gentle Quote Card - soft and warm
-const QuoteCard = ({ quote, theme }: { quote: Quote; theme: any }) => (
+// Gentle Quote Card - feels like a warm note from a friend
+const QuoteCard = ({ quote, theme, isDark }: { quote: Quote; theme: any; isDark: boolean }) => (
   <Animated.View 
     entering={FadeInDown.delay(100).springify()}
-    style={[styles.quoteCard, { backgroundColor: theme.card }]}
+    style={[
+      styles.quoteCard, 
+      { 
+        backgroundColor: isDark ? theme.card : '#FFF8F6',
+        borderLeftWidth: 3,
+        borderLeftColor: theme.primary,
+      }
+    ]}
   >
-    <View style={styles.quoteIconContainer}>
-      <Ionicons name="chatbubble-ellipses" size={20} color={theme.primary} />
-    </View>
     <Text style={[styles.quoteText, { color: theme.text }]}>"{quote.text}"</Text>
     <Text style={[styles.quoteAuthor, { color: theme.textTertiary }]}>— {quote.author}</Text>
   </Animated.View>
@@ -183,18 +187,50 @@ const StreakCard = ({
   );
 };
 
-// Gentle Goal Card - clean and reassuring
+// Gentle Goal Card - clean and reassuring with subtle interactive feedback
 const GoalCard = ({ goal, onPress, theme, index }: { goal: Goal; onPress: () => void; theme: any; index: number }) => {
   const daysDelayed = calculateDaysDelayed(goal.lastProgressUpdate);
   const isOnTrack = daysDelayed === 0;
   const categoryColor = categoryColors[goal.category as keyof typeof categoryColors] || categoryColors.personal;
+  const scale = useSharedValue(1);
+
+  const handlePressIn = () => {
+    scale.value = withSpring(0.98, { damping: 15, stiffness: 400 });
+  };
+
+  const handlePressOut = () => {
+    scale.value = withSpring(1, { damping: 15, stiffness: 400 });
+  };
+
+  const animatedStyle = useAnimatedStyle(() => ({
+    transform: [{ scale: scale.value }],
+  }));
+
+  // Encouraging status messages
+  const getStatusMessage = () => {
+    if (goal.progress >= 90) return { text: 'Almost there!', color: '#22C784', icon: 'rocket' };
+    if (goal.progress >= 70) return { text: 'Great progress!', color: '#5A9F6C', icon: 'trending-up' };
+    if (goal.progress >= 50) return { text: 'Halfway there', color: '#F0A53A', icon: 'star' };
+    if (daysDelayed > 5) return { text: 'Ready when you are', color: theme.textTertiary, icon: 'time' };
+    return null;
+  };
+
+  const status = getStatusMessage();
 
   return (
-    <Animated.View entering={FadeInDown.delay(300 + index * 60).springify()}>
+    <Animated.View 
+      entering={FadeInDown.delay(300 + index * 60).springify()}
+      style={animatedStyle}
+    >
       <TouchableOpacity 
         style={[styles.goalCard, { backgroundColor: theme.card }]} 
-        onPress={onPress} 
-        activeOpacity={0.7}
+        onPress={() => {
+          Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+          onPress();
+        }}
+        onPressIn={handlePressIn}
+        onPressOut={handlePressOut}
+        activeOpacity={1}
       >
         <View style={styles.goalContent}>
           <View style={[styles.goalIconContainer, { backgroundColor: categoryColor.bg }]}>
@@ -206,13 +242,22 @@ const GoalCard = ({ goal, onPress, theme, index }: { goal: Goal; onPress: () => 
               {goal.title}
             </Text>
             <View style={styles.goalMeta}>
-              <View style={[styles.priorityBadge, { backgroundColor: `${getPriorityColor(goal.priority)}15` }]}>
-                <View style={[styles.priorityDot, { backgroundColor: getPriorityColor(goal.priority) }]} />
-                <Text style={[styles.priorityText, { color: getPriorityColor(goal.priority) }]}>
-                  {goal.priority}
-                </Text>
-              </View>
-              {!isOnTrack && (
+              {status ? (
+                <View style={[styles.statusBadge, { backgroundColor: `${status.color}15` }]}>
+                  <Ionicons name={status.icon as any} size={12} color={status.color} />
+                  <Text style={[styles.statusText, { color: status.color }]}>
+                    {status.text}
+                  </Text>
+                </View>
+              ) : (
+                <View style={[styles.priorityBadge, { backgroundColor: `${getPriorityColor(goal.priority)}15` }]}>
+                  <View style={[styles.priorityDot, { backgroundColor: getPriorityColor(goal.priority) }]} />
+                  <Text style={[styles.priorityText, { color: getPriorityColor(goal.priority) }]}>
+                    {goal.priority}
+                  </Text>
+                </View>
+              )}
+              {!isOnTrack && daysDelayed <= 5 && (
                 <Text style={[styles.delayText, { color: theme.textTertiary }]}>
                   {daysDelayed}d ago
                 </Text>
@@ -221,15 +266,24 @@ const GoalCard = ({ goal, onPress, theme, index }: { goal: Goal; onPress: () => 
           </View>
 
           <View style={styles.progressContainer}>
-            <View style={[styles.progressRing, { borderColor: `${getPriorityColor(goal.priority)}30` }]}>
-              <Text style={[styles.progressText, { color: theme.text }]}>
+            <View style={[
+              styles.progressRing, 
+              { 
+                borderColor: goal.progress >= 70 ? '#22C78440' : `${getPriorityColor(goal.priority)}30`,
+                backgroundColor: goal.progress >= 90 ? '#22C78410' : 'transparent'
+              }
+            ]}>
+              <Text style={[
+                styles.progressText, 
+                { color: goal.progress >= 70 ? '#22C784' : theme.text }
+              ]}>
                 {goal.progress}%
               </Text>
             </View>
           </View>
         </View>
         
-        {/* Progress bar */}
+        {/* Progress bar with gradient for high progress */}
         <View style={styles.progressBarContainer}>
           <View style={[styles.progressBar, { backgroundColor: theme.surfaceSubtle }]}>
             <View 
@@ -237,7 +291,7 @@ const GoalCard = ({ goal, onPress, theme, index }: { goal: Goal; onPress: () => 
                 styles.progressFill, 
                 { 
                   width: `${goal.progress}%`,
-                  backgroundColor: getPriorityColor(goal.priority)
+                  backgroundColor: goal.progress >= 70 ? '#22C784' : getPriorityColor(goal.priority)
                 }
               ]} 
             />
@@ -249,46 +303,103 @@ const GoalCard = ({ goal, onPress, theme, index }: { goal: Goal; onPress: () => 
 };
 
 // Warm Empty State - encouraging, never shaming
-const EmptyState = ({ onAddGoal, onRandomGoal, theme }: { onAddGoal: () => void; onRandomGoal: () => void; theme: any }) => (
-  <Animated.View entering={FadeInDown.delay(300).springify()}>
-    <View style={[styles.emptyCard, { backgroundColor: theme.card }]}>
-      <View style={styles.emptyIconContainer}>
-        <Ionicons name="leaf" size={40} color={theme.primary} />
-      </View>
-      <Text style={[styles.emptyTitle, { color: theme.text }]}>
-        A fresh start
-      </Text>
-      <Text style={[styles.emptySubtitle, { color: theme.textSecondary }]}>
-        What would make you happy to accomplish? No pressure, just possibilities.
-      </Text>
-      
-      <View style={styles.emptyButtons}>
-        <TouchableOpacity
-          style={[styles.emptyPrimaryButton, { backgroundColor: theme.primary }]}
-          onPress={onAddGoal}
-          activeOpacity={0.8}
-        >
-          <Ionicons name="add-circle" size={20} color="#FFFFFF" />
-          <Text style={styles.emptyPrimaryButtonText}>Add a goal</Text>
-        </TouchableOpacity>
+// Enhanced with gentle breathing animation for a living, welcoming feel
+const EmptyState = ({ onAddGoal, onRandomGoal, theme }: { onAddGoal: () => void; onRandomGoal: () => void; theme: any }) => {
+  const breatheAnim = useSharedValue(1);
+  
+  useEffect(() => {
+    // Gentle breathing animation - like the app is alive and waiting for you
+    const animate = () => {
+      breatheAnim.value = withTiming(1.05, { duration: 2000 }, () => {
+        breatheAnim.value = withTiming(1, { duration: 2000 });
+      });
+    };
+    animate();
+    const interval = setInterval(animate, 4000);
+    return () => clearInterval(interval);
+  }, []);
+
+  const breatheStyle = useAnimatedStyle(() => ({
+    transform: [{ scale: breatheAnim.value }],
+  }));
+
+  return (
+    <Animated.View entering={FadeInDown.delay(300).springify()}>
+      <View style={[styles.emptyCard, { backgroundColor: theme.card }]}>
+        {/* Gentle floating icon with breathing animation */}
+        <Animated.View style={[styles.emptyIconContainer, breatheStyle]}>
+          <Ionicons name="leaf" size={40} color={theme.primary} />
+        </Animated.View>
         
-        <TouchableOpacity
-          style={[styles.emptySecondaryButton, { backgroundColor: theme.surfaceSubtle }]}
-          onPress={onRandomGoal}
-          activeOpacity={0.8}
-        >
-          <Ionicons name="sparkles" size={18} color={theme.textSecondary} />
-          <Text style={[styles.emptySecondaryButtonText, { color: theme.textSecondary }]}>
-            Surprise me
-          </Text>
-        </TouchableOpacity>
+        <Text style={[styles.emptyTitle, { color: theme.text }]}>
+          A fresh start
+        </Text>
+        <Text style={[styles.emptySubtitle, { color: theme.textSecondary }]}>
+          What would make you happy to accomplish?{'\n'}No pressure, just possibilities.
+        </Text>
+        
+        <View style={styles.emptyButtons}>
+          <TouchableOpacity
+            style={[styles.emptyPrimaryButton, { backgroundColor: theme.primary }]}
+            onPress={() => {
+              Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+              onAddGoal();
+            }}
+            activeOpacity={0.8}
+          >
+            <Ionicons name="add-circle" size={20} color="#FFFFFF" />
+            <Text style={styles.emptyPrimaryButtonText}>Add a goal</Text>
+          </TouchableOpacity>
+          
+          <TouchableOpacity
+            style={[styles.emptySecondaryButton, { backgroundColor: theme.surfaceSubtle }]}
+            onPress={() => {
+              Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+              onRandomGoal();
+            }}
+            activeOpacity={0.8}
+          >
+            <Ionicons name="sparkles" size={18} color={theme.primary} />
+            <Text style={[styles.emptySecondaryButtonText, { color: theme.text }]}>
+              Inspire me
+            </Text>
+          </TouchableOpacity>
+        </View>
       </View>
-    </View>
-  </Animated.View>
-);
+    </Animated.View>
+  );
+};
 
 // Gentle Achievement Popup - celebrates without overwhelming
+// Enhanced with subtle bounce animation for the emoji
 const AchievementPopup = ({ achievement, onClose, theme }: { achievement: Achievement | null; onClose: () => void; theme: any }) => {
+  const bounceAnim = useSharedValue(0);
+  const sparkleAnim = useSharedValue(0);
+
+  useEffect(() => {
+    if (achievement) {
+      // Trigger celebration haptic
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      
+      // Gentle bounce animation
+      bounceAnim.value = withSpring(1, { damping: 8, stiffness: 100 });
+      
+      // Sparkle pulse
+      sparkleAnim.value = withTiming(1, { duration: 600 }, () => {
+        sparkleAnim.value = withTiming(0.8, { duration: 400 });
+      });
+    }
+  }, [achievement]);
+
+  const bounceStyle = useAnimatedStyle(() => ({
+    transform: [{ scale: interpolate(bounceAnim.value, [0, 0.5, 1], [0.5, 1.1, 1]) }],
+  }));
+
+  const sparkleStyle = useAnimatedStyle(() => ({
+    opacity: sparkleAnim.value,
+    transform: [{ scale: interpolate(sparkleAnim.value, [0, 1], [0.8, 1.1]) }],
+  }));
+
   if (!achievement) return null;
   
   return (
@@ -298,9 +409,14 @@ const AchievementPopup = ({ achievement, onClose, theme }: { achievement: Achiev
           entering={FadeInUp.springify()}
           style={[styles.achievementPopup, { backgroundColor: theme.card }]}
         >
-          <View style={styles.achievementIconContainer}>
+          {/* Decorative sparkles */}
+          <Animated.View style={[styles.sparkleContainer, sparkleStyle]}>
+            <Text style={styles.sparkle}>✨</Text>
+          </Animated.View>
+          
+          <Animated.View style={[styles.achievementIconContainer, bounceStyle]}>
             <Text style={styles.achievementEmoji}>{achievement.emoji}</Text>
-          </View>
+          </Animated.View>
           
           <Text style={[styles.achievementTitle, { color: theme.primary }]}>
             Achievement unlocked
@@ -314,7 +430,10 @@ const AchievementPopup = ({ achievement, onClose, theme }: { achievement: Achiev
           
           <TouchableOpacity
             style={[styles.achievementButton, { backgroundColor: theme.primary }]}
-            onPress={onClose}
+            onPress={() => {
+              Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+              onClose();
+            }}
             activeOpacity={0.8}
           >
             <Text style={styles.achievementButtonText}>Wonderful!</Text>
@@ -558,7 +677,7 @@ const HomeScreen = ({ navigation }: { navigation?: any }) => {
 
         {/* Quote Card */}
         <View style={styles.section}>
-          <QuoteCard quote={quote} theme={theme} />
+          <QuoteCard quote={quote} theme={theme} isDark={isDark} />
         </View>
 
         {/* Streak Card */}
@@ -771,8 +890,13 @@ const styles = StyleSheet.create({
   // Quote Card
   quoteCard: {
     borderRadius: borderRadius.lg,
-    padding: spacing['5'],
+    paddingVertical: spacing['3'],
+    paddingHorizontal: spacing['4'],
     ...shadows.sm,
+    height: 90,
+    minHeight: 90,
+    maxHeight: 90,
+    justifyContent: 'center',
   },
   quoteIconContainer: {
     width: 40,
@@ -784,13 +908,14 @@ const styles = StyleSheet.create({
     marginBottom: spacing['3'],
   },
   quoteText: { 
-    fontSize: 17, 
+    fontSize: 15,
     fontWeight: '500',
-    lineHeight: 26, 
-    marginBottom: spacing['3'],
+    lineHeight: 20,
+    marginBottom: spacing['2'],
+    maxHeight: 48,
   },
   quoteAuthor: { 
-    fontSize: 14, 
+    fontSize: 12,
     fontWeight: '500',
   },
   
@@ -897,6 +1022,18 @@ const styles = StyleSheet.create({
     paddingVertical: spacing['0.5'],
     borderRadius: borderRadius.sm,
     gap: spacing['1'],
+  },
+  statusBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: spacing['2'],
+    paddingVertical: spacing['0.5'],
+    borderRadius: borderRadius.sm,
+    gap: spacing['1'],
+  },
+  statusText: {
+    fontSize: 12,
+    fontWeight: '500',
   },
   priorityDot: {
     width: 6,
@@ -1014,6 +1151,15 @@ const styles = StyleSheet.create({
     padding: spacing['6'], 
     alignItems: 'center',
     ...shadows.lg,
+    overflow: 'visible',
+  },
+  sparkleContainer: {
+    position: 'absolute',
+    top: -10,
+    right: 20,
+  },
+  sparkle: {
+    fontSize: 24,
   },
   achievementIconContainer: {
     width: 80,

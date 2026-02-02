@@ -11,6 +11,7 @@ import {
   ScrollView,
   TouchableOpacity,
   Dimensions,
+  Alert,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -19,6 +20,7 @@ import * as Haptics from 'expo-haptics';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../context/ThemeContext';
 import { FitnessWorkout } from '../data/discoverData';
+import { StorageService, Goal } from '../services/storage';
 
 const { width } = Dimensions.get('window');
 
@@ -58,6 +60,7 @@ const FitnessDetailScreen = ({ route, navigation }: { route: any; navigation: an
   const { workout } = route.params as { workout: FitnessWorkout };
   const [currentExercise, setCurrentExercise] = useState(0);
   const [isWorkoutStarted, setIsWorkoutStarted] = useState(false);
+  const [isAdding, setIsAdding] = React.useState(false);
 
   const handleBack = () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
@@ -85,6 +88,39 @@ const FitnessDetailScreen = ({ route, navigation }: { route: any; navigation: an
       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
       setCurrentExercise(currentExercise - 1);
     }
+  };
+
+  const handleAddToGoals = async () => {
+    if (isAdding) return;
+    setIsAdding(true);
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    
+    // Create new goal from workout
+    const now = new Date().toISOString();
+    const newGoal: Goal = {
+      id: Date.now().toString(),
+      title: `${workout.title} Routine`,
+      description: `Committing to ${workout.title}. ${workout.description}`,
+      category: 'health',
+      priority: 'medium',
+      lastProgressUpdate: now,
+      progress: 0,
+      createdAt: now,
+      isCompleted: false,
+      milestones: [],
+    };
+
+    await StorageService.addGoal(newGoal);
+    setIsAdding(false);
+    
+    Alert.alert(
+      'Workout Added!', 
+      `"${workout.title}" has been added to your goals.`,
+      [
+        { text: 'Let\'s Go', onPress: () => navigation.navigate('HomeTab') },
+        { text: 'Later', style: 'cancel' }
+      ]
+    );
   };
 
   return (
@@ -249,17 +285,24 @@ const FitnessDetailScreen = ({ route, navigation }: { route: any; navigation: an
 
       {/* Start Workout Button */}
       {!isWorkoutStarted && (
-        <View style={styles.ctaContainer}>
-          <TouchableOpacity style={styles.startButton} onPress={handleStartWorkout}>
-            <LinearGradient 
-              colors={getCategoryGradient(workout.category)} 
-              start={{ x: 0, y: 0 }} 
-              end={{ x: 1, y: 0 }} 
-              style={styles.startButtonGradient}
-            >
-              <Ionicons name="play" size={24} color="#FFF" />
-              <Text style={styles.startButtonText}>Start Workout</Text>
+        <View style={styles.section}>
+          <TouchableOpacity 
+            style={styles.ctaButton} 
+            onPress={handleStartWorkout}
+          >
+            <LinearGradient colors={getCategoryGradient(workout.category)} style={styles.ctaGradient}>
+              <Text style={styles.ctaText}>▶️ Start Workout Now</Text>
             </LinearGradient>
+          </TouchableOpacity>
+          
+          <TouchableOpacity 
+            style={[styles.secondaryButton, { borderColor: theme.border, marginTop: 12 }]} 
+            onPress={handleAddToGoals}
+            disabled={isAdding}
+          >
+            <Text style={[styles.secondaryButtonText, { color: theme.text }]}>
+              {isAdding ? 'Adding...' : 'Of Add to My Goals'}
+            </Text>
           </TouchableOpacity>
         </View>
       )}
@@ -318,6 +361,11 @@ const styles = StyleSheet.create({
   startButton: { borderRadius: 16, overflow: 'hidden', shadowColor: '#FF6B35', shadowOffset: { width: 0, height: 8 }, shadowOpacity: 0.4, shadowRadius: 16, elevation: 8 },
   startButtonGradient: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', paddingVertical: 18, gap: 12 },
   startButtonText: { color: '#FFF', fontSize: 18, fontWeight: '700' },
+  ctaButton: { borderRadius: 16, overflow: 'hidden', elevation: 2 },
+  ctaGradient: { paddingVertical: 16, alignItems: 'center', justifyContent: 'center' },
+  ctaText: { color: '#FFF', fontSize: 16, fontWeight: '700' },
+  secondaryButton: { borderRadius: 16, borderWidth: 1, overflow: 'hidden', elevation: 2 },
+  secondaryButtonText: { fontSize: 16, fontWeight: '500', textAlign: 'center', paddingVertical: 14 },
 });
 
 export default FitnessDetailScreen;

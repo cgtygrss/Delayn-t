@@ -10,6 +10,7 @@ import {
   StyleSheet,
   ScrollView,
   TouchableOpacity,
+  Alert,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -17,6 +18,7 @@ import { StatusBar } from 'expo-status-bar';
 import * as Haptics from 'expo-haptics';
 import { useTheme, ThemeColors } from '../context/ThemeContext';
 import { CareerPath, CareerStep } from '../data/discoverData';
+import { StorageService, Goal } from '../services/storage';
 
 const getDemandColor = (level: string) => {
   const colors: Record<string, string[]> = {
@@ -61,10 +63,48 @@ const DayItem = ({ item, index, theme }: { item: string; index: number; theme: T
 const CareerDetailScreen = ({ route, navigation }: { route: any; navigation: any }) => {
   const { theme, isDark } = useTheme();
   const { career } = route.params as { career: CareerPath };
+  const [isAdding, setIsAdding] = React.useState(false);
 
   const handleBack = () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     navigation.goBack();
+  };
+
+  const handleStartCareer = async () => {
+    if (isAdding) return;
+    setIsAdding(true);
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    
+    // Create new goal from career
+    const now = new Date().toISOString();
+    const newGoal: Goal = {
+      id: Date.now().toString(),
+      title: `Become a ${career.title}`,
+      description: `Following the path to become a ${career.title}. ${career.description}`,
+      category: 'career',
+      priority: 'high',
+      lastProgressUpdate: now,
+      progress: 0,
+      createdAt: now,
+      isCompleted: false,
+      milestones: career.steps.map((step, idx) => ({
+        id: `step-${idx}`,
+        title: step.title,
+        isCompleted: false
+      })),
+    };
+
+    await StorageService.addGoal(newGoal);
+    setIsAdding(false);
+    
+    Alert.alert(
+      'Career Path Added!', 
+      `"${career.title}" path has been added to your goals.`,
+      [
+        { text: 'View Goals', onPress: () => navigation.navigate('HomeTab') },
+        { text: 'Stay Here', style: 'cancel' }
+      ]
+    );
   };
 
   return (
@@ -126,9 +166,15 @@ const CareerDetailScreen = ({ route, navigation }: { route: any; navigation: any
 
         {/* Start Now CTA */}
         <View style={styles.section}>
-          <TouchableOpacity style={styles.ctaButton} onPress={() => { Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success); }}>
+          <TouchableOpacity 
+            style={styles.ctaButton} 
+            onPress={handleStartCareer}
+            disabled={isAdding}
+          >
             <LinearGradient colors={['#43e97b', '#38f9d7']} style={styles.ctaGradient}>
-              <Text style={styles.ctaText}>🚀 Start Your Journey Today!</Text>
+              <Text style={styles.ctaText}>
+                {isAdding ? 'Starting...' : '🚀 Start Your Journey Today!'}
+              </Text>
             </LinearGradient>
           </TouchableOpacity>
         </View>

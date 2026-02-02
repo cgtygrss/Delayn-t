@@ -21,7 +21,6 @@ import {
   StyleSheet, 
   ScrollView, 
   TouchableOpacity, 
-  TextInput, 
   KeyboardAvoidingView, 
   Platform,
   Alert 
@@ -36,6 +35,7 @@ import { StorageService, Goal } from '../services/storage';
 import { useTheme } from '../context/ThemeContext';
 import { categoryColors } from '../theme/colors';
 import { spacing, borderRadius, shadows } from '../theme/spacing';
+import { Button, TextInput } from '../components';
 
 const categories = [
   { id: 'health', label: 'Health', icon: 'fitness', color: categoryColors.health },
@@ -140,72 +140,53 @@ const AddGoalScreen = ({ navigation }: { navigation?: any }) => {
           >
             {/* Warm Welcome */}
             <Animated.View entering={FadeInDown.delay(50).springify()} style={styles.welcomeSection}>
-              <View style={[styles.welcomeIconContainer, { backgroundColor: '#FFF0EB' }]}>
-                <Ionicons name="bulb" size={28} color={theme.primary} />
+              <View style={[styles.welcomeIconContainer, { backgroundColor: theme.surfaceSubtle }]}>
+                <Ionicons name="sparkles" size={28} color={theme.primary} />
               </View>
               <Text style={[styles.welcomeTitle, { color: theme.text }]}>
-                What would you like to do?
+                What would you like to achieve?
               </Text>
               <Text style={[styles.welcomeSubtitle, { color: theme.textSecondary }]}>
-                Dreams start with a single step. What's calling to you?
+                Every big journey starts with a small intention.
               </Text>
             </Animated.View>
 
             {/* Title Input */}
-            <Animated.View entering={FadeInDown.delay(100).springify()} style={styles.inputSection}>
-              <Text style={[styles.inputLabel, { color: theme.text }]}>
-                Give it a name
-              </Text>
+            <Animated.View entering={FadeInDown.delay(100).springify()}>
               <TextInput
-                style={[
-                  styles.input, 
-                  { 
-                    backgroundColor: theme.card, 
-                    borderColor: theme.border,
-                    color: theme.text 
-                  }
-                ]}
-                placeholder="e.g., Learn to play the guitar"
-                placeholderTextColor={theme.placeholder}
+                label="Give it a name"
+                placeholder="e.g., Learn Spanish, Run 5k..."
                 value={title}
                 onChangeText={setTitle}
-                maxLength={100}
+                maxLength={50}
+                icon="flag-outline"
+                containerStyle={styles.inputSection}
               />
             </Animated.View>
 
             {/* Description Input */}
-            <Animated.View entering={FadeInDown.delay(150).springify()} style={styles.inputSection}>
-              <Text style={[styles.inputLabel, { color: theme.text }]}>
-                Why does this matter to you? (optional)
-              </Text>
+            <Animated.View entering={FadeInDown.delay(150).springify()}>
               <TextInput
-                style={[
-                  styles.input, 
-                  styles.textArea, 
-                  { 
-                    backgroundColor: theme.card, 
-                    borderColor: theme.border,
-                    color: theme.text 
-                  }
-                ]}
-                placeholder="This helps you remember why you started..."
-                placeholderTextColor={theme.placeholder}
+                label="Why is this important? (optional)"
+                placeholder="This helps you stay motivated..."
                 value={description}
                 onChangeText={setDescription}
                 multiline
                 numberOfLines={3}
-                textAlignVertical="top"
-                maxLength={500}
+                maxLength={200}
+                icon="heart-outline"
+                containerStyle={styles.inputSection}
+                style={styles.textArea}
               />
             </Animated.View>
 
             {/* Category Selection */}
             <Animated.View entering={FadeInDown.delay(200).springify()} style={styles.section}>
               <Text style={[styles.sectionLabel, { color: theme.text }]}>
-                What kind of goal is this?
+                Select a Category
               </Text>
               <View style={styles.categoryGrid}>
-                {categories.map((category, index) => (
+                {categories.map((category) => (
                   <TouchableOpacity
                     key={category.id}
                     style={[
@@ -225,27 +206,17 @@ const AddGoalScreen = ({ navigation }: { navigation?: any }) => {
                     }}
                     activeOpacity={0.7}
                   >
-                    <View style={[
-                      styles.categoryIconContainer,
-                      { backgroundColor: category.color.bg }
-                    ]}>
-                      <Ionicons 
-                        name={category.icon as any} 
-                        size={22} 
-                        color={category.color.icon} 
-                      />
-                    </View>
+                    <Ionicons 
+                      name={category.icon as any} 
+                      size={24} 
+                      color={selectedCategory === category.id ? category.color.icon : theme.textSecondary} 
+                    />
                     <Text style={[
                       styles.categoryLabel, 
                       { color: selectedCategory === category.id ? category.color.icon : theme.textSecondary }
                     ]}>
                       {category.label}
                     </Text>
-                    {selectedCategory === category.id && (
-                      <View style={[styles.checkmark, { backgroundColor: category.color.icon }]}>
-                        <Ionicons name="checkmark" size={12} color="#FFFFFF" />
-                      </View>
-                    )}
                   </TouchableOpacity>
                 ))}
               </View>
@@ -254,7 +225,7 @@ const AddGoalScreen = ({ navigation }: { navigation?: any }) => {
             {/* Priority Selection */}
             <Animated.View entering={FadeInDown.delay(250).springify()} style={styles.section}>
               <Text style={[styles.sectionLabel, { color: theme.text }]}>
-                How does this feel?
+                Priority Level
               </Text>
               {priorities.map((priority) => (
                 <TouchableOpacity
@@ -266,6 +237,10 @@ const AddGoalScreen = ({ navigation }: { navigation?: any }) => {
                       borderColor: selectedPriority === priority.id 
                         ? priority.color 
                         : theme.border,
+                      shadowColor: priority.color,
+                      shadowOpacity: selectedPriority === priority.id ? 0.1 : 0,
+                      shadowRadius: 8,
+                      shadowOffset: { width: 0, height: 4 }
                     }
                   ]}
                   onPress={() => {
@@ -274,19 +249,23 @@ const AddGoalScreen = ({ navigation }: { navigation?: any }) => {
                   }}
                   activeOpacity={0.7}
                 >
-                  <View style={styles.priorityContent}>
-                    <View style={[
-                      styles.priorityDot, 
-                      { backgroundColor: priority.color }
-                    ]} />
-                    <View style={styles.priorityTextContainer}>
-                      <Text style={[styles.priorityLabel, { color: theme.text }]}>
-                        {priority.label}
-                      </Text>
-                      <Text style={[styles.priorityDescription, { color: theme.textTertiary }]}>
-                        {priority.description}
-                      </Text>
-                    </View>
+                  <View style={[
+                    styles.priorityIcon, 
+                    { backgroundColor: selectedPriority === priority.id ? priority.color : theme.surfaceSubtle }
+                  ]}>
+                    <Ionicons 
+                      name={priority.id === 'high' ? 'flame' : priority.id === 'medium' ? 'timer' : 'leaf'} 
+                      size={20} 
+                      color={selectedPriority === priority.id ? '#FFF' : theme.textSecondary} 
+                    />
+                  </View>
+                  <View style={styles.priorityTextContainer}>
+                    <Text style={[styles.priorityLabel, { color: theme.text }]}>
+                      {priority.label}
+                    </Text>
+                    <Text style={[styles.priorityDescription, { color: theme.textTertiary }]}>
+                      {priority.description}
+                    </Text>
                   </View>
                   {selectedPriority === priority.id && (
                     <Ionicons name="checkmark-circle" size={24} color={priority.color} />
@@ -297,37 +276,18 @@ const AddGoalScreen = ({ navigation }: { navigation?: any }) => {
 
             {/* Save Button */}
             <Animated.View entering={FadeInDown.delay(300).springify()} style={styles.saveSection}>
-              <TouchableOpacity 
-                style={[
-                  styles.saveButton,
-                  { 
-                    backgroundColor: title.trim() && selectedCategory 
-                      ? theme.primary 
-                      : theme.surfaceSubtle 
-                  }
-                ]} 
+              <Button
+                title={isSaving ? 'Creating Goal...' : 'Start This Goal'}
                 onPress={handleSave}
-                disabled={!title.trim() || !selectedCategory || isSaving}
-                activeOpacity={0.8}
-              >
-                <Ionicons 
-                  name="add-circle" 
-                  size={22} 
-                  color={title.trim() && selectedCategory ? '#FFFFFF' : theme.textTertiary} 
-                />
-                <Text style={[
-                  styles.saveButtonText,
-                  { 
-                    color: title.trim() && selectedCategory 
-                      ? '#FFFFFF' 
-                      : theme.textTertiary 
-                  }
-                ]}>
-                  {isSaving ? 'Saving...' : 'Add this goal'}
-                </Text>
-              </TouchableOpacity>
+                loading={isSaving}
+                disabled={!title.trim() || !selectedCategory}
+                variant="primary"
+                size="lg"
+                icon={<Ionicons name="rocket-outline" size={20} color="#FFF" />}
+                fullWidth
+              />
               <Text style={[styles.saveHint, { color: theme.textTertiary }]}>
-                You can always edit this later
+                You can always change these details later
               </Text>
             </Animated.View>
           </ScrollView>
@@ -409,17 +369,6 @@ const styles = StyleSheet.create({
   inputSection: {
     marginBottom: spacing['5'],
   },
-  inputLabel: {
-    fontSize: 16,
-    fontWeight: '600',
-    marginBottom: spacing['2.5'],
-  },
-  input: {
-    borderRadius: borderRadius.md,
-    padding: spacing['4'],
-    fontSize: 16,
-    borderWidth: 1,
-  },
   textArea: {
     height: 100,
     paddingTop: spacing['4'],
@@ -439,40 +388,21 @@ const styles = StyleSheet.create({
   categoryGrid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    marginHorizontal: -spacing['1.5'],
+    gap: spacing['3'],
   },
   categoryItem: {
-    width: '25%',
-    aspectRatio: 0.85,
-    padding: spacing['1.5'],
+    width: '47%',
+    padding: spacing['4'],
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 2,
-    borderRadius: borderRadius.md,
-    margin: spacing['1.5'],
-  },
-  categoryIconContainer: {
-    width: 44,
-    height: 44,
-    borderRadius: borderRadius.full,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: spacing['2'],
+    borderRadius: borderRadius.lg,
+    gap: spacing['2'],
   },
   categoryLabel: {
-    fontSize: 12,
-    fontWeight: '500',
+    fontSize: 14,
+    fontWeight: '600',
     textAlign: 'center',
-  },
-  checkmark: {
-    position: 'absolute',
-    top: spacing['1.5'],
-    right: spacing['1.5'],
-    width: 18,
-    height: 18,
-    borderRadius: 9,
-    alignItems: 'center',
-    justifyContent: 'center',
   },
   
   // Priority Selection
@@ -481,19 +411,16 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     padding: spacing['4'],
-    borderRadius: borderRadius.md,
+    borderRadius: borderRadius.lg,
     marginBottom: spacing['3'],
-    borderWidth: 1.5,
+    borderWidth: 2,
   },
-  priorityContent: {
-    flexDirection: 'row',
+  priorityIcon: {
+    width: 40,
+    height: 40,
+    borderRadius: borderRadius.full,
     alignItems: 'center',
-    flex: 1,
-  },
-  priorityDot: {
-    width: 12,
-    height: 12,
-    borderRadius: 6,
+    justifyContent: 'center',
     marginRight: spacing['3'],
   },
   priorityTextContainer: {
@@ -501,32 +428,21 @@ const styles = StyleSheet.create({
   },
   priorityLabel: {
     fontSize: 16,
-    fontWeight: '600',
+    fontWeight: '700',
     marginBottom: spacing['0.5'],
   },
   priorityDescription: {
-    fontSize: 14,
+    fontSize: 13,
   },
   
   // Save Section
   saveSection: {
-    marginTop: spacing['2'],
-  },
-  saveButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingVertical: spacing['4'],
-    borderRadius: borderRadius.md,
-    gap: spacing['2'],
-  },
-  saveButtonText: {
-    fontSize: 17,
-    fontWeight: '600',
+    marginTop: spacing['4'],
+    marginBottom: spacing['8'],
   },
   saveHint: {
     textAlign: 'center',
-    fontSize: 14,
+    fontSize: 13,
     marginTop: spacing['3'],
   },
 });
