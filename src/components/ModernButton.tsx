@@ -50,11 +50,11 @@ export const ModernButton: React.FC<ModernButtonProps> = ({
   const scale = useSharedValue(1);
 
   const handlePressIn = () => {
-    scale.value = withSpring(0.96, { damping: 15, stiffness: 400 });
+    scale.value = withSpring(0.94, { damping: 12, stiffness: 300 });
   };
 
   const handlePressOut = () => {
-    scale.value = withSpring(1, { damping: 15, stiffness: 400 });
+    scale.value = withSpring(1, { damping: 12, stiffness: 300 });
   };
 
   const animatedStyle = useAnimatedStyle(() => ({
@@ -83,7 +83,7 @@ export const ModernButton: React.FC<ModernButtonProps> = ({
 
   const getVariantStyles = (): { button: ViewStyle; text: TextStyle; gradient?: string[] } => {
     const isDisabled = disabled || loading;
-    
+
     switch (variant) {
       case 'secondary':
         return {
@@ -108,21 +108,18 @@ export const ModernButton: React.FC<ModernButtonProps> = ({
         };
       case 'success':
         return {
-          button: {},
+          button: { backgroundColor: theme.success },
           text: { color: '#FFFFFF' },
-          gradient: isDisabled ? ['#6EE7B7', '#6EE7B7'] : ['#10B981', '#059669'],
         };
       case 'danger':
         return {
-          button: {},
+          button: { backgroundColor: theme.error },
           text: { color: '#FFFFFF' },
-          gradient: isDisabled ? ['#FCA5A5', '#FCA5A5'] : ['#EF4444', '#DC2626'],
         };
       default:
         return {
-          button: {},
+          button: { backgroundColor: theme.primary },
           text: { color: '#FFFFFF' },
-          gradient: isDisabled ? ['#FFB899', '#FFB899'] : ['#FF6B35', '#FF4D7D'],
         };
     }
   };
@@ -165,26 +162,7 @@ export const ModernButton: React.FC<ModernButtonProps> = ({
     style,
   ];
 
-  if (variantStyles.gradient) {
-    return (
-      <AnimatedPressable
-        onPress={onPress}
-        onPressIn={handlePressIn}
-        onPressOut={handlePressOut}
-        disabled={isDisabled}
-        style={[animatedStyle, { borderRadius: sizeStyles.button.borderRadius }]}
-      >
-        <LinearGradient
-          colors={variantStyles.gradient as any}
-          start={{ x: 0, y: 0 }}
-          end={{ x: 1, y: 0 }}
-          style={[buttonStyles, styles.gradientButton]}
-        >
-          {buttonContent}
-        </LinearGradient>
-      </AnimatedPressable>
-    );
-  }
+
 
   return (
     <AnimatedPressable

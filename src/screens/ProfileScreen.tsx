@@ -1,10 +1,10 @@
 /**
- * Delayn't - Profile Screen (Modern UI)
- * Enhanced with animations and glassmorphism
+ * Delayn't - Profile Screen (Sincere UI)
+ * Warm, approachable, and encouraging design
  */
 
 import React, { useState, useCallback, useEffect } from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, TextInput, Alert, Modal, Dimensions, Switch, Share, Linking } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity, TextInput, Alert, Modal, Dimensions, Switch, Share, Linking, Image, ImageBackground } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import { StatusBar } from 'expo-status-bar';
@@ -18,6 +18,7 @@ import { usePremium } from '../context/PremiumContext';
 import { useAuth } from '../context/AuthContext';
 import { useNavigation } from '@react-navigation/native';
 import { NotificationService } from '../services/notificationService';
+import { ImageService } from '../services/imageService';
 
 const { width } = Dimensions.get('window');
 
@@ -53,7 +54,7 @@ const StatBadge = ({ value, label, icon, color, theme, delay }: { value: number;
 const ProfileScreen = () => {
   const { theme, isDark, toggleTheme } = useTheme();
   const { user, isGuest, logOut, dataVersion } = useAuth();
-    const navigation = useNavigation();
+  const navigation = useNavigation();
   const [profile, setProfile] = useState<UserProfile>({
     name: 'Achiever', level: 1, xp: 0, totalGoalsCompleted: 0, totalGoalsCreated: 0,
     joinedAt: new Date().toISOString(), avatarEmoji: '🚀',
@@ -78,7 +79,7 @@ const ProfileScreen = () => {
   const handleNotificationToggle = async (value: boolean) => {
     setNotificationsEnabled(value);
     await StorageService.setNotificationsEnabled(value);
-    
+
     if (value) {
       // Schedule notifications when enabled
       await NotificationService.scheduleDelayedGoalNotifications();
@@ -96,8 +97,8 @@ const ProfileScreen = () => {
       'Are you sure you want to sign out?',
       [
         { text: 'Cancel', style: 'cancel' },
-        { 
-          text: 'Sign Out', 
+        {
+          text: 'Sign Out',
           style: 'destructive',
           onPress: async () => {
             await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
@@ -130,6 +131,30 @@ const ProfileScreen = () => {
     }
   };
 
+  const handleUpdateAvatar = async () => {
+    const uri = await ImageService.pickImage([1, 1]);
+    if (uri) {
+      const url = await ImageService.uploadProfileImage(uri, 'avatar');
+      if (url) {
+        await StorageService.updateProfilePhoto(url);
+        setProfile({ ...profile, photoUrl: url });
+        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      }
+    }
+  };
+
+  const handleUpdateBanner = async () => {
+    const uri = await ImageService.pickImage([16, 9]);
+    if (uri) {
+      const url = await ImageService.uploadProfileImage(uri, 'banner');
+      if (url) {
+        await StorageService.updateProfileBanner(url);
+        setProfile({ ...profile, bannerUrl: url });
+        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      }
+    }
+  };
+
   const handleSelectAvatar = async (emoji: string) => {
     await StorageService.updateProfileAvatar(emoji);
     setProfile({ ...profile, avatarEmoji: emoji });
@@ -140,18 +165,20 @@ const ProfileScreen = () => {
   const handleResetData = () => {
     Alert.alert('⚠️ Reset All Data', 'This will delete all your goals, achievements, and progress. This cannot be undone!', [
       { text: 'Cancel', style: 'cancel' },
-      { text: 'Reset Everything', style: 'destructive', onPress: async () => {
-        await StorageService.resetAll();
-        await loadData();
-        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
-        Alert.alert('✅ Done', 'All data has been reset.');
-      }},
+      {
+        text: 'Reset Everything', style: 'destructive', onPress: async () => {
+          await StorageService.resetAll();
+          await loadData();
+          Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
+          Alert.alert('✅ Done', 'All data has been reset.');
+        }
+      },
     ]);
   };
 
   const handleShare = () => {
     const message = `🎯 I've completed ${profile.totalGoalsCompleted} goals and reached Level ${profile.level} on Delayn't!\n\nStop delaying, start living! 🚀\n\nDownload: https://delaynot.app`;
-    
+
     Alert.alert(
       '📤 Share Your Progress',
       'Choose where to share your achievements!',
@@ -210,31 +237,62 @@ const ProfileScreen = () => {
     <SafeAreaView style={[styles.container, { backgroundColor: theme.background }]} edges={['top']}>
       <StatusBar style={isDark ? "light" : "dark"} />
       <ScrollView style={styles.scrollView} showsVerticalScrollIndicator={false}>
-        <LinearGradient colors={['#FF6B35', '#FF4D7D']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.header}>
-          <TouchableOpacity style={styles.avatarContainer} onPress={() => setShowAvatarModal(true)} activeOpacity={0.8}>
-            <Text style={styles.avatar}>{profile.avatarEmoji}</Text>
-            <View style={styles.editBadge}><Text style={styles.editBadgeText}>✏️</Text></View>
+        <View style={styles.headerContainer}>
+          {profile.bannerUrl ? (
+            <ImageBackground source={{ uri: profile.bannerUrl }} style={styles.bannerBackground} imageStyle={{ opacity: 0.85 }}>
+              <LinearGradient colors={['transparent', 'rgba(0,0,0,0.6)']} style={styles.bannerOverlay} />
+            </ImageBackground>
+          ) : (
+            <View style={[styles.bannerBackground, { backgroundColor: theme.primary }]}>
+              <LinearGradient colors={['transparent', 'rgba(0,0,0,0.3)']} style={styles.bannerOverlay} />
+            </View>
+          )}
+
+          <TouchableOpacity style={styles.editBannerButton} onPress={handleUpdateBanner}>
+            <Ionicons name="camera" size={18} color="#FFF" />
           </TouchableOpacity>
-          <TouchableOpacity onPress={() => setShowNameModal(true)}>
-            <Text style={styles.userName}>{profile.name}</Text>
-            <Text style={styles.editHint}>Tap to edit</Text>
-          </TouchableOpacity>
-          <View style={styles.levelContainer}>
-            <View style={styles.levelBadge}>
-              <Text style={styles.levelText}>Level {profile.level}</Text>
-              <Text style={styles.levelTitle}>{getLevelTitle(profile.level)}</Text>
+
+          <View style={styles.headerContent}>
+            <TouchableOpacity style={styles.avatarContainer} onPress={() => {
+              Alert.alert('Update Photo', 'Choose how you want to look!', [
+                { text: 'Upload Photo', onPress: handleUpdateAvatar },
+                { text: 'Choose Emoji', onPress: () => setShowAvatarModal(true) },
+                { text: 'Cancel', style: 'cancel' }
+              ]);
+            }} activeOpacity={0.8}>
+              {profile.photoUrl ? (
+                <Image source={{ uri: profile.photoUrl }} style={styles.avatarImage} />
+              ) : (
+                <View style={[styles.avatarEmojiBg, { backgroundColor: theme.card }]}>
+                  <Text style={styles.avatar}>{profile.avatarEmoji}</Text>
+                </View>
+              )}
+              <View style={[styles.editBadge, { backgroundColor: theme.card }]}><Text style={styles.editBadgeText}>✏️</Text></View>
+            </TouchableOpacity>
+
+            <TouchableOpacity onPress={() => setShowNameModal(true)} style={styles.nameContainer}>
+              <Text style={styles.userName}>{profile.name}</Text>
+              <Text style={styles.editHint}>Tap to edit</Text>
+            </TouchableOpacity>
+
+            <View style={styles.levelContainer}>
+              <View style={styles.levelBadge}>
+                <Text style={styles.levelText}>Level {profile.level}</Text>
+                <Text style={styles.levelTitle}>{getLevelTitle(profile.level)}</Text>
+              </View>
+            </View>
+
+            <View style={styles.xpContainer}>
+              <View style={styles.xpBar}><View style={[styles.xpFill, { width: `${xpProgress}%`, backgroundColor: theme.accent }]} /></View>
+              <Text style={styles.xpText}>{xpProgress}/100 XP to next level</Text>
             </View>
           </View>
-          <View style={styles.xpContainer}>
-            <View style={styles.xpBar}><View style={[styles.xpFill, { width: `${xpProgress}%` }]} /></View>
-            <Text style={styles.xpText}>{xpProgress}/100 XP to next level</Text>
-          </View>
-        </LinearGradient>
+        </View>
 
         <View style={styles.statsRow}>
           <StatBadge value={profile.totalGoalsCreated} label="Goals" icon="flag" color={theme.primary} theme={theme} delay={0} />
           <StatBadge value={profile.totalGoalsCompleted} label="Done" icon="checkmark-done" color={theme.success} theme={theme} delay={50} />
-          <StatBadge value={streakData.currentStreak} label="Streak" icon="flame" color="#FF6B35" theme={theme} delay={100} />
+          <StatBadge value={streakData.currentStreak} label="Streak" icon="flame" color="#F47B64" theme={theme} delay={100} />
           <StatBadge value={unlockedCount} label="Badges" icon="medal" color={theme.accent} theme={theme} delay={150} />
         </View>
 
@@ -265,14 +323,14 @@ const ProfileScreen = () => {
           </View>
           <View style={[styles.settingsCard, { backgroundColor: theme.card }]}>
             {!isGuest && user && (
-              <SettingsItem icon="mail" title="Email" subtitle={user.email || 'Not set'} onPress={() => {}} showArrow={false} theme={theme} />
+              <SettingsItem icon="mail" title="Email" subtitle={user.email || 'Not set'} onPress={() => { }} showArrow={false} theme={theme} />
             )}
             {isGuest && (
               <SettingsItem icon="person-circle" title="Guest Mode" subtitle="Sign in to sync across devices" onPress={handleLogout} theme={theme} />
             )}
             <SettingsItem icon="create" title="Edit Name" subtitle={profile.name} onPress={() => setShowNameModal(true)} theme={theme} />
             <SettingsItem icon="happy" title="Change Avatar" subtitle={profile.avatarEmoji} onPress={() => setShowAvatarModal(true)} theme={theme} />
-            <SettingsItem icon="calendar" title="Member Since" subtitle={memberSince} onPress={() => {}} showArrow={false} theme={theme} />
+            <SettingsItem icon="calendar" title="Member Since" subtitle={memberSince} onPress={() => { }} showArrow={false} theme={theme} />
             <SettingsItem icon="diamond" title="Go Premium" subtitle="Unlock premium features" onPress={() => navigation.navigate('Premium' as never)} theme={theme} />
             {/* DEV helper to toggle premium locally (keeps existing server flag as well) */}
             {__DEV__ && (
@@ -390,21 +448,28 @@ const ProfileScreen = () => {
 const styles = StyleSheet.create({
   container: { flex: 1 },
   scrollView: { flex: 1 },
-  header: { padding: 24, paddingTop: 32, alignItems: 'center', borderBottomLeftRadius: 32, borderBottomRightRadius: 32 },
-  avatarContainer: { position: 'relative', marginBottom: 16 },
-  avatar: { fontSize: 80, textAlign: 'center' },
-  editBadge: { position: 'absolute', bottom: 0, right: -8, backgroundColor: '#FFFFFF', borderRadius: 16, width: 32, height: 32, alignItems: 'center', justifyContent: 'center' },
+  headerContainer: { overflow: 'hidden', borderBottomLeftRadius: 32, borderBottomRightRadius: 32, minHeight: 320, backgroundColor: '#000' },
+  bannerBackground: { ...StyleSheet.absoluteFillObject, width: '100%', height: '100%' },
+  bannerOverlay: { ...StyleSheet.absoluteFillObject },
+  editBannerButton: { position: 'absolute', top: 16, right: 16, width: 36, height: 36, borderRadius: 18, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'center', alignItems: 'center', zIndex: 10 },
+  headerContent: { padding: 24, paddingTop: 48, alignItems: 'center', zIndex: 1 },
+  avatarContainer: { position: 'relative', marginBottom: 16, shadowColor: '#000', shadowOffset: { width: 0, height: 6 }, shadowOpacity: 0.3, shadowRadius: 10, elevation: 8 },
+  avatarImage: { width: 120, height: 120, borderRadius: 60, borderWidth: 4, borderColor: '#FFF' },
+  avatarEmojiBg: { width: 120, height: 120, borderRadius: 60, alignItems: 'center', justifyContent: 'center', borderWidth: 4, borderColor: '#FFF' },
+  avatar: { fontSize: 60, textAlign: 'center' },
+  editBadge: { position: 'absolute', bottom: 0, right: 0, borderRadius: 16, width: 32, height: 32, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: '#f0f0f0' },
   editBadgeText: { fontSize: 16 },
-  userName: { fontSize: 28, fontWeight: 'bold', color: '#FFFFFF', textAlign: 'center' },
-  editHint: { fontSize: 12, color: 'rgba(255, 255, 255, 0.6)', textAlign: 'center', marginTop: 4 },
-  levelContainer: { marginTop: 16 },
-  levelBadge: { backgroundColor: 'rgba(255, 255, 255, 0.2)', paddingHorizontal: 20, paddingVertical: 8, borderRadius: 20, alignItems: 'center' },
-  levelText: { color: '#FFFFFF', fontWeight: 'bold', fontSize: 16 },
-  levelTitle: { color: 'rgba(255, 255, 255, 0.8)', fontSize: 12 },
-  xpContainer: { width: '100%', marginTop: 16 },
-  xpBar: { height: 8, backgroundColor: 'rgba(255, 255, 255, 0.3)', borderRadius: 4, overflow: 'hidden' },
-  xpFill: { height: '100%', backgroundColor: '#FFC233', borderRadius: 4 },
-  xpText: { color: 'rgba(255, 255, 255, 0.8)', fontSize: 12, marginTop: 8, textAlign: 'center' },
+  nameContainer: { alignItems: 'center', backgroundColor: 'rgba(0,0,0,0.4)', paddingHorizontal: 20, paddingVertical: 8, borderRadius: 20, marginBottom: 8 },
+  userName: { fontSize: 28, fontWeight: 'bold', textAlign: 'center', color: '#FFF' },
+  editHint: { fontSize: 12, textAlign: 'center', marginTop: 4, color: 'rgba(255,255,255,0.7)' },
+  levelContainer: { marginTop: 8 },
+  levelBadge: { paddingHorizontal: 20, paddingVertical: 8, borderRadius: 20, alignItems: 'center', backgroundColor: 'rgba(255, 255, 255, 0.25)', borderWidth: 1, borderColor: 'rgba(255, 255, 255, 0.4)' },
+  levelText: { fontWeight: 'bold', fontSize: 16, color: '#FFF' },
+  levelTitle: { fontSize: 12, color: 'rgba(255, 255, 255, 0.9)' },
+  xpContainer: { width: '100%', marginTop: 24, paddingHorizontal: 20 },
+  xpBar: { height: 8, borderRadius: 4, overflow: 'hidden', backgroundColor: 'rgba(255, 255, 255, 0.3)' },
+  xpFill: { height: '100%', borderRadius: 4 },
+  xpText: { fontSize: 12, marginTop: 8, textAlign: 'center', color: 'rgba(255, 255, 255, 0.9)', fontWeight: '600' },
   statsRow: { flexDirection: 'row', justifyContent: 'space-around', padding: 20, marginTop: 10, gap: 12 },
   statBadge: { borderRadius: 20, padding: 14, alignItems: 'center', flex: 1, shadowColor: '#000', shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.06, shadowRadius: 8, elevation: 3 },
   statIconBg: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', marginBottom: 8 },

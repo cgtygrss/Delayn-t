@@ -4,6 +4,7 @@
  */
 
 export interface RandomGoalTemplate {
+  id: string;
   title: string;
   description: string;
   category: string;
@@ -14,6 +15,7 @@ export interface RandomGoalTemplate {
 export const RANDOM_GOALS: RandomGoalTemplate[] = [
   // Travel Goals
   {
+    id: 'travel_japan',
     title: "Visit Japan in 2026",
     description: "Experience the perfect blend of ancient traditions and cutting-edge technology in the Land of the Rising Sun.",
     category: "travel",
@@ -28,6 +30,7 @@ export const RANDOM_GOALS: RandomGoalTemplate[] = [
     ]
   },
   {
+    id: 'travel_italy',
     title: "Explore Italy for 2 weeks",
     description: "Wander through ancient ruins, indulge in authentic pasta, and witness Renaissance masterpieces.",
     category: "travel",
@@ -42,6 +45,7 @@ export const RANDOM_GOALS: RandomGoalTemplate[] = [
     ]
   },
   {
+    id: 'travel_usa_roadtrip',
     title: "Road trip across America",
     description: "Hit the open road and discover the diverse landscapes and cultures of the United States.",
     category: "travel",
@@ -56,6 +60,7 @@ export const RANDOM_GOALS: RandomGoalTemplate[] = [
     ]
   },
   {
+    id: 'travel_se_asia',
     title: "Backpack through Southeast Asia",
     description: "Discover ancient temples, pristine beaches, and incredible street food across Thailand, Vietnam, and Cambodia.",
     category: "travel",
@@ -70,6 +75,7 @@ export const RANDOM_GOALS: RandomGoalTemplate[] = [
     ]
   },
   {
+    id: 'travel_turkey_wonders',
     title: "Explore Turkey's wonders",
     description: "From the magical landscapes of Cappadocia to the ancient ruins of Ephesus, discover Turkey's rich history and stunning beauty.",
     category: "travel",
@@ -85,6 +91,7 @@ export const RANDOM_GOALS: RandomGoalTemplate[] = [
     ]
   },
   {
+    id: 'travel_istanbul_local',
     title: "Experience Istanbul like a local",
     description: "Explore the city where East meets West - from the Grand Bazaar to hidden gems in Kadıköy and Balat.",
     category: "travel",
@@ -100,6 +107,7 @@ export const RANDOM_GOALS: RandomGoalTemplate[] = [
     ]
   },
   {
+    id: 'travel_turkey_riviera',
     title: "Turkish Riviera beach vacation",
     description: "Relax on pristine beaches along Turkey's stunning turquoise coast - Antalya, Fethiye, and Bodrum await!",
     category: "travel",
@@ -115,6 +123,7 @@ export const RANDOM_GOALS: RandomGoalTemplate[] = [
     ]
   },
   {
+    id: 'travel_cappadocia',
     title: "Cappadocia adventure trip",
     description: "Witness the surreal fairy chimneys, stay in a cave hotel, and float above the magical landscape in a hot air balloon.",
     category: "travel",
@@ -130,6 +139,7 @@ export const RANDOM_GOALS: RandomGoalTemplate[] = [
     ]
   },
   {
+    id: 'food_turkish_cuisine',
     title: "Learn Turkish cuisine",
     description: "Master the art of Turkish cooking - from perfect kebabs to baklava, bring the flavors of Turkey to your kitchen.",
     category: "creativity",
@@ -147,6 +157,7 @@ export const RANDOM_GOALS: RandomGoalTemplate[] = [
 
   // Health & Fitness Goals
   {
+    id: 'health_marathon',
     title: "Run a marathon",
     description: "Push your limits and cross the finish line of a 26.2-mile marathon. You're stronger than you think!",
     category: "health",
@@ -162,6 +173,7 @@ export const RANDOM_GOALS: RandomGoalTemplate[] = [
     ]
   },
   {
+    id: 'health_lose_weight',
     title: "Lose 20 pounds healthily",
     description: "Transform your body and boost your confidence through sustainable lifestyle changes.",
     category: "health",
@@ -177,6 +189,7 @@ export const RANDOM_GOALS: RandomGoalTemplate[] = [
     ]
   },
   {
+    id: 'health_swim',
     title: "Learn to swim confidently",
     description: "Conquer your fear of water and open up a world of aquatic adventures.",
     category: "health",
@@ -191,6 +204,7 @@ export const RANDOM_GOALS: RandomGoalTemplate[] = [
     ]
   },
   {
+    id: 'health_pushups_100',
     title: "Do 100 push-ups in a row",
     description: "Build incredible upper body strength with this classic fitness challenge.",
     category: "health",
@@ -208,6 +222,7 @@ export const RANDOM_GOALS: RandomGoalTemplate[] = [
 
   // Education & Learning Goals
   {
+    id: 'edu_new_language',
     title: "Learn a new language",
     description: "Open doors to new cultures and opportunities by becoming bilingual or multilingual.",
     category: "education",
@@ -223,6 +238,7 @@ export const RANDOM_GOALS: RandomGoalTemplate[] = [
     ]
   },
   {
+    id: 'edu_read_24_books',
     title: "Read 24 books this year",
     description: "Expand your mind and escape into new worlds by reading 2 books per month.",
     category: "education",
@@ -238,6 +254,7 @@ export const RANDOM_GOALS: RandomGoalTemplate[] = [
     ]
   },
   {
+    id: 'edu_certification',
     title: "Get a professional certification",
     description: "Boost your career prospects with an industry-recognized certification.",
     category: "education",
@@ -253,6 +270,7 @@ export const RANDOM_GOALS: RandomGoalTemplate[] = [
     ]
   },
   {
+    id: 'edu_learn_to_code',
     title: "Learn to code",
     description: "Join the digital revolution and create your own apps, websites, or automate your life.",
     category: "education",
@@ -270,6 +288,7 @@ export const RANDOM_GOALS: RandomGoalTemplate[] = [
 
   // Creative Goals
   {
+    id: 'creative_guitar',
     title: "Learn to play guitar",
     description: "Express yourself through music and impress everyone at the next campfire!",
     category: "creativity",
@@ -284,6 +303,7 @@ export const RANDOM_GOALS: RandomGoalTemplate[] = [
     ]
   },
   {
+    id: 'creative_novel',
     title: "Write a novel",
     description: "Tell your story! Everyone has a book inside them waiting to be written.",
     category: "creativity",
@@ -299,6 +319,7 @@ export const RANDOM_GOALS: RandomGoalTemplate[] = [
     ]
   },
   {
+    id: 'creative_video_channel',
     title: "Start a video channel",
     description: "Share your passion with the world and build an audience around what you love.",
     category: "creativity",
@@ -314,6 +335,7 @@ export const RANDOM_GOALS: RandomGoalTemplate[] = [
     ]
   },
   {
+    id: 'creative_paint',
     title: "Learn to paint",
     description: "Discover your inner artist and create beautiful works of art.",
     category: "creativity",
@@ -328,6 +350,7 @@ export const RANDOM_GOALS: RandomGoalTemplate[] = [
     ]
   },
   {
+    id: 'creative_photography',
     title: "Learn photography",
     description: "Capture life's beautiful moments and see the world through a new lens.",
     category: "creativity",
@@ -344,6 +367,7 @@ export const RANDOM_GOALS: RandomGoalTemplate[] = [
 
   // Career & Finance Goals
   {
+    id: 'career_side_business',
     title: "Start a side business",
     description: "Turn your passion into profit and create an additional income stream.",
     category: "career",
@@ -359,6 +383,7 @@ export const RANDOM_GOALS: RandomGoalTemplate[] = [
     ]
   },
   {
+    id: 'finance_emergency_fund',
     title: "Build an emergency fund",
     description: "Create financial security with 6 months of expenses saved.",
     category: "finance",
@@ -374,6 +399,7 @@ export const RANDOM_GOALS: RandomGoalTemplate[] = [
     ]
   },
   {
+    id: 'career_promotion',
     title: "Get a promotion at work",
     description: "Take your career to the next level and earn the recognition you deserve.",
     category: "career",
@@ -389,6 +415,7 @@ export const RANDOM_GOALS: RandomGoalTemplate[] = [
     ]
   },
   {
+    id: 'finance_investing',
     title: "Start investing",
     description: "Make your money work for you and build long-term wealth.",
     category: "finance",
@@ -406,6 +433,7 @@ export const RANDOM_GOALS: RandomGoalTemplate[] = [
 
   // Personal & Lifestyle Goals
   {
+    id: 'lifestyle_wake_up_6am',
     title: "Wake up at 6 AM daily",
     description: "Join the 5 AM club and supercharge your productivity with early mornings.",
     category: "personal",
@@ -421,6 +449,7 @@ export const RANDOM_GOALS: RandomGoalTemplate[] = [
     ]
   },
   {
+    id: 'lifestyle_declutter',
     title: "Declutter your entire home",
     description: "Create a peaceful, organized living space that sparks joy.",
     category: "personal",
@@ -436,6 +465,7 @@ export const RANDOM_GOALS: RandomGoalTemplate[] = [
     ]
   },
   {
+    id: 'lifestyle_meditate',
     title: "Meditate for 30 days straight",
     description: "Find inner peace and clarity through the practice of daily meditation.",
     category: "personal",
@@ -451,6 +481,7 @@ export const RANDOM_GOALS: RandomGoalTemplate[] = [
     ]
   },
   {
+    id: 'lifestyle_cook_10_dishes',
     title: "Learn to cook 10 great dishes",
     description: "Become a home chef and never wonder 'what's for dinner' again.",
     category: "personal",
@@ -469,6 +500,7 @@ export const RANDOM_GOALS: RandomGoalTemplate[] = [
 
   // Relationship Goals
   {
+    id: 'rel_reconnect_friends',
     title: "Reconnect with old friends",
     description: "Nurture meaningful friendships that have faded over time.",
     category: "relationships",
@@ -482,6 +514,7 @@ export const RANDOM_GOALS: RandomGoalTemplate[] = [
     ]
   },
   {
+    id: 'rel_date_night',
     title: "Plan the perfect date night weekly",
     description: "Keep the spark alive with intentional quality time with your partner.",
     category: "relationships",
@@ -497,6 +530,7 @@ export const RANDOM_GOALS: RandomGoalTemplate[] = [
 
   // Adventure Goals
   {
+    id: 'adv_skydiving',
     title: "Go skydiving",
     description: "Feel the ultimate rush and conquer your fears by jumping out of a plane!",
     category: "personal",
@@ -511,6 +545,7 @@ export const RANDOM_GOALS: RandomGoalTemplate[] = [
     ]
   },
   {
+    id: 'adv_surf',
     title: "Learn to surf",
     description: "Ride the waves and experience the ocean like never before.",
     category: "health",
@@ -525,6 +560,7 @@ export const RANDOM_GOALS: RandomGoalTemplate[] = [
     ]
   },
   {
+    id: 'adv_climb_mountain',
     title: "Climb a mountain",
     description: "Challenge yourself physically and enjoy breathtaking views from the summit.",
     category: "health",
@@ -540,6 +576,7 @@ export const RANDOM_GOALS: RandomGoalTemplate[] = [
     ]
   },
   {
+    id: 'adv_scuba',
     title: "Learn scuba diving",
     description: "Explore the underwater world and discover marine life up close.",
     category: "travel",
@@ -560,6 +597,7 @@ export const RANDOM_GOALS: RandomGoalTemplate[] = [
 
   // Quick Health & Wellness
   {
+    id: 'low_water',
     title: "Drink 8 glasses of water today",
     description: "Stay hydrated! Your body will thank you for this simple but powerful habit.",
     category: "health",
@@ -573,6 +611,7 @@ export const RANDOM_GOALS: RandomGoalTemplate[] = [
     ]
   },
   {
+    id: 'low_walk',
     title: "Take a 20-minute walk",
     description: "Clear your mind and get some fresh air. No gym required!",
     category: "health",
@@ -586,6 +625,7 @@ export const RANDOM_GOALS: RandomGoalTemplate[] = [
     ]
   },
   {
+    id: 'low_stretch',
     title: "Do a 10-minute stretch routine",
     description: "Loosen up those muscles and improve your flexibility.",
     category: "health",
@@ -599,6 +639,7 @@ export const RANDOM_GOALS: RandomGoalTemplate[] = [
     ]
   },
   {
+    id: 'low_sleep',
     title: "Get 8 hours of sleep tonight",
     description: "Give your body the rest it deserves. Good sleep = good life!",
     category: "health",
@@ -611,6 +652,7 @@ export const RANDOM_GOALS: RandomGoalTemplate[] = [
     ]
   },
   {
+    id: 'low_healthy_recipe',
     title: "Try one new healthy recipe",
     description: "Cook something nutritious at home. It's easier than you think!",
     category: "health",
@@ -625,6 +667,7 @@ export const RANDOM_GOALS: RandomGoalTemplate[] = [
 
   // Quick Personal Tasks
   {
+    id: 'low_organize_desk',
     title: "Organize your desk",
     description: "A clean workspace = a clear mind. Takes just 15 minutes!",
     category: "personal",
@@ -638,6 +681,7 @@ export const RANDOM_GOALS: RandomGoalTemplate[] = [
     ]
   },
   {
+    id: 'low_unsubscribe_emails',
     title: "Unsubscribe from 10 emails",
     description: "Declutter your inbox and reduce daily distractions.",
     category: "personal",
@@ -651,6 +695,7 @@ export const RANDOM_GOALS: RandomGoalTemplate[] = [
     ]
   },
   {
+    id: 'low_delete_apps',
     title: "Delete unused apps from your phone",
     description: "Free up space and reduce screen time temptations.",
     category: "personal",
@@ -663,6 +708,7 @@ export const RANDOM_GOALS: RandomGoalTemplate[] = [
     ]
   },
   {
+    id: 'low_journal',
     title: "Write in a journal for 10 minutes",
     description: "Express your thoughts and feelings. No judgment, just writing.",
     category: "personal",
@@ -675,6 +721,7 @@ export const RANDOM_GOALS: RandomGoalTemplate[] = [
     ]
   },
   {
+    id: 'low_make_bed',
     title: "Make your bed every morning this week",
     description: "Start each day with a small win. It sets the tone!",
     category: "personal",
@@ -690,6 +737,7 @@ export const RANDOM_GOALS: RandomGoalTemplate[] = [
     ]
   },
   {
+    id: 'low_documentary',
     title: "Watch a documentary",
     description: "Learn something new while relaxing. Education meets entertainment!",
     category: "personal",
@@ -704,6 +752,7 @@ export const RANDOM_GOALS: RandomGoalTemplate[] = [
 
   // Quick Social & Relationships
   {
+    id: 'low_call_friend',
     title: "Call a friend or family member",
     description: "Reconnect with someone you care about. A simple call means a lot.",
     category: "relationships",
@@ -717,6 +766,7 @@ export const RANDOM_GOALS: RandomGoalTemplate[] = [
     ]
   },
   {
+    id: 'low_thank_you_msg',
     title: "Send a thank you message",
     description: "Express gratitude to someone who helped you. Make their day!",
     category: "relationships",
@@ -729,6 +779,7 @@ export const RANDOM_GOALS: RandomGoalTemplate[] = [
     ]
   },
   {
+    id: 'low_compliment',
     title: "Compliment 3 people today",
     description: "Spread positivity! Genuine compliments brighten everyone's day.",
     category: "relationships",
@@ -741,6 +792,7 @@ export const RANDOM_GOALS: RandomGoalTemplate[] = [
     ]
   },
   {
+    id: 'low_device_free_dinner',
     title: "Have a device-free dinner",
     description: "Put away phones and really connect during a meal.",
     category: "relationships",
@@ -756,6 +808,7 @@ export const RANDOM_GOALS: RandomGoalTemplate[] = [
 
   // Quick Learning & Creativity
   {
+    id: 'low_learn_5_words',
     title: "Learn 5 words in a new language",
     description: "Start small! Just 5 words is a great beginning.",
     category: "education",
@@ -770,6 +823,7 @@ export const RANDOM_GOALS: RandomGoalTemplate[] = [
     ]
   },
   {
+    id: 'low_read_15_min',
     title: "Read for 15 minutes",
     description: "Pick up that book you've been meaning to read. Just 15 minutes!",
     category: "education",
@@ -782,6 +836,7 @@ export const RANDOM_GOALS: RandomGoalTemplate[] = [
     ]
   },
   {
+    id: 'low_ted_talk',
     title: "Watch a TED talk",
     description: "Get inspired by brilliant ideas in under 20 minutes.",
     category: "education",
@@ -794,6 +849,7 @@ export const RANDOM_GOALS: RandomGoalTemplate[] = [
     ]
   },
   {
+    id: 'low_draw',
     title: "Draw something - anything!",
     description: "You don't have to be an artist. Just put pen to paper and see what happens.",
     category: "creativity",
@@ -806,6 +862,7 @@ export const RANDOM_GOALS: RandomGoalTemplate[] = [
     ]
   },
   {
+    id: 'low_music_genre',
     title: "Listen to a new music genre",
     description: "Expand your musical horizons. Try jazz, classical, K-pop, or anything new!",
     category: "creativity",
@@ -818,6 +875,7 @@ export const RANDOM_GOALS: RandomGoalTemplate[] = [
     ]
   },
   {
+    id: 'low_photos_happy',
     title: "Take 10 photos of things that make you happy",
     description: "Practice seeing the beauty in everyday life.",
     category: "creativity",
@@ -834,6 +892,7 @@ export const RANDOM_GOALS: RandomGoalTemplate[] = [
 
   // Quick Finance Tasks
   {
+    id: 'low_check_balance',
     title: "Check your bank balance",
     description: "Stay aware of your finances. Knowledge is power!",
     category: "finance",
@@ -846,6 +905,7 @@ export const RANDOM_GOALS: RandomGoalTemplate[] = [
     ]
   },
   {
+    id: 'low_cancel_subscription',
     title: "Cancel one subscription you don't use",
     description: "Stop paying for things you forgot about!",
     category: "finance",
@@ -858,6 +918,7 @@ export const RANDOM_GOALS: RandomGoalTemplate[] = [
     ]
   },
   {
+    id: 'low_weekly_budget',
     title: "Set a budget for this week",
     description: "Plan your spending and take control of your money.",
     category: "finance",
@@ -870,6 +931,7 @@ export const RANDOM_GOALS: RandomGoalTemplate[] = [
     ]
   },
   {
+    id: 'low_save_5',
     title: "Save $5 today",
     description: "Small amounts add up! Start your savings habit with just $5.",
     category: "finance",
@@ -883,6 +945,7 @@ export const RANDOM_GOALS: RandomGoalTemplate[] = [
 
   // Quick Self-Care
   {
+    id: 'low_bath_shower',
     title: "Take a relaxing bath or shower",
     description: "Give yourself 20 minutes of pure relaxation.",
     category: "personal",
@@ -895,6 +958,7 @@ export const RANDOM_GOALS: RandomGoalTemplate[] = [
     ]
   },
   {
+    id: 'low_meditate_5',
     title: "Meditate for 5 minutes",
     description: "Just 5 minutes of calm. You can do this!",
     category: "personal",
@@ -908,6 +972,7 @@ export const RANDOM_GOALS: RandomGoalTemplate[] = [
     ]
   },
   {
+    id: 'low_do_one_thing_happy',
     title: "Do one thing that makes you happy",
     description: "You deserve joy today. What makes you smile?",
     category: "personal",
@@ -920,6 +985,7 @@ export const RANDOM_GOALS: RandomGoalTemplate[] = [
     ]
   },
   {
+    id: 'low_outside_10',
     title: "Go outside for 10 minutes",
     description: "Fresh air and sunlight do wonders for your mood!",
     category: "health",
@@ -933,6 +999,7 @@ export const RANDOM_GOALS: RandomGoalTemplate[] = [
     ]
   },
   {
+    id: 'low_eat_fruit',
     title: "Eat a piece of fruit",
     description: "Simple nutrition win! Grab an apple, banana, or whatever you have.",
     category: "health",
@@ -947,6 +1014,7 @@ export const RANDOM_GOALS: RandomGoalTemplate[] = [
 
   // Quick Productivity Tasks
   {
+    id: 'low_reply_email',
     title: "Reply to that email you've been avoiding",
     description: "Just do it! It probably won't take as long as you think.",
     category: "career",
@@ -960,6 +1028,7 @@ export const RANDOM_GOALS: RandomGoalTemplate[] = [
     ]
   },
   {
+    id: 'low_todo_tomorrow',
     title: "Make a to-do list for tomorrow",
     description: "Set yourself up for a productive day.",
     category: "career",
@@ -972,6 +1041,7 @@ export const RANDOM_GOALS: RandomGoalTemplate[] = [
     ]
   },
   {
+    id: 'low_keyboard_shortcut',
     title: "Learn one keyboard shortcut",
     description: "Small efficiency gains add up over time!",
     category: "career",
@@ -984,6 +1054,7 @@ export const RANDOM_GOALS: RandomGoalTemplate[] = [
     ]
   },
   {
+    id: 'low_clean_desktop',
     title: "Clean your computer desktop",
     description: "A tidy desktop helps you think clearly.",
     category: "career",
@@ -994,7 +1065,7 @@ export const RANDOM_GOALS: RandomGoalTemplate[] = [
       "Organize remaining files into folders",
       "Enjoy the clean look!"
     ]
-  }
+  },
 ];
 
 /**

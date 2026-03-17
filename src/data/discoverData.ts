@@ -1207,6 +1207,120 @@ export const FINANCE_TIPS: FinanceTip[] = [
 ];
 
 // ===========================================
+// GENERIC DISCOVER ITEM (used by new categories)
+// ===========================================
+
+export interface DiscoverItem {
+  id: string;
+  title: string;
+  emoji: string;
+  subtitle: string;
+  meta: string;
+}
+
+// ===========================================
+// COOKING DATA
+// ===========================================
+
+export const COOKING_ITEMS: DiscoverItem[] = [
+  { id: 'cooking_1', title: 'Italian Pasta', emoji: '🍝', subtitle: 'Master fresh handmade pasta', meta: '45 min' },
+  { id: 'cooking_2', title: 'Sushi Rolling', emoji: '🍣', subtitle: 'Learn the art of sushi making', meta: '60 min' },
+  { id: 'cooking_3', title: 'French Pastry', emoji: '🥐', subtitle: 'Croissants, tarts & éclairs', meta: '90 min' },
+  { id: 'cooking_4', title: 'Indian Curry', emoji: '🍛', subtitle: 'Aromatic spices & rich flavors', meta: '40 min' },
+  { id: 'cooking_5', title: 'Thai Stir-Fry', emoji: '🥘', subtitle: 'Quick wok cooking techniques', meta: '25 min' },
+  { id: 'cooking_6', title: 'Mexican Tacos', emoji: '🌮', subtitle: 'Authentic street-style tacos', meta: '30 min' },
+  { id: 'cooking_7', title: 'Korean BBQ', emoji: '🥩', subtitle: 'Marinades & grilling mastery', meta: '50 min' },
+  { id: 'cooking_8', title: 'Bread Baking', emoji: '🍞', subtitle: 'From sourdough to focaccia', meta: '120 min' },
+  { id: 'cooking_9', title: 'Smoothie Bowls', emoji: '🥣', subtitle: 'Healthy colorful breakfast bowls', meta: '10 min' },
+  { id: 'cooking_10', title: 'Mediterranean', emoji: '🫒', subtitle: 'Healthy olive oil based dishes', meta: '35 min' },
+];
+
+// ===========================================
+// LANGUAGES DATA
+// ===========================================
+
+export const LANGUAGE_ITEMS: DiscoverItem[] = [
+  { id: 'lang_1', title: 'Spanish', emoji: '🇪🇸', subtitle: '580M+ speakers worldwide', meta: '24 weeks' },
+  { id: 'lang_2', title: 'Japanese', emoji: '🇯🇵', subtitle: 'Learn Kanji, Hiragana & more', meta: '88 weeks' },
+  { id: 'lang_3', title: 'French', emoji: '🇫🇷', subtitle: 'The language of love & diplomacy', meta: '30 weeks' },
+  { id: 'lang_4', title: 'Korean', emoji: '🇰🇷', subtitle: 'K-culture & Hangul alphabet', meta: '88 weeks' },
+  { id: 'lang_5', title: 'German', emoji: '🇩🇪', subtitle: "Europe's economic powerhouse", meta: '36 weeks' },
+  { id: 'lang_6', title: 'Mandarin', emoji: '🇨🇳', subtitle: 'Most spoken language globally', meta: '88 weeks' },
+  { id: 'lang_7', title: 'Italian', emoji: '🇮🇹', subtitle: 'Art, food & musical heritage', meta: '24 weeks' },
+  { id: 'lang_8', title: 'Portuguese', emoji: '🇧🇷', subtitle: 'Spoken across 4 continents', meta: '24 weeks' },
+  { id: 'lang_9', title: 'Arabic', emoji: '🇸🇦', subtitle: 'Rich calligraphy & history', meta: '88 weeks' },
+  { id: 'lang_10', title: 'Dutch', emoji: '🇳🇱', subtitle: 'Gateway to Germanic languages', meta: '24 weeks' },
+];
+
+// ===========================================
+// CREATIVITY DATA
+// ===========================================
+
+export const CREATIVITY_ITEMS: DiscoverItem[] = [
+  { id: 'creative_1', title: 'Watercolor', emoji: '🎨', subtitle: 'Flowing colors & wet techniques', meta: 'Beginner' },
+  { id: 'creative_2', title: 'Digital Art', emoji: '🖌️', subtitle: 'Create with tablets & software', meta: 'All levels' },
+  { id: 'creative_3', title: 'Photography', emoji: '📷', subtitle: 'Capture moments beautifully', meta: 'Beginner' },
+  { id: 'creative_4', title: 'Creative Writing', emoji: '✍️', subtitle: 'Stories, poetry & journaling', meta: 'All levels' },
+  { id: 'creative_5', title: 'Pottery', emoji: '🏺', subtitle: 'Shape clay into functional art', meta: 'Beginner' },
+  { id: 'creative_6', title: 'Calligraphy', emoji: '🖋️', subtitle: 'The art of beautiful writing', meta: 'Beginner' },
+  { id: 'creative_7', title: 'Origami', emoji: '🦢', subtitle: 'Paper folding into 3D shapes', meta: 'All levels' },
+  { id: 'creative_8', title: 'Knitting', emoji: '🧶', subtitle: 'Create cozy handmade items', meta: 'Beginner' },
+  { id: 'creative_9', title: 'Graphic Design', emoji: '💻', subtitle: 'Visual communication mastery', meta: 'Intermediate' },
+  { id: 'creative_10', title: 'Music Production', emoji: '🎵', subtitle: 'Compose beats & melodies', meta: 'Intermediate' },
+];
+
+// ===========================================
+// BOOKS & READING DATA
+// ===========================================
+
+export const BOOK_ITEMS: DiscoverItem[] = [
+  { id: 'book_1', title: 'Atomic Habits', emoji: '⚛️', subtitle: 'Tiny changes, remarkable results', meta: '5h read' },
+  { id: 'book_2', title: 'Sapiens', emoji: '🌍', subtitle: 'Brief history of humankind', meta: '15h read' },
+  { id: 'book_3', title: 'Think Fast & Slow', emoji: '🧠', subtitle: 'Two systems of thinking', meta: '20h read' },
+  { id: 'book_4', title: 'The Alchemist', emoji: '✨', subtitle: 'Follow your personal legend', meta: '4h read' },
+  { id: 'book_5', title: 'Deep Work', emoji: '🎯', subtitle: 'Focus in a distracted world', meta: '7h read' },
+  { id: 'book_6', title: 'Mindset', emoji: '🌱', subtitle: 'Growth vs. fixed mindset', meta: '8h read' },
+  { id: 'book_7', title: 'The 7 Habits', emoji: '7️⃣', subtitle: 'Highly effective people', meta: '13h read' },
+  { id: 'book_8', title: 'Rich Dad Poor Dad', emoji: '💵', subtitle: 'Financial literacy basics', meta: '6h read' },
+  { id: 'book_9', title: "Man's Search", emoji: '🕊️', subtitle: 'Finding meaning in suffering', meta: '4h read' },
+  { id: 'book_10', title: 'Power of Now', emoji: '🧘', subtitle: 'Living in the present moment', meta: '7h read' },
+];
+
+// ===========================================
+// MINDFULNESS DATA
+// ===========================================
+
+export const MINDFULNESS_ITEMS: DiscoverItem[] = [
+  { id: 'mind_1', title: 'Journaling', emoji: '📓', subtitle: 'Write to process thoughts', meta: '15 min/day' },
+  { id: 'mind_2', title: 'Gratitude Practice', emoji: '🙏', subtitle: 'Appreciate the good things', meta: '5 min/day' },
+  { id: 'mind_3', title: 'Deep Breathing', emoji: '🌬️', subtitle: 'Box breathing & 4-7-8 method', meta: '10 min' },
+  { id: 'mind_4', title: 'Body Scan', emoji: '🫁', subtitle: 'Progressive muscle awareness', meta: '20 min' },
+  { id: 'mind_5', title: 'Digital Detox', emoji: '📵', subtitle: 'Unplug to recharge your mind', meta: '1 day/wk' },
+  { id: 'mind_6', title: 'Nature Walks', emoji: '🌿', subtitle: 'Mindful walking in nature', meta: '30 min' },
+  { id: 'mind_7', title: 'Sleep Hygiene', emoji: '😴', subtitle: 'Better sleep habits & routines', meta: 'Daily' },
+  { id: 'mind_8', title: 'Affirmations', emoji: '💬', subtitle: 'Positive self-talk practices', meta: '5 min/day' },
+  { id: 'mind_9', title: 'Mindful Eating', emoji: '🍽️', subtitle: 'Savor every bite with focus', meta: 'Every meal' },
+  { id: 'mind_10', title: 'Stress Relief', emoji: '🧊', subtitle: 'Techniques to manage stress', meta: '15 min' },
+];
+
+// ===========================================
+// PRODUCTIVITY DATA
+// ===========================================
+
+export const PRODUCTIVITY_ITEMS: DiscoverItem[] = [
+  { id: 'prod_1', title: 'Pomodoro', emoji: '🍅', subtitle: '25 min focus, 5 min breaks', meta: 'Easy' },
+  { id: 'prod_2', title: 'Time Blocking', emoji: '📅', subtitle: 'Schedule every hour of your day', meta: 'Medium' },
+  { id: 'prod_3', title: 'Eisenhower Matrix', emoji: '📊', subtitle: 'Urgent vs. important tasks', meta: 'Easy' },
+  { id: 'prod_4', title: 'GTD Method', emoji: '✅', subtitle: 'Getting Things Done system', meta: 'Advanced' },
+  { id: 'prod_5', title: 'Habit Stacking', emoji: '🔗', subtitle: 'Chain new habits to existing ones', meta: 'Easy' },
+  { id: 'prod_6', title: 'Morning Routine', emoji: '🌅', subtitle: 'Win the day before 9 AM', meta: 'Easy' },
+  { id: 'prod_7', title: 'Weekly Reviews', emoji: '📋', subtitle: 'Reflect & plan each week', meta: '30 min/wk' },
+  { id: 'prod_8', title: 'Inbox Zero', emoji: '📧', subtitle: 'Keep your inbox clean & organized', meta: 'Daily' },
+  { id: 'prod_9', title: 'Goal Setting', emoji: '🎯', subtitle: 'SMART goals & OKR frameworks', meta: 'Medium' },
+  { id: 'prod_10', title: 'Deep Focus', emoji: '🔕', subtitle: 'Eliminate distractions completely', meta: 'Easy' },
+];
+
+// ===========================================
 // HELPER FUNCTIONS
 // ===========================================
 

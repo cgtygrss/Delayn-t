@@ -107,7 +107,13 @@ const AddGoalScreen = ({ navigation }: { navigation?: any }) => {
     await StorageService.addGoal(newGoal);
     setIsSaving(false);
     Alert.alert('Goal added!', 'You\'ve taken the first step. That\'s something to be proud of.', [
-      { text: 'Great!', onPress: () => navigation?.navigate('HomeTab') }
+      { text: 'Create another', onPress: () => {
+        setTitle('');
+        setDescription('');
+        setSelectedCategory(null);
+        setSelectedPriority('medium');
+      }},
+      { text: 'Great!', onPress: () => navigation?.goBack() }
     ]);
   };
 

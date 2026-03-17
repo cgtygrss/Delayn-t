@@ -14,7 +14,7 @@ import { useTheme, ThemeColors } from '../context/ThemeContext';
 
 const { width } = Dimensions.get('window');
 
-const StatCard = ({ emoji, value, label, color = '#FF6B35', theme }: { emoji: string; value: string | number; label: string; color?: string; theme: ThemeColors }) => (
+const StatCard = ({ emoji, value, label, color = '#F47B64', theme }: { emoji: string; value: string | number; label: string; color?: string; theme: ThemeColors }) => (
   <View style={[styles.statCard, { backgroundColor: theme.card, borderLeftColor: color }]}>
     <Text style={styles.statEmoji}>{emoji}</Text>
     <Text style={[styles.statValue, { color }]}>{value}</Text>
@@ -22,7 +22,7 @@ const StatCard = ({ emoji, value, label, color = '#FF6B35', theme }: { emoji: st
   </View>
 );
 
-const ProgressBar = ({ progress, label, color = '#FF6B35', theme }: { progress: number; label: string; color?: string; theme: ThemeColors }) => (
+const ProgressBar = ({ progress, label, color = '#F47B64', theme }: { progress: number; label: string; color?: string; theme: ThemeColors }) => (
   <View style={styles.progressBarContainer}>
     <View style={styles.progressBarHeader}>
       <Text style={[styles.progressBarLabel, { color: theme.textSecondary }]}>{label}</Text>
@@ -92,7 +92,7 @@ const StatsScreen = () => {
     <SafeAreaView style={[styles.container, { backgroundColor: theme.background }]} edges={['top']}>
       <StatusBar style={isDark ? "light" : "dark"} />
       <ScrollView style={styles.scrollView} showsVerticalScrollIndicator={false} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={theme.primary} />}>
-        <LinearGradient colors={['#FF6B35', '#FF4D7D']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.header}>
+        <LinearGradient colors={['#F47B64', '#E06550']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.header}>
           <Text style={styles.headerTitle}>📊 Your Stats</Text>
           <Text style={styles.headerSubtitle}>Track your journey to greatness</Text>
           <View style={styles.levelContainer}>
@@ -105,17 +105,17 @@ const StatsScreen = () => {
         </LinearGradient>
 
         <View style={styles.statsGrid}>
-          <StatCard emoji="🎯" value={stats.totalGoals} label="Total Goals" color="#FF6B35" theme={theme} />
+          <StatCard emoji="🎯" value={stats.totalGoals} label="Total Goals" color="#F47B64" theme={theme} />
           <StatCard emoji="✅" value={stats.completedGoals} label="Completed" color="#10B981" theme={theme} />
           <StatCard emoji="🔥" value={stats.currentStreak} label="Day Streak" color="#F59E0B" theme={theme} />
-          <StatCard emoji="🏆" value={stats.longestStreak} label="Best Streak" color="#FFC233" theme={theme} />
+          <StatCard emoji="🏆" value={stats.longestStreak} label="Best Streak" color="#F0A53A" theme={theme} />
         </View>
 
         <View style={styles.section}>
           <Text style={[styles.sectionTitle, { color: theme.text }]}>📈 Progress</Text>
           <ProgressBar progress={completionRate} label="Goals Completed" color="#10B981" theme={theme} />
-          <ProgressBar progress={stats.avgProgress} label="Average Progress" color="#FF6B35" theme={theme} />
-          <ProgressBar progress={Math.min((stats.unlockedAchievements / stats.totalAchievements) * 100, 100)} label="Achievements Unlocked" color="#FFC233" theme={theme} />
+          <ProgressBar progress={stats.avgProgress} label="Average Progress" color="#F47B64" theme={theme} />
+          <ProgressBar progress={Math.min((stats.unlockedAchievements / stats.totalAchievements) * 100, 100)} label="Achievements Unlocked" color="#F0A53A" theme={theme} />
         </View>
 
         <View style={styles.section}>
@@ -148,7 +148,7 @@ const StatsScreen = () => {
         </View>
 
         <View style={styles.quoteSection}>
-          <LinearGradient colors={['#FFC233', '#FF6B35']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.quoteCard}>
+          <LinearGradient colors={['#F0A53A', '#F47B64']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.quoteCard}>
             <Text style={styles.quoteEmoji}>💪</Text>
             <Text style={styles.quoteText}>"Every day you work on your goals is a day you didn't delay your dreams."</Text>
           </LinearGradient>
@@ -171,7 +171,7 @@ const styles = StyleSheet.create({
   levelText: { color: '#FFFFFF', fontWeight: 'bold', fontSize: 16 },
   xpContainer: { flex: 1 },
   xpBar: { height: 8, backgroundColor: 'rgba(255, 255, 255, 0.3)', borderRadius: 4, overflow: 'hidden' },
-  xpFill: { height: '100%', backgroundColor: '#FFC233', borderRadius: 4 },
+  xpFill: { height: '100%', backgroundColor: '#F0A53A', borderRadius: 4 },
   xpText: { color: 'rgba(255, 255, 255, 0.8)', fontSize: 12, marginTop: 4 },
   statsGrid: { flexDirection: 'row', flexWrap: 'wrap', padding: 16, gap: 12 },
   statCard: { borderRadius: 16, padding: 16, width: (width - 44) / 2, borderLeftWidth: 4, alignItems: 'center' },
@@ -192,7 +192,7 @@ const styles = StyleSheet.create({
   weeklyDayLabel: { fontSize: 12, marginBottom: 8 },
   weeklyDot: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
   weeklyDotActive: { backgroundColor: '#10B981' },
-  weeklyDotToday: { borderWidth: 2, borderColor: '#FF6B35' },
+  weeklyDotToday: { borderWidth: 2, borderColor: '#F47B64' },
   weeklyCheck: { color: '#FFFFFF', fontWeight: 'bold' },
   quickStats: { borderRadius: 16, padding: 16 },
   quickStatRow: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 12, borderBottomWidth: 1 },

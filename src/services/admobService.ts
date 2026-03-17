@@ -5,6 +5,11 @@
 
 import Constants from 'expo-constants';
 
+const extra = (Constants.expoConfig && Constants.expoConfig.extra) || {};
+const adsInDevFlag = extra.enableAdsInDev;
+const shouldEnableAdsInDev = adsInDevFlag === true || adsInDevFlag === 'true';
+const shouldLoadNativeAdMob = !__DEV__ || shouldEnableAdsInDev;
+
 let mobileAds: any = null;
 let MaxAdContentRating: any = null;
 let BannerAd: any = null;
@@ -12,6 +17,10 @@ let BannerAdSize: any = null;
 let TestIds: any = { BANNER: 'ca-app-pub-3940256099942544/2934735716' };
 
 try {
+  if (!shouldLoadNativeAdMob) {
+    throw new Error('AdMob disabled in development');
+  }
+
   // Use require so bundler doesn't fail if package is missing
   // eslint-disable-next-line @typescript-eslint/no-var-requires
   const admob = require('react-native-google-mobile-ads');
@@ -21,13 +30,15 @@ try {
   BannerAdSize = admob.BannerAdSize || null;
   TestIds = admob.TestIds || TestIds;
 } catch (e) {
-  // Module not installed — keep fallbacks and warn once
-  // Avoid console spamming by not throwing; features will be no-ops
-  // eslint-disable-next-line no-console
-  console.warn('AdMob native module not found — ads disabled. Install react-native-google-mobile-ads to enable.');
+  // Keep fallbacks and avoid warning spam in development.
+  if (!__DEV__) {
+    // eslint-disable-next-line no-console
+    console.warn('AdMob native module not found — ads disabled. Install react-native-google-mobile-ads to enable.');
+  }
 }
 
 export const initAdMob = async () => {
+  if (!shouldLoadNativeAdMob) return;
   if (!mobileAds) return;
 
   try {
@@ -50,7 +61,6 @@ export const initAdMob = async () => {
 // Use TestIds in dev; replace with your real unit IDs for production
 // Production unit id can be supplied via Expo config (app.config.js) under
 // `extra.admobBannerId` or replaced here. In development we default to TestIds.BANNER.
-const extra = (Constants.expoConfig && Constants.expoConfig.extra) || {};
 export const ADMOB_BANNER_UNIT_ID = __DEV__ ? TestIds.BANNER : (extra.admobBannerId || '<YOUR_IOS_ANDROID_BANNER_UNIT_ID>');
 
 // Provide safe fallbacks so consumers can render without the native module

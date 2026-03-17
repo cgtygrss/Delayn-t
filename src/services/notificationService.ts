@@ -14,6 +14,8 @@ Notifications.setNotificationHandler({
     shouldShowAlert: true,
     shouldPlaySound: true,
     shouldSetBadge: true,
+    shouldShowBanner: true,
+    shouldShowList: true,
   }),
 });
 
@@ -73,7 +75,7 @@ export const requestNotificationPermissions = async (): Promise<boolean> => {
       name: 'Goal Reminders',
       importance: Notifications.AndroidImportance.HIGH,
       vibrationPattern: [0, 250, 250, 250],
-      lightColor: '#FF6B35',
+      lightColor: '#F47B64',
     });
   }
 
@@ -103,6 +105,7 @@ export const scheduleGoalReminder = async (
         sound: true,
       },
       trigger: {
+        type: Notifications.SchedulableTriggerInputTypes.CALENDAR,
         hour,
         minute,
         repeats: true,
@@ -129,6 +132,7 @@ export const scheduleOneTimeNotification = async (
         sound: true,
       },
       trigger: {
+        type: Notifications.SchedulableTriggerInputTypes.TIME_INTERVAL,
         seconds,
       },
     });
@@ -157,7 +161,7 @@ export const scheduleDelayedGoalNotifications = async (): Promise<void> => {
 
   // Get all goals
   const goals = await StorageService.getGoals();
-  
+
   // Filter incomplete goals that have been delayed
   const delayedGoals = goals.filter((goal) => {
     if (goal.isCompleted) return false;

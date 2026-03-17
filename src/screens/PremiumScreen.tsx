@@ -10,7 +10,7 @@ import {
   Alert,
   Platform,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import Animated, {
   useSharedValue,
@@ -83,6 +83,7 @@ export default function PremiumScreen({ navigation }: Props) {
   const { theme, isDark } = useTheme();
   const { isPremium, loading: isLoading, setPremium, refresh } = usePremium();
   const { user } = useAuth();
+  const insets = useSafeAreaInsets();
 
   const [selectedPackage, setSelectedPackage] = useState('yearly');
   const [showAuthModal, setShowAuthModal] = useState(false);
@@ -173,12 +174,12 @@ export default function PremiumScreen({ navigation }: Props) {
         <SafeAreaView style={styles.safeArea}>
           <View style={styles.premiumActiveContainer}>
             <Animated.View entering={FadeInDown.delay(200)} style={styles.crownContainer}>
-              <LinearGradient colors={['#FFD700', '#FFA500']} style={styles.crownGradient}>
-                <Ionicons name="diamond" size={60} color="#fff" />
-              </LinearGradient>
+              <View style={[styles.crownGradient, { backgroundColor: theme.primary }]}>
+                <Ionicons name="heart" size={60} color="#fff" />
+              </View>
             </Animated.View>
             <Animated.Text entering={FadeInDown.delay(400)} style={[styles.premiumActiveTitle, { color: theme.text }]}>
-              You're Premium! 👑
+              You're Premium! 💖
             </Animated.Text>
             <Animated.Text entering={FadeInDown.delay(600)} style={[styles.premiumActiveSubtitle, { color: theme.textSecondary }]}>
               Enjoy unlimited access to all features
@@ -197,18 +198,23 @@ export default function PremiumScreen({ navigation }: Props) {
   return (
     <View style={[styles.container, { backgroundColor: isDark ? '#0a0a14' : '#f5f5f7' }]}>
       <Animated.View style={[styles.gradientOrb, styles.orb1, glowStyle]}>
-        <LinearGradient colors={['#FF6B35', '#FF4D7D']} style={styles.orbGradient} />
+        <LinearGradient colors={[theme.primary, theme.secondary]} style={styles.orbGradient} />
       </Animated.View>
       <Animated.View style={[styles.gradientOrb, styles.orb2, glowStyle]}>
-        <LinearGradient colors={['#7B2FF7', '#F107A3']} style={styles.orbGradient} />
+        <LinearGradient colors={[theme.secondary, theme.accent]} style={styles.orbGradient} />
       </Animated.View>
       <Animated.View style={[styles.gradientOrb, styles.orb3, glowStyle]}>
-        <LinearGradient colors={['#00C6FF', '#0072FF']} style={styles.orbGradient} />
+        <LinearGradient colors={[theme.accent, theme.primary]} style={styles.orbGradient} />
       </Animated.View>
 
       <SafeAreaView style={styles.safeArea}>
         <View style={styles.header}>
-          <TouchableOpacity style={[styles.closeButton, { backgroundColor: theme.card + '80' }]} onPress={() => navigation.goBack()}>
+          <TouchableOpacity
+            style={[styles.closeButton, { backgroundColor: theme.card + '80' }]}
+            onPress={() => navigation.goBack()}
+            accessibilityRole="button"
+            accessibilityLabel="Close"
+          >
             <Ionicons name="close" size={24} color={theme.text} />
           </TouchableOpacity>
           <TouchableOpacity onPress={handleRestore}>
@@ -219,9 +225,9 @@ export default function PremiumScreen({ navigation }: Props) {
         <ScrollView style={styles.scrollView} showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
           <Animated.View entering={FadeInDown.delay(100)} style={styles.heroSection}>
             <Animated.View style={[styles.premiumBadge, floatStyle]}>
-              <LinearGradient colors={['#FFD700', '#FF8C00', '#FF6B35']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.badgeGradient}>
-                <Ionicons name="diamond" size={40} color="#fff" />
-              </LinearGradient>
+              <View style={[styles.badgeGradient, { backgroundColor: theme.primary }]}>
+                <Ionicons name="sparkles" size={40} color="#fff" />
+              </View>
             </Animated.View>
             <Text style={[styles.heroTitle, { color: theme.text }]}>
               Unlock Your{'\n'}<Text style={styles.heroTitleGradient}>Full Potential</Text>
@@ -263,9 +269,9 @@ export default function PremiumScreen({ navigation }: Props) {
                     activeOpacity={0.8}
                   >
                     {pkg.popular && (
-                      <LinearGradient colors={['#FF6B35', '#FF4D7D']} style={styles.popularBadge}>
+                      <View style={[styles.popularBadge, { backgroundColor: theme.primary }]}>
                         <Text style={styles.popularText}>BEST VALUE</Text>
-                      </LinearGradient>
+                      </View>
                     )}
                     {pkg.savings && (
                       <View style={[styles.savingsBadge, { backgroundColor: theme.success + '20' }]}>
@@ -343,16 +349,16 @@ export default function PremiumScreen({ navigation }: Props) {
         </ScrollView>
 
         <Animated.View style={[styles.ctaContainer, pulseStyle]}>
-          <View style={[styles.ctaBlur, { backgroundColor: isDark ? 'rgba(10,10,20,0.95)' : 'rgba(255,255,255,0.95)' }]}>
+          <View style={[styles.ctaBlur, { backgroundColor: isDark ? 'rgba(10,10,20,0.95)' : 'rgba(255,255,255,0.95)', paddingBottom: Math.max(insets.bottom, 16) }]}>
             <TouchableOpacity style={styles.ctaButton} onPress={handlePurchase} disabled={isLoading} activeOpacity={0.9}>
-              <LinearGradient colors={['#FF6B35', '#FF4D7D']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.ctaGradient}>
+              <View style={[styles.ctaGradient, { backgroundColor: theme.primary }]}>
                 {isLoading ? <ActivityIndicator color="#fff" /> : (
                   <>
-                    <Text style={styles.ctaText}>Get Premium — {selectedPkg.price}{selectedPkg.period !== 'once' ? selectedPkg.period : ''}</Text>
-                    <Ionicons name="arrow-forward" size={20} color="#fff" />
+                    <Text style={styles.ctaText}>Join Premium — {selectedPkg.price}{selectedPkg.period !== 'once' ? selectedPkg.period : ''}</Text>
+                    <Ionicons name="heart" size={20} color="#fff" />
                   </>
                 )}
-              </LinearGradient>
+              </View>
             </TouchableOpacity>
             <Text style={[styles.ctaSubtext, { color: theme.textSecondary }]}>Cancel anytime • Instant access</Text>
           </View>
@@ -389,7 +395,7 @@ const styles = StyleSheet.create({
   orb3: { width: 200, height: 200, bottom: 100, right: -50 },
   orbGradient: { width: '100%', height: '100%', opacity: 0.3 },
   header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 20, paddingTop: 10, paddingBottom: 10 },
-  closeButton: { width: 40, height: 40, borderRadius: 20, justifyContent: 'center', alignItems: 'center' },
+  closeButton: { width: 44, height: 44, borderRadius: 22, justifyContent: 'center', alignItems: 'center' },
   restoreText: { fontSize: 16, fontWeight: '600' },
   scrollView: { flex: 1 },
   scrollContent: { paddingHorizontal: 20 },
@@ -397,7 +403,7 @@ const styles = StyleSheet.create({
   premiumBadge: { marginBottom: 20 },
   badgeGradient: { width: 80, height: 80, borderRadius: 40, justifyContent: 'center', alignItems: 'center', shadowColor: '#FFD700', shadowOffset: { width: 0, height: 8 }, shadowOpacity: 0.4, shadowRadius: 16, elevation: 12 },
   heroTitle: { fontSize: 34, fontWeight: '800', textAlign: 'center', lineHeight: 42, marginBottom: 12 },
-  heroTitleGradient: { color: '#FF6B35' },
+  heroTitleGradient: { color: '#F47B64' },
   heroSubtitle: { fontSize: 16, textAlign: 'center', paddingHorizontal: 20, lineHeight: 22 },
   statsRow: { flexDirection: 'row', justifyContent: 'space-around', alignItems: 'center', marginBottom: 30, paddingVertical: 16 },
   statItem: { alignItems: 'center' },
@@ -442,8 +448,8 @@ const styles = StyleSheet.create({
   guaranteeTitle: { fontSize: 14, fontWeight: '600' },
   guaranteeSubtitle: { fontSize: 12, marginTop: 2 },
   ctaContainer: { position: 'absolute', bottom: 0, left: 0, right: 0 },
-  ctaBlur: { padding: 16, paddingBottom: Platform.OS === 'ios' ? 30 : 16 },
-  ctaButton: { borderRadius: 16, overflow: 'hidden', shadowColor: '#FF6B35', shadowOffset: { width: 0, height: 8 }, shadowOpacity: 0.4, shadowRadius: 16, elevation: 12 },
+  ctaBlur: { padding: 16 },
+  ctaButton: { borderRadius: 16, overflow: 'hidden', shadowColor: '#F47B64', shadowOffset: { width: 0, height: 8 }, shadowOpacity: 0.4, shadowRadius: 16, elevation: 12 },
   ctaGradient: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', paddingVertical: 18, gap: 8 },
   ctaText: { color: '#fff', fontSize: 18, fontWeight: '700' },
   ctaSubtext: { textAlign: 'center', fontSize: 12, marginTop: 8 },

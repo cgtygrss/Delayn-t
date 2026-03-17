@@ -33,7 +33,7 @@ export const ProgressRingAnimated: React.FC<ProgressRingAnimatedProps> = ({
   strokeWidth = 8,
   showPercentage = true,
   delay = 0,
-  gradientColors = ['#FF6B35', '#FF4D7D'],
+  gradientColors = ['#F47B64', '#E06550'],
   backgroundColor,
 }) => {
   const { theme, isDark } = useTheme();

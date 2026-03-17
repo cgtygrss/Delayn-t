@@ -26,6 +26,7 @@ export interface UserProfile {
   email: string;
   displayName: string;
   avatarEmoji: string;
+  photoUrl?: string;
   level: number;
   createdAt: string;
 }
@@ -35,6 +36,7 @@ export interface FriendRequest {
   fromUserId: string;
   fromUserName: string;
   fromUserEmoji: string;
+  fromUserPhotoUrl?: string;
   toUserId: string;
   toUserName: string;
   status: 'pending' | 'accepted' | 'rejected';
@@ -46,6 +48,7 @@ export interface Friend {
   displayName: string;
   email: string;
   avatarEmoji: string;
+  photoUrl?: string;
   level: number;
   friendSince: Timestamp;
 }
@@ -60,36 +63,37 @@ const getCurrentUserId = (): string | null => {
 export const searchUsers = async (searchQuery: string): Promise<UserProfile[]> => {
   const db = getDb();
   const currentUserId = getCurrentUserId();
-  
+
   if (!currentUserId || !searchQuery.trim()) return [];
-  
+
   try {
     const usersRef = collection(db, 'users');
     const searchLower = searchQuery.toLowerCase();
-    
+
     // Get all users and filter (Firestore doesn't support case-insensitive search)
     const snapshot = await getDocs(usersRef);
     const users: UserProfile[] = [];
-    
+
     snapshot.forEach((doc) => {
       const data = doc.data();
       if (doc.id !== currentUserId) {
         const email = (data.email || '').toLowerCase();
         const name = (data.displayName || '').toLowerCase();
-        
+
         if (email.includes(searchLower) || name.includes(searchLower)) {
           users.push({
             id: doc.id,
             email: data.email || '',
             displayName: data.displayName || 'User',
             avatarEmoji: data.avatarEmoji || '👤',
+            photoUrl: data.photoUrl,
             level: data.level || 1,
             createdAt: data.createdAt || '',
           });
         }
       }
     });
-    
+
     return users.slice(0, 20); // Limit results
   } catch (error) {
     console.error('Error searching users:', error);
@@ -102,9 +106,9 @@ export const sendFriendRequest = async (toUserId: string, toUserName: string): P
   const db = getDb();
   const auth = getAuthInstance();
   const currentUser = auth.currentUser;
-  
+
   if (!currentUser) return false;
-  
+
   try {
     // Check if request already exists
     const existingQuery = query(
@@ -117,30 +121,31 @@ export const sendFriendRequest = async (toUserId: string, toUserName: string): P
       console.log('Friend request already sent');
       return false;
     }
-    
+
     // Check if already friends
     const friendDoc = await getDoc(doc(db, 'users', currentUser.uid, 'friends', toUserId));
     if (friendDoc.exists()) {
       console.log('Already friends');
       return false;
     }
-    
+
     // Get current user's profile for the request
     const userDoc = await getDoc(doc(db, 'users', currentUser.uid));
     const userData = userDoc.data();
-    
+
     // Create friend request
     const requestRef = doc(collection(db, 'friendRequests'));
     await setDoc(requestRef, {
       fromUserId: currentUser.uid,
       fromUserName: userData?.displayName || currentUser.displayName || 'User',
       fromUserEmoji: userData?.avatarEmoji || '👤',
+      fromUserPhotoUrl: userData?.photoUrl || null,
       toUserId: toUserId,
       toUserName: toUserName,
       status: 'pending',
       createdAt: serverTimestamp(),
     });
-    
+
     return true;
   } catch (error) {
     console.error('Error sending friend request:', error);
@@ -149,42 +154,44 @@ export const sendFriendRequest = async (toUserId: string, toUserName: string): P
 };
 
 // Accept friend request
-export const acceptFriendRequest = async (requestId: string, fromUserId: string, fromUserName: string, fromUserEmoji: string): Promise<boolean> => {
+export const acceptFriendRequest = async (requestId: string, fromUserId: string, fromUserName: string, fromUserEmoji: string, fromUserPhotoUrl?: string): Promise<boolean> => {
   const db = getDb();
   const currentUserId = getCurrentUserId();
-  
+
   if (!currentUserId) return false;
-  
+
   try {
     // Update request status
     await updateDoc(doc(db, 'friendRequests', requestId), {
       status: 'accepted',
     });
-    
+
     // Get current user data
     const currentUserDoc = await getDoc(doc(db, 'users', currentUserId));
     const currentUserData = currentUserDoc.data();
-    
+
     // Add to both users' friends list
     const friendSince = serverTimestamp();
-    
+
     // Add friend to current user
     await setDoc(doc(db, 'users', currentUserId, 'friends', fromUserId), {
-      odisplayName: fromUserName,
+      displayName: fromUserName,
       avatarEmoji: fromUserEmoji,
+      photoUrl: fromUserPhotoUrl || null,
       friendSince: friendSince,
     });
-    
+
     // Add current user to friend's list
     await setDoc(doc(db, 'users', fromUserId, 'friends', currentUserId), {
       displayName: currentUserData?.displayName || 'User',
       avatarEmoji: currentUserData?.avatarEmoji || '👤',
+      photoUrl: currentUserData?.photoUrl || null,
       friendSince: friendSince,
     });
-    
+
     // Delete the request
     await deleteDoc(doc(db, 'friendRequests', requestId));
-    
+
     return true;
   } catch (error) {
     console.error('Error accepting friend request:', error);
@@ -195,7 +202,7 @@ export const acceptFriendRequest = async (requestId: string, fromUserId: string,
 // Reject friend request
 export const rejectFriendRequest = async (requestId: string): Promise<boolean> => {
   const db = getDb();
-  
+
   try {
     await deleteDoc(doc(db, 'friendRequests', requestId));
     return true;
@@ -211,19 +218,19 @@ export const subscribeToPendingRequests = (
 ): (() => void) => {
   const db = getDb();
   const currentUserId = getCurrentUserId();
-  
+
   if (!currentUserId) {
     callback([]);
-    return () => {};
+    return () => { };
   }
-  
+
   const requestsQuery = query(
     collection(db, 'friendRequests'),
     where('toUserId', '==', currentUserId),
     where('status', '==', 'pending'),
     orderBy('createdAt', 'desc')
   );
-  
+
   return onSnapshot(requestsQuery, (snapshot) => {
     const requests: FriendRequest[] = [];
     snapshot.forEach((doc) => {
@@ -245,14 +252,14 @@ export const subscribeToFriends = (
 ): (() => void) => {
   const db = getDb();
   const currentUserId = getCurrentUserId();
-  
+
   if (!currentUserId) {
     callback([]);
-    return () => {};
+    return () => { };
   }
-  
+
   const friendsRef = collection(db, 'users', currentUserId, 'friends');
-  
+
   return onSnapshot(friendsRef, (snapshot) => {
     const friends: Friend[] = [];
     snapshot.forEach((doc) => {
@@ -262,6 +269,7 @@ export const subscribeToFriends = (
         displayName: data.displayName || data.odisplayName || 'Friend',
         email: data.email || '',
         avatarEmoji: data.avatarEmoji || '👤',
+        photoUrl: data.photoUrl,
         level: data.level || 1,
         friendSince: data.friendSince,
       } as Friend);
@@ -277,9 +285,9 @@ export const subscribeToFriends = (
 export const removeFriend = async (friendId: string): Promise<boolean> => {
   const db = getDb();
   const currentUserId = getCurrentUserId();
-  
+
   if (!currentUserId) return false;
-  
+
   try {
     // Remove from both users
     await deleteDoc(doc(db, 'users', currentUserId, 'friends', friendId));
@@ -296,13 +304,13 @@ export const saveUserProfile = async (): Promise<void> => {
   const db = getDb();
   const auth = getAuthInstance();
   const currentUser = auth.currentUser;
-  
+
   if (!currentUser) return;
-  
+
   try {
     const userRef = doc(db, 'users', currentUser.uid);
     const userDoc = await getDoc(userRef);
-    
+
     if (!userDoc.exists()) {
       // Create new user profile
       await setDoc(userRef, {

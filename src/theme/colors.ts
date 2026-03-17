@@ -120,12 +120,12 @@ export const semantic = {
   priorityHigh: error[500],
   priorityMedium: accent[500],
   priorityLow: secondary[500],
-  
+
   // Status colors
   active: primary[500],
   completed: success[500],
   delayed: error[400],
-  
+
   // Interactive states
   pressed: 'rgba(0, 0, 0, 0.05)',
   pressedDark: 'rgba(255, 255, 255, 0.1)',
@@ -141,50 +141,50 @@ export const lightTheme = {
   surfaceElevated: '#FFFFFF',
   surfaceSubtle: neutral[50],
   surfaceLight: neutral[50], // Legacy alias
-  
+
   // Cards
   card: '#FFFFFF',
   cardPressed: neutral[50],
-  
+
   // Text
   text: neutral[800],
   textSecondary: neutral[600],
   textTertiary: neutral[400],
   textMuted: neutral[400], // Legacy alias
   textInverse: '#FFFFFF',
-  
+
   // Primary
   primary: primary[500],
   primaryLight: primary[100],
   primaryLighter: primary[50],
-  
+
   // Accents
   secondary: secondary[500],
   accent: accent[500],
-  
+
   // Status
   success: success[500],
   warning: warning[500],
   error: error[500],
-  
+
   // UI Elements
   border: neutral[200],
   borderSubtle: neutral[100],
   divider: neutral[100],
-  
+
   // Input
   inputBackground: neutral[50],
   inputBorder: neutral[200],
   placeholder: neutral[400],
-  
+
   // Overlays
   overlay: 'rgba(26, 24, 22, 0.4)',
   overlayStrong: 'rgba(26, 24, 22, 0.7)',
-  
+
   // Tab Bar
   tabBar: '#FFFFFF',
   tabBarBorder: neutral[100],
-  
+
   // Shadows (for light theme)
   shadowColor: 'rgba(92, 87, 82, 0.08)',
   shadowColorStrong: 'rgba(92, 87, 82, 0.15)',
@@ -198,50 +198,50 @@ export const darkTheme = {
   surfaceElevated: '#2D2A28',
   surfaceSubtle: '#353230',
   surfaceLight: '#353230', // Legacy alias
-  
+
   // Cards
   card: '#2D2A28',
   cardPressed: '#353230',
-  
+
   // Text - softer than pure white
   text: '#F5F5F3',        // Warm white
   textSecondary: '#A8A39D', // Soft warm gray
   textTertiary: '#78726C',  // Muted warm gray
   textMuted: '#78726C',     // Legacy alias
   textInverse: '#1A1816',
-  
+
   // Primary - slightly softer in dark mode
   primary: '#F78B74',     // Lighter coral for dark
   primaryLight: 'rgba(247, 139, 116, 0.15)',
   primaryLighter: 'rgba(247, 139, 116, 0.08)',
-  
+
   // Accents
   secondary: '#7ABD8A',   // Lighter sage for dark
   accent: '#F5BE5C',      // Lighter honey for dark
-  
+
   // Status
   success: '#4ADE9B',
   warning: '#FCD34D',
   error: '#FB7185',
-  
+
   // UI Elements
   border: '#3D3A36',
   borderSubtle: '#45413D',
   divider: '#3D3A36',
-  
+
   // Input
   inputBackground: '#353230',
   inputBorder: '#45413D',
   placeholder: '#78726C',
-  
+
   // Overlays
   overlay: 'rgba(0, 0, 0, 0.6)',
   overlayStrong: 'rgba(0, 0, 0, 0.85)',
-  
+
   // Tab Bar
   tabBar: '#252320',
   tabBarBorder: '#3D3A36',
-  
+
   // Shadows (barely visible in dark)
   shadowColor: 'rgba(0, 0, 0, 0.3)',
   shadowColorStrong: 'rgba(0, 0, 0, 0.5)',
@@ -257,17 +257,17 @@ export const gradients = {
   sunset: ['#F47B64', '#E06550', '#BA4F3D'],
   darkPremium: ['#2D2A28', '#1C1A18', '#0F0D0C'],
   cardGlow: ['rgba(244, 123, 100, 0.1)', 'rgba(244, 123, 100, 0.05)', 'rgba(245, 190, 92, 0.1)'],
-  
+
   // Gentle growth - for progress
   growth: ['#7DBD8C', '#5A9F6C', '#4ADE9B'],
-  
+
   // Warm achievement - for completions
   achievement: ['#F5BE5C', '#F0A53A', '#F47B64'],
-  
+
   // Calm neutral - for backgrounds
   calm: ['#FAFAF8', '#F5F5F3', '#FFFFFF'],
   calmDark: ['#1C1A18', '#252320', '#2D2A28'],
-  
+
   // Subtle glow - for cards
   glow: ['rgba(244, 123, 100, 0.08)', 'rgba(244, 123, 100, 0.02)'],
   glowDark: ['rgba(247, 139, 116, 0.1)', 'rgba(247, 139, 116, 0.03)'],
@@ -298,7 +298,7 @@ export const Colors = {
   gradients,
   category: categoryColors,
   semantic,
-  
+
   // Theme properties for compatibility
   background: {
     light: lightTheme.background,
@@ -313,10 +313,20 @@ export const Colors = {
     inverse: lightTheme.textInverse,
     muted: lightTheme.textTertiary, // alias
   },
-  
+
   // Full themes
   light: lightTheme,
   dark: darkTheme,
+};
+
+
+export const getPriorityColor = (p: string) => {
+  const map: Record<string, string> = {
+    high: '#F43F5E',   // Soft rose
+    medium: '#F0A53A', // Warm honey
+    low: '#5A9F6C'     // Gentle sage
+  };
+  return map[p] || '#78726C';
 };
 
 export default Colors;

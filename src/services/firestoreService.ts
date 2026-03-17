@@ -15,18 +15,21 @@
  * - Never lose your progress
  */
 
-import { 
-  collection, 
-  doc, 
-  setDoc, 
-  getDoc, 
+import {
+  collection,
+  doc,
+  setDoc,
+  getDoc,
   getDocs,
   updateDoc,
   deleteDoc,
   query,
   where,
   serverTimestamp,
-  Timestamp
+  Timestamp,
+  increment,
+  orderBy,
+  limit
 } from 'firebase/firestore';
 import { getDb, initializeFirebase, getAuthInstance } from '../config/firebase';
 import { Goal, StreakData, Achievement, UserProfile, DailyCheckIn } from './storage';
@@ -38,6 +41,8 @@ const COLLECTIONS = {
   ACHIEVEMENTS: 'achievements',
   STREAKS: 'streaks',
   CHECKINS: 'checkins',
+  CONTENT: 'content',
+  GOAL_STATS: 'goal_popularity',
 };
 
 /**
@@ -91,12 +96,15 @@ export const FirestoreService = {
       const db = getDb();
       const userId = getUserId();
       const userGoalsRef = doc(db, COLLECTIONS.USERS, userId);
-      
+
+      // Strip undefined values that Firestore rejects
+      const cleanGoals = JSON.parse(JSON.stringify(goals));
+
       await setDoc(userGoalsRef, {
-        goals: goals,
+        goals: cleanGoals,
         updatedAt: serverTimestamp(),
       }, { merge: true });
-      
+
       console.log('☁️ Goals synced to cloud!');
     } catch (error) {
       console.error('Error syncing goals:', error);
@@ -112,7 +120,7 @@ export const FirestoreService = {
       const userId = getUserId();
       const userRef = doc(db, COLLECTIONS.USERS, userId);
       const snapshot = await getDoc(userRef);
-      
+
       if (snapshot.exists()) {
         const data = snapshot.data();
         console.log('☁️ Goals loaded from cloud!');
@@ -142,12 +150,12 @@ export const FirestoreService = {
       const db = getDb();
       const userId = getUserId();
       const userRef = doc(db, COLLECTIONS.USERS, userId);
-      
+
       await setDoc(userRef, {
         streak: streak,
         updatedAt: serverTimestamp(),
       }, { merge: true });
-      
+
       console.log('☁️ Streak synced to cloud!');
     } catch (error) {
       console.error('Error syncing streak:', error);
@@ -163,7 +171,7 @@ export const FirestoreService = {
       const userId = getUserId();
       const userRef = doc(db, COLLECTIONS.USERS, userId);
       const snapshot = await getDoc(userRef);
-      
+
       if (snapshot.exists()) {
         const data = snapshot.data();
         return data.streak || null;
@@ -192,12 +200,12 @@ export const FirestoreService = {
       const db = getDb();
       const userId = getUserId();
       const userRef = doc(db, COLLECTIONS.USERS, userId);
-      
+
       await setDoc(userRef, {
         achievements: achievements,
         updatedAt: serverTimestamp(),
       }, { merge: true });
-      
+
       console.log('☁️ Achievements synced to cloud!');
     } catch (error) {
       console.error('Error syncing achievements:', error);
@@ -213,7 +221,7 @@ export const FirestoreService = {
       const userId = getUserId();
       const userRef = doc(db, COLLECTIONS.USERS, userId);
       const snapshot = await getDoc(userRef);
-      
+
       if (snapshot.exists()) {
         const data = snapshot.data();
         return data.achievements || null;
@@ -242,12 +250,12 @@ export const FirestoreService = {
       const db = getDb();
       const userId = getUserId();
       const userRef = doc(db, COLLECTIONS.USERS, userId);
-      
+
       await setDoc(userRef, {
         profile: profile,
         updatedAt: serverTimestamp(),
       }, { merge: true });
-      
+
       console.log('☁️ Profile synced to cloud!');
     } catch (error) {
       console.error('Error syncing profile:', error);
@@ -263,7 +271,7 @@ export const FirestoreService = {
       const userId = getUserId();
       const userRef = doc(db, COLLECTIONS.USERS, userId);
       const snapshot = await getDoc(userRef);
-      
+
       if (snapshot.exists()) {
         const data = snapshot.data();
         return data.profile || null;
@@ -298,7 +306,7 @@ export const FirestoreService = {
       const db = getDb();
       const userId = getUserId();
       const userRef = doc(db, COLLECTIONS.USERS, userId);
-      
+
       await setDoc(userRef, {
         goals: data.goals,
         streak: data.streak,
@@ -307,7 +315,7 @@ export const FirestoreService = {
         updatedAt: serverTimestamp(),
         lastSyncedAt: new Date().toISOString(),
       }, { merge: true });
-      
+
       console.log('☁️ All data synced to cloud!');
     } catch (error) {
       console.error('Error syncing all data:', error);
@@ -329,7 +337,7 @@ export const FirestoreService = {
       const userId = getUserId();
       const userRef = doc(db, COLLECTIONS.USERS, userId);
       const snapshot = await getDoc(userRef);
-      
+
       if (snapshot.exists()) {
         const data = snapshot.data();
         console.log('☁️ All data loaded from cloud!');
@@ -344,6 +352,66 @@ export const FirestoreService = {
     } catch (error) {
       console.error('Error loading all data from Firestore:', error);
       return null;
+    }
+  },
+
+  // ==========================================
+  // 🌟 DYNAMIC CONTENT & STATS
+  // ==========================================
+
+  /**
+   * Increment the selection count for a goal template
+   */
+  async incrementGoalSelection(templateId: string): Promise<void> {
+    try {
+      const db = getDb();
+      const statsRef = doc(db, COLLECTIONS.GOAL_STATS, templateId);
+
+      await setDoc(statsRef, {
+        count: increment(1),
+        lastSelectedAt: serverTimestamp(),
+      }, { merge: true });
+
+      console.log(`📈 Popularity updated for: ${templateId}`);
+    } catch (error) {
+      console.error('Error incrementing goal selection:', error);
+    }
+  },
+
+  /**
+   * Fetch the most popular goal IDs
+   */
+  async getPopularGoals(limitCount: number = 10): Promise<string[]> {
+    try {
+      const db = getDb();
+      const statsRef = collection(db, COLLECTIONS.GOAL_STATS);
+      const q = query(statsRef, orderBy('count', 'desc'), limit(limitCount));
+      const snapshot = await getDocs(q);
+
+      return snapshot.docs.map(doc => doc.id);
+    } catch (error) {
+      console.error('Error fetching popular goals:', error);
+      return [];
+    }
+  },
+
+  /**
+   * Fetch dynamic quotes from database
+   */
+  async fetchDynamicQuotes(): Promise<Array<{ text: string; author: string }>> {
+    try {
+      const db = getDb();
+      const contentRef = doc(db, COLLECTIONS.CONTENT, 'quotes');
+      const snapshot = await getDoc(contentRef);
+
+      if (snapshot.exists()) {
+        const data = snapshot.data();
+        return data.items || [];
+      }
+      return [];
+    } catch (error) {
+      console.error('Error fetching dynamic quotes:', error);
+      return [];
     }
   },
 };

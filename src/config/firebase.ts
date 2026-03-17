@@ -17,17 +17,21 @@
  */
 
 import { initializeApp, getApps, FirebaseApp } from 'firebase/app';
-import { 
-  getFirestore, 
+import {
+  getFirestore,
   Firestore,
   initializeFirestore,
   memoryLocalCache
 } from 'firebase/firestore';
-import { 
-  getAuth, 
+import {
+  getAuth,
   Auth,
   initializeAuth
 } from 'firebase/auth';
+import {
+  getStorage,
+  FirebaseStorage
+} from 'firebase/storage';
 // @ts-ignore - React Native persistence
 import { getReactNativePersistence } from '@firebase/auth/dist/rn/index.js';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -73,29 +77,34 @@ const firebaseConfig = {
 let app: FirebaseApp;
 let db: Firestore;
 let auth: Auth;
+let storage: FirebaseStorage;
 
 export const initializeFirebase = (): { app: FirebaseApp; db: Firestore; auth: Auth } => {
   if (getApps().length === 0) {
     app = initializeApp(firebaseConfig);
-    
+
     // Initialize Firestore with memory cache (React Native compatible)
     // Note: Data won't persist offline, but syncs when online
     db = initializeFirestore(app, {
       localCache: memoryLocalCache()
     });
-    
+
     // Initialize Auth with persistence (stays logged in)
     auth = initializeAuth(app, {
       persistence: getReactNativePersistence(AsyncStorage)
     });
-    
+
+    // Initialize Storage
+    storage = getStorage(app);
+
     console.log('🔥 Firebase initialized successfully!');
   } else {
     app = getApps()[0];
     db = getFirestore(app);
     auth = getAuth(app);
+    storage = getStorage(app);
   }
-  
+
   return { app, db, auth };
 };
 
@@ -115,5 +124,13 @@ export const getAuthInstance = (): Auth => {
   return auth;
 };
 
+// Get Storage instance
+export const getStorageInstance = (): FirebaseStorage => {
+  if (!storage) {
+    initializeFirebase();
+  }
+  return storage;
+};
+
 // Export for use in other files
-export { app, db, auth };
+export { app, db, auth, storage };

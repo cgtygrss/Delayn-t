@@ -44,21 +44,30 @@ import Animated, {
 import { Ionicons } from '@expo/vector-icons';
 
 import { StorageService, Goal, StreakData, UserProfile, Achievement, calculateDaysDelayed, FREE_SURPRISE_ME_LIMIT } from '../services/storage';
-import { initAdMob, ADMOB_BANNER_UNIT_ID, BannerAd, BannerAdSize } from '../services/admobService';
+import { FirestoreService } from '../services/firestoreService';
+import { ADMOB_BANNER_UNIT_ID, BannerAd, BannerAdSize } from '../services/admobService';
 import { usePremium } from '../context/PremiumContext';
 import { useTheme } from '../context/ThemeContext';
 import { useAuth } from '../context/AuthContext';
 import { getRandomGoal, RandomGoalTemplate } from '../data/randomGoals';
-import { ModernButton, StatCard, IconSymbol, getCategoryIcon } from '../components';
-import { categoryColors, gradients } from '../theme/colors';
+import { generateMotivationalQuote, generateInspireGoal, isAIAvailable, AIGoalTemplate } from '../services/aiService';
+import {
+  QuoteCard,
+  StreakCard,
+  GoalCard,
+  EmptyState,
+  Quote,
+  AchievementPopup,
+  RandomGoalPreview
+} from '../components/home';
+import { StatCard, IconSymbol, getCategoryIcon } from '../components';
+import { categoryColors, gradients, getPriorityColor } from '../theme/colors';
 import { spacing, borderRadius, shadows } from '../theme/spacing';
 
 const { width } = Dimensions.get('window');
 
-interface Quote { id: string; text: string; author: string; }
-
 // Warm, encouraging quotes - like advice from a kind friend
-const quotes: Quote[] = [
+const defaultQuotes: Quote[] = [
   { id: '1', text: "Small steps every day lead to big changes.", author: "Your Future Self" },
   { id: '2', text: "Progress, not perfection. You're doing great.", author: "A Friendly Reminder" },
   { id: '3', text: "It's never too late to start something wonderful.", author: "Anonymous" },
@@ -67,490 +76,30 @@ const quotes: Quote[] = [
   { id: '6', text: "Your pace is perfect. Trust the process.", author: "Patience" },
 ];
 
-const getPriorityColor = (p: string) => {
-  const map: Record<string, string> = { 
-    high: '#F43F5E',   // Soft rose
-    medium: '#F0A53A', // Warm honey
-    low: '#5A9F6C'     // Gentle sage
-  };
-  return map[p] || '#78726C';
-};
+const getRandomQuote = (quoteList: Quote[]) => quoteList[Math.floor(Math.random() * quoteList.length)];
 
-const getRandomQuote = () => quotes[Math.floor(Math.random() * quotes.length)];
 
-// Gentle Quote Card - feels like a warm note from a friend
-const QuoteCard = ({ quote, theme, isDark }: { quote: Quote; theme: any; isDark: boolean }) => (
-  <Animated.View 
-    entering={FadeInDown.delay(100).springify()}
-    style={[
-      styles.quoteCard, 
-      { 
-        backgroundColor: isDark ? theme.card : '#FFF8F6',
-        borderLeftWidth: 3,
-        borderLeftColor: theme.primary,
-      }
-    ]}
-  >
-    <Text style={[styles.quoteText, { color: theme.text }]}>"{quote.text}"</Text>
-    <Text style={[styles.quoteAuthor, { color: theme.textTertiary }]}>— {quote.author}</Text>
-  </Animated.View>
-);
-
-// Gentle Streak Card - encouraging, not pressuring
-const StreakCard = ({ 
-  streak, 
-  onCheckIn, 
-  checkedInToday, 
-  theme 
-}: { 
-  streak: StreakData; 
-  onCheckIn: () => void; 
-  checkedInToday: boolean; 
-  theme: any;
-}) => {
-  const pulseAnim = useSharedValue(1);
-
-  useEffect(() => {
-    if (!checkedInToday) {
-      pulseAnim.value = withSpring(1.03, { damping: 4, stiffness: 100 }, () => {
-        pulseAnim.value = withSpring(1, { damping: 4, stiffness: 100 });
-      });
-    }
-  }, [checkedInToday]);
-
-  const pulseStyle = useAnimatedStyle(() => ({
-    transform: [{ scale: pulseAnim.value }],
-  }));
-
-  return (
-    <Animated.View entering={FadeInDown.delay(200).springify()}>
-      <View style={[styles.streakCard, { backgroundColor: theme.card }]}>
-        <View style={styles.streakContent}>
-          <Animated.View style={[pulseStyle]}>
-            <View style={[styles.streakIconContainer, { 
-              backgroundColor: checkedInToday ? '#DCFCEE' : '#FFF0EB' 
-            }]}>
-              <Ionicons 
-                name="flame" 
-                size={28} 
-                color={checkedInToday ? '#22C784' : '#F47B64'} 
-              />
-            </View>
-          </Animated.View>
-          
-          <View style={styles.streakTextContainer}>
-            <Text style={[styles.streakNumber, { color: theme.text }]}>
-              {streak.currentStreak}
-            </Text>
-            <Text style={[styles.streakLabel, { color: theme.textSecondary }]}>
-              {streak.currentStreak === 1 ? 'Day' : 'Days'} in a row
-            </Text>
-          </View>
-
-          <View style={styles.streakStats}>
-            <View style={styles.streakStat}>
-              <Text style={[styles.streakStatValue, { color: theme.text }]}>
-                {streak.longestStreak}
-              </Text>
-              <Text style={[styles.streakStatLabel, { color: theme.textTertiary }]}>
-                Best
-              </Text>
-            </View>
-          </View>
-        </View>
-        
-        <TouchableOpacity
-          style={[
-            styles.checkInButton,
-            { 
-              backgroundColor: checkedInToday ? '#DCFCEE' : theme.primary,
-            }
-          ]}
-          onPress={onCheckIn}
-          disabled={checkedInToday}
-          activeOpacity={0.8}
-        >
-          <Ionicons 
-            name={checkedInToday ? "checkmark-circle" : "sunny"} 
-            size={18} 
-            color={checkedInToday ? '#22C784' : '#FFFFFF'} 
-          />
-          <Text style={[
-            styles.checkInButtonText,
-            { color: checkedInToday ? '#22C784' : '#FFFFFF' }
-          ]}>
-            {checkedInToday ? "Checked in today" : "Check in"}
-          </Text>
-        </TouchableOpacity>
-      </View>
-    </Animated.View>
-  );
-};
-
-// Gentle Goal Card - clean and reassuring with subtle interactive feedback
-const GoalCard = ({ goal, onPress, theme, index }: { goal: Goal; onPress: () => void; theme: any; index: number }) => {
-  const daysDelayed = calculateDaysDelayed(goal.lastProgressUpdate);
-  const isOnTrack = daysDelayed === 0;
-  const categoryColor = categoryColors[goal.category as keyof typeof categoryColors] || categoryColors.personal;
-  const scale = useSharedValue(1);
-
-  const handlePressIn = () => {
-    scale.value = withSpring(0.98, { damping: 15, stiffness: 400 });
-  };
-
-  const handlePressOut = () => {
-    scale.value = withSpring(1, { damping: 15, stiffness: 400 });
-  };
-
-  const animatedStyle = useAnimatedStyle(() => ({
-    transform: [{ scale: scale.value }],
-  }));
-
-  // Encouraging status messages
-  const getStatusMessage = () => {
-    if (goal.progress >= 90) return { text: 'Almost there!', color: '#22C784', icon: 'rocket' };
-    if (goal.progress >= 70) return { text: 'Great progress!', color: '#5A9F6C', icon: 'trending-up' };
-    if (goal.progress >= 50) return { text: 'Halfway there', color: '#F0A53A', icon: 'star' };
-    if (daysDelayed > 5) return { text: 'Ready when you are', color: theme.textTertiary, icon: 'time' };
-    return null;
-  };
-
-  const status = getStatusMessage();
-
-  return (
-    <Animated.View 
-      entering={FadeInDown.delay(300 + index * 60).springify()}
-      style={animatedStyle}
-    >
-      <TouchableOpacity 
-        style={[styles.goalCard, { backgroundColor: theme.card }]} 
-        onPress={() => {
-          Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-          onPress();
-        }}
-        onPressIn={handlePressIn}
-        onPressOut={handlePressOut}
-        activeOpacity={1}
-      >
-        <View style={styles.goalContent}>
-          <View style={[styles.goalIconContainer, { backgroundColor: categoryColor.bg }]}>
-            <IconSymbol name={getCategoryIcon(goal.category)} size={20} color={categoryColor.icon} />
-          </View>
-          
-          <View style={styles.goalInfo}>
-            <Text style={[styles.goalTitle, { color: theme.text }]} numberOfLines={1}>
-              {goal.title}
-            </Text>
-            <View style={styles.goalMeta}>
-              {status ? (
-                <View style={[styles.statusBadge, { backgroundColor: `${status.color}15` }]}>
-                  <Ionicons name={status.icon as any} size={12} color={status.color} />
-                  <Text style={[styles.statusText, { color: status.color }]}>
-                    {status.text}
-                  </Text>
-                </View>
-              ) : (
-                <View style={[styles.priorityBadge, { backgroundColor: `${getPriorityColor(goal.priority)}15` }]}>
-                  <View style={[styles.priorityDot, { backgroundColor: getPriorityColor(goal.priority) }]} />
-                  <Text style={[styles.priorityText, { color: getPriorityColor(goal.priority) }]}>
-                    {goal.priority}
-                  </Text>
-                </View>
-              )}
-              {!isOnTrack && daysDelayed <= 5 && (
-                <Text style={[styles.delayText, { color: theme.textTertiary }]}>
-                  {daysDelayed}d ago
-                </Text>
-              )}
-            </View>
-          </View>
-
-          <View style={styles.progressContainer}>
-            <View style={[
-              styles.progressRing, 
-              { 
-                borderColor: goal.progress >= 70 ? '#22C78440' : `${getPriorityColor(goal.priority)}30`,
-                backgroundColor: goal.progress >= 90 ? '#22C78410' : 'transparent'
-              }
-            ]}>
-              <Text style={[
-                styles.progressText, 
-                { color: goal.progress >= 70 ? '#22C784' : theme.text }
-              ]}>
-                {goal.progress}%
-              </Text>
-            </View>
-          </View>
-        </View>
-        
-        {/* Progress bar with gradient for high progress */}
-        <View style={styles.progressBarContainer}>
-          <View style={[styles.progressBar, { backgroundColor: theme.surfaceSubtle }]}>
-            <View 
-              style={[
-                styles.progressFill, 
-                { 
-                  width: `${goal.progress}%`,
-                  backgroundColor: goal.progress >= 70 ? '#22C784' : getPriorityColor(goal.priority)
-                }
-              ]} 
-            />
-          </View>
-        </View>
-      </TouchableOpacity>
-    </Animated.View>
-  );
-};
-
-// Warm Empty State - encouraging, never shaming
-// Enhanced with gentle breathing animation for a living, welcoming feel
-const EmptyState = ({ onAddGoal, onRandomGoal, theme }: { onAddGoal: () => void; onRandomGoal: () => void; theme: any }) => {
-  const breatheAnim = useSharedValue(1);
-  
-  useEffect(() => {
-    // Gentle breathing animation - like the app is alive and waiting for you
-    const animate = () => {
-      breatheAnim.value = withTiming(1.05, { duration: 2000 }, () => {
-        breatheAnim.value = withTiming(1, { duration: 2000 });
-      });
-    };
-    animate();
-    const interval = setInterval(animate, 4000);
-    return () => clearInterval(interval);
-  }, []);
-
-  const breatheStyle = useAnimatedStyle(() => ({
-    transform: [{ scale: breatheAnim.value }],
-  }));
-
-  return (
-    <Animated.View entering={FadeInDown.delay(300).springify()}>
-      <View style={[styles.emptyCard, { backgroundColor: theme.card }]}>
-        {/* Gentle floating icon with breathing animation */}
-        <Animated.View style={[styles.emptyIconContainer, breatheStyle]}>
-          <Ionicons name="leaf" size={40} color={theme.primary} />
-        </Animated.View>
-        
-        <Text style={[styles.emptyTitle, { color: theme.text }]}>
-          A fresh start
-        </Text>
-        <Text style={[styles.emptySubtitle, { color: theme.textSecondary }]}>
-          What would make you happy to accomplish?{'\n'}No pressure, just possibilities.
-        </Text>
-        
-        <View style={styles.emptyButtons}>
-          <TouchableOpacity
-            style={[styles.emptyPrimaryButton, { backgroundColor: theme.primary }]}
-            onPress={() => {
-              Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-              onAddGoal();
-            }}
-            activeOpacity={0.8}
-          >
-            <Ionicons name="add-circle" size={20} color="#FFFFFF" />
-            <Text style={styles.emptyPrimaryButtonText}>Add a goal</Text>
-          </TouchableOpacity>
-          
-          <TouchableOpacity
-            style={[styles.emptySecondaryButton, { backgroundColor: theme.surfaceSubtle }]}
-            onPress={() => {
-              Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-              onRandomGoal();
-            }}
-            activeOpacity={0.8}
-          >
-            <Ionicons name="sparkles" size={18} color={theme.primary} />
-            <Text style={[styles.emptySecondaryButtonText, { color: theme.text }]}>
-              Inspire me
-            </Text>
-          </TouchableOpacity>
-        </View>
-      </View>
-    </Animated.View>
-  );
-};
-
-// Gentle Achievement Popup - celebrates without overwhelming
-// Enhanced with subtle bounce animation for the emoji
-const AchievementPopup = ({ achievement, onClose, theme }: { achievement: Achievement | null; onClose: () => void; theme: any }) => {
-  const bounceAnim = useSharedValue(0);
-  const sparkleAnim = useSharedValue(0);
-
-  useEffect(() => {
-    if (achievement) {
-      // Trigger celebration haptic
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-      
-      // Gentle bounce animation
-      bounceAnim.value = withSpring(1, { damping: 8, stiffness: 100 });
-      
-      // Sparkle pulse
-      sparkleAnim.value = withTiming(1, { duration: 600 }, () => {
-        sparkleAnim.value = withTiming(0.8, { duration: 400 });
-      });
-    }
-  }, [achievement]);
-
-  const bounceStyle = useAnimatedStyle(() => ({
-    transform: [{ scale: interpolate(bounceAnim.value, [0, 0.5, 1], [0.5, 1.1, 1]) }],
-  }));
-
-  const sparkleStyle = useAnimatedStyle(() => ({
-    opacity: sparkleAnim.value,
-    transform: [{ scale: interpolate(sparkleAnim.value, [0, 1], [0.8, 1.1]) }],
-  }));
-
-  if (!achievement) return null;
-  
-  return (
-    <Modal visible transparent animationType="fade" onRequestClose={onClose}>
-      <View style={[styles.modalOverlay, { backgroundColor: theme.overlay }]}>
-        <Animated.View 
-          entering={FadeInUp.springify()}
-          style={[styles.achievementPopup, { backgroundColor: theme.card }]}
-        >
-          {/* Decorative sparkles */}
-          <Animated.View style={[styles.sparkleContainer, sparkleStyle]}>
-            <Text style={styles.sparkle}>✨</Text>
-          </Animated.View>
-          
-          <Animated.View style={[styles.achievementIconContainer, bounceStyle]}>
-            <Text style={styles.achievementEmoji}>{achievement.emoji}</Text>
-          </Animated.View>
-          
-          <Text style={[styles.achievementTitle, { color: theme.primary }]}>
-            Achievement unlocked
-          </Text>
-          <Text style={[styles.achievementName, { color: theme.text }]}>
-            {achievement.title}
-          </Text>
-          <Text style={[styles.achievementDesc, { color: theme.textSecondary }]}>
-            {achievement.description}
-          </Text>
-          
-          <TouchableOpacity
-            style={[styles.achievementButton, { backgroundColor: theme.primary }]}
-            onPress={() => {
-              Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-              onClose();
-            }}
-            activeOpacity={0.8}
-          >
-            <Text style={styles.achievementButtonText}>Wonderful!</Text>
-          </TouchableOpacity>
-        </Animated.View>
-      </View>
-    </Modal>
-  );
-};
-
-// Gentle Random Goal Preview
-const RandomGoalPreview = ({ 
-  visible, 
-  goalTemplate, 
-  onApprove, 
-  onRetry, 
-  onClose, 
-  theme 
-}: { 
-  visible: boolean; 
-  goalTemplate: RandomGoalTemplate | null; 
-  onApprove: () => void; 
-  onRetry: () => void; 
-  onClose: () => void; 
-  theme: any;
-}) => {
-  if (!goalTemplate) return null;
-  const categoryColor = categoryColors[goalTemplate.category as keyof typeof categoryColors] || categoryColors.personal;
-  
-  return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
-      <View style={[styles.modalOverlay, { backgroundColor: theme.overlay }]}>
-        <Animated.View 
-          entering={FadeInUp.springify()}
-          style={[styles.previewModal, { backgroundColor: theme.card }]}
-        >
-          <TouchableOpacity style={styles.closeButton} onPress={onClose}>
-            <Ionicons name="close" size={24} color={theme.textTertiary} />
-          </TouchableOpacity>
-          
-          <View style={[styles.previewIconContainer, { backgroundColor: categoryColor.bg }]}>
-            <IconSymbol name={getCategoryIcon(goalTemplate.category)} size={32} color={categoryColor.icon} />
-          </View>
-          
-          <Text style={[styles.previewTitle, { color: theme.text }]}>{goalTemplate.title}</Text>
-          
-          <View style={[styles.previewPriorityBadge, { backgroundColor: getPriorityColor(goalTemplate.priority) }]}>
-            <Text style={styles.previewPriorityText}>{goalTemplate.priority}</Text>
-          </View>
-          
-          <Text style={[styles.previewDescription, { color: theme.textSecondary }]}>
-            {goalTemplate.description}
-          </Text>
-          
-          <View style={[styles.previewSubtasksContainer, { backgroundColor: theme.surfaceSubtle }]}>
-            <View style={styles.previewSubtasksHeader}>
-              <Ionicons name="list" size={16} color={theme.primary} />
-              <Text style={[styles.previewSubtasksTitle, { color: theme.text }]}>
-                {goalTemplate.subtasks.length} steps to get started
-              </Text>
-            </View>
-            {goalTemplate.subtasks.slice(0, 3).map((subtask, index) => (
-              <View key={index} style={styles.subtaskRow}>
-                <Ionicons name="ellipse" size={5} color={theme.textTertiary} />
-                <Text style={[styles.previewSubtaskItem, { color: theme.textSecondary }]}>{subtask}</Text>
-              </View>
-            ))}
-            {goalTemplate.subtasks.length > 3 && (
-              <Text style={[styles.previewMoreSubtasks, { color: theme.textTertiary }]}>
-                +{goalTemplate.subtasks.length - 3} more
-              </Text>
-            )}
-          </View>
-          
-          <View style={styles.previewButtons}>
-            <TouchableOpacity
-              style={[styles.previewSecondaryButton, { backgroundColor: theme.surfaceSubtle }]}
-              onPress={onRetry}
-            >
-              <Ionicons name="refresh" size={16} color={theme.textSecondary} />
-              <Text style={[styles.previewSecondaryButtonText, { color: theme.textSecondary }]}>
-                Another
-              </Text>
-            </TouchableOpacity>
-            
-            <TouchableOpacity
-              style={[styles.previewPrimaryButton, { backgroundColor: theme.primary }]}
-              onPress={onApprove}
-            >
-              <Ionicons name="checkmark" size={16} color="#FFFFFF" />
-              <Text style={styles.previewPrimaryButtonText}>Add this</Text>
-            </TouchableOpacity>
-          </View>
-        </Animated.View>
-      </View>
-    </Modal>
-  );
-};
 
 const HomeScreen = ({ navigation }: { navigation?: any }) => {
   const { theme, isDark } = useTheme();
   const { dataVersion } = useAuth();
   const [goals, setGoals] = useState<Goal[]>([]);
-  const [streak, setStreak] = useState<StreakData>({ 
-    currentStreak: 0, 
-    longestStreak: 0, 
-    lastCheckIn: null, 
-    totalCheckIns: 0, 
-    weeklyCheckIns: [false, false, false, false, false, false, false] 
+  const [streak, setStreak] = useState<StreakData>({
+    currentStreak: 0,
+    longestStreak: 0,
+    lastCheckIn: null,
+    totalCheckIns: 0,
+    weeklyCheckIns: [false, false, false, false, false, false, false]
   });
   const [profile, setProfile] = useState<UserProfile | null>(null);
-  const [quote] = useState<Quote>(getRandomQuote());
+  const [quote, setQuote] = useState<Quote>(getRandomQuote(defaultQuotes));
+  const [popularGoalIds, setPopularGoalIds] = useState<string[]>([]);
   const [refreshing, setRefreshing] = useState(false);
   const [checkedInToday, setCheckedInToday] = useState(false);
   const [newAchievement, setNewAchievement] = useState<Achievement | null>(null);
   const [showRandomGoalPreview, setShowRandomGoalPreview] = useState(false);
   const [randomGoalTemplate, setRandomGoalTemplate] = useState<RandomGoalTemplate | null>(null);
+  const [isGeneratingGoal, setIsGeneratingGoal] = useState(false);
 
   const loadData = async () => {
     const goalsData = await StorageService.getGoals();
@@ -561,24 +110,45 @@ const HomeScreen = ({ navigation }: { navigation?: any }) => {
     setProfile(profileData);
     const today = new Date().toISOString().split('T')[0];
     setCheckedInToday(streakData.lastCheckIn === today);
-  };
 
-  useEffect(() => {
+    // 🌟 Load Dynamic Content
     try {
-      initAdMob();
-    } catch (e) {
-      console.warn('AdMob init error:', e);
+      // 1. Fetch popular goals for "High Demand" badges
+      const popularIds = await FirestoreService.getPopularGoals(10);
+      setPopularGoalIds(popularIds);
+
+      // 2. AI-generated quote (falls back to static if AI unavailable)
+      if (isAIAvailable()) {
+        const aiQuote = await generateMotivationalQuote();
+        setQuote({ id: 'ai_quote', text: aiQuote.text, author: aiQuote.author });
+      } else {
+        // Fallback: try Firestore, then static
+        const dynamicQuotes = await FirestoreService.fetchDynamicQuotes();
+        if (dynamicQuotes && dynamicQuotes.length > 0) {
+          const formattedQuotes: Quote[] = dynamicQuotes.map((q, idx) => ({
+            id: `dyn_${idx}`,
+            text: q.text,
+            author: q.author
+          }));
+          setQuote(getRandomQuote(formattedQuotes));
+        } else {
+          setQuote(getRandomQuote(defaultQuotes));
+        }
+      }
+    } catch (error) {
+      console.error('Error loading dynamic content:', error);
+      setQuote(getRandomQuote(defaultQuotes));
     }
-  }, []);
+  };
 
   const { isPremium } = usePremium();
 
   useFocusEffect(useCallback(() => { loadData(); }, [dataVersion]));
-  
-  const onRefresh = async () => { 
-    setRefreshing(true); 
-    await loadData(); 
-    setRefreshing(false); 
+
+  const onRefresh = async () => {
+    setRefreshing(true);
+    await loadData();
+    setRefreshing(false);
   };
 
   const handleCheckIn = async () => {
@@ -612,11 +182,29 @@ const HomeScreen = ({ navigation }: { navigation?: any }) => {
       }
       await StorageService.incrementSurpriseMeUses();
     }
-    
+
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-    const template = getRandomGoal();
-    setRandomGoalTemplate(template);
-    setShowRandomGoalPreview(true);
+    setIsGeneratingGoal(true);
+
+    // Try AI first, fall back to static random goals
+    if (isAIAvailable()) {
+      try {
+        const allGoals = await StorageService.getGoals();
+        const recentGoals = allGoals.slice(-5).map(g => ({ title: g.title, category: g.category, priority: g.priority }));
+        const aiGoal = await generateInspireGoal(recentGoals);
+        setRandomGoalTemplate(aiGoal);
+        setShowRandomGoalPreview(true);
+      } catch {
+        const template = getRandomGoal();
+        setRandomGoalTemplate(template);
+        setShowRandomGoalPreview(true);
+      }
+    } else {
+      const template = getRandomGoal();
+      setRandomGoalTemplate(template);
+      setShowRandomGoalPreview(true);
+    }
+    setIsGeneratingGoal(false);
   };
 
   const handleApproveRandomGoal = async () => {
@@ -629,8 +217,17 @@ const HomeScreen = ({ navigation }: { navigation?: any }) => {
     navigation?.navigate('GoalDetail', { goal: newGoal });
   };
 
-  const handleRetryRandomGoal = () => {
+  const handleRetryRandomGoal = async () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    if (isAIAvailable()) {
+      try {
+        const allGoals = await StorageService.getGoals();
+        const recentGoals = allGoals.slice(-5).map(g => ({ title: g.title, category: g.category, priority: g.priority }));
+        const aiGoal = await generateInspireGoal(recentGoals);
+        setRandomGoalTemplate(aiGoal);
+        return;
+      } catch { /* fall through */ }
+    }
     const template = getRandomGoal();
     setRandomGoalTemplate(template);
   };
@@ -641,15 +238,15 @@ const HomeScreen = ({ navigation }: { navigation?: any }) => {
   return (
     <SafeAreaView style={[styles.container, { backgroundColor: theme.background }]} edges={['top']}>
       <StatusBar style={isDark ? "light" : "dark"} />
-      
-      <ScrollView 
-        style={styles.scrollView} 
-        showsVerticalScrollIndicator={false} 
+
+      <ScrollView
+        style={styles.scrollView}
+        showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.scrollContent}
         refreshControl={
-          <RefreshControl 
-            refreshing={refreshing} 
-            onRefresh={onRefresh} 
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={onRefresh}
             tintColor={theme.primary}
             colors={[theme.primary]}
           />
@@ -660,13 +257,12 @@ const HomeScreen = ({ navigation }: { navigation?: any }) => {
           <View>
             <Text style={[styles.greeting, { color: theme.text }]}>
               Good {new Date().getHours() < 12 ? 'morning' : new Date().getHours() < 18 ? 'afternoon' : 'evening'}
-              {profile?.name ? `, ${profile.name}` : ''}
             </Text>
             <Text style={[styles.subtitle, { color: theme.textSecondary }]}>
               What would you like to do today?
             </Text>
           </View>
-          
+
           {profile && (
             <View style={[styles.levelBadge, { backgroundColor: theme.surfaceSubtle }]}>
               <Ionicons name="star" size={12} color={theme.primary} />
@@ -682,11 +278,11 @@ const HomeScreen = ({ navigation }: { navigation?: any }) => {
 
         {/* Streak Card */}
         <View style={styles.section}>
-          <StreakCard 
-            streak={streak} 
-            onCheckIn={handleCheckIn} 
-            checkedInToday={checkedInToday} 
-            theme={theme} 
+          <StreakCard
+            streak={streak}
+            onCheckIn={handleCheckIn}
+            checkedInToday={checkedInToday}
+            theme={theme}
           />
         </View>
 
@@ -731,7 +327,7 @@ const HomeScreen = ({ navigation }: { navigation?: any }) => {
               <Text style={[styles.sectionTitle, { color: theme.text }]}>
                 Focus on these
               </Text>
-              <TouchableOpacity 
+              <TouchableOpacity
                 onPress={() => navigation?.navigate('AllGoals')}
                 style={styles.seeAllButton}
               >
@@ -740,12 +336,13 @@ const HomeScreen = ({ navigation }: { navigation?: any }) => {
               </TouchableOpacity>
             </View>
             {highPriorityGoals.map((goal, index) => (
-              <GoalCard 
-                key={goal.id} 
-                goal={goal} 
-                onPress={() => handleGoalPress(goal)} 
+              <GoalCard
+                key={goal.id}
+                goal={goal}
+                onPress={() => handleGoalPress(goal)}
                 theme={theme}
                 index={index}
+                isPopular={goal.templateId ? popularGoalIds.includes(goal.templateId) : false}
               />
             ))}
           </View>
@@ -757,7 +354,7 @@ const HomeScreen = ({ navigation }: { navigation?: any }) => {
             <Text style={[styles.sectionTitle, { color: theme.text }]}>
               Your goals
             </Text>
-            <TouchableOpacity 
+            <TouchableOpacity
               onPress={() => navigation?.navigate('AllGoals')}
               style={styles.seeAllButton}
             >
@@ -765,22 +362,23 @@ const HomeScreen = ({ navigation }: { navigation?: any }) => {
               <Ionicons name="chevron-forward" size={14} color={theme.primary} />
             </TouchableOpacity>
           </View>
-          
+
           {activeGoals.length > 0 ? (
             activeGoals.map((goal, index) => (
-              <GoalCard 
-                key={goal.id} 
-                goal={goal} 
-                onPress={() => handleGoalPress(goal)} 
+              <GoalCard
+                key={goal.id}
+                goal={goal}
+                onPress={() => handleGoalPress(goal)}
                 theme={theme}
                 index={index}
+                isPopular={goal.templateId ? popularGoalIds.includes(goal.templateId) : false}
               />
             ))
           ) : (
-            <EmptyState 
-              onAddGoal={() => navigation?.navigate('AddTab')} 
-              onRandomGoal={handleRandomGoal} 
-              theme={theme} 
+            <EmptyState
+              onAddGoal={() => navigation?.navigate('AddTab')}
+              onRandomGoal={handleRandomGoal}
+              theme={theme}
             />
           )}
         </View>
@@ -799,80 +397,81 @@ const HomeScreen = ({ navigation }: { navigation?: any }) => {
         <View style={styles.bottomPadding} />
       </ScrollView>
 
-      <AchievementPopup 
-        achievement={newAchievement} 
-        onClose={() => setNewAchievement(null)} 
-        theme={theme} 
+      <AchievementPopup
+        achievement={newAchievement}
+        onClose={() => setNewAchievement(null)}
+        theme={theme}
       />
-      
-      <RandomGoalPreview 
-        visible={showRandomGoalPreview} 
-        goalTemplate={randomGoalTemplate} 
-        onApprove={handleApproveRandomGoal} 
-        onRetry={handleRetryRandomGoal} 
-        onClose={() => { setShowRandomGoalPreview(false); setRandomGoalTemplate(null); }} 
-        theme={theme} 
+
+      <RandomGoalPreview
+        visible={showRandomGoalPreview}
+        goalTemplate={randomGoalTemplate}
+        onApprove={handleApproveRandomGoal}
+        onRetry={handleRetryRandomGoal}
+        onClose={() => { setShowRandomGoalPreview(false); setRandomGoalTemplate(null); }}
+        theme={theme}
+        isPopular={randomGoalTemplate?.id ? popularGoalIds.includes(randomGoalTemplate.id) : false}
       />
     </SafeAreaView>
   );
 };
 
 const styles = StyleSheet.create({
-  container: { 
+  container: {
     flex: 1,
   },
-  scrollView: { 
+  scrollView: {
     flex: 1,
   },
   scrollContent: {
     paddingBottom: spacing['6'],
   },
-  
+
   // Header
-  header: { 
-    flexDirection: 'row', 
-    justifyContent: 'space-between', 
-    alignItems: 'flex-start', 
-    paddingHorizontal: spacing['5'], 
+  header: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'flex-start',
+    paddingHorizontal: spacing['5'],
     paddingTop: spacing['4'],
     paddingBottom: spacing['2'],
   },
-  greeting: { 
-    fontSize: 28, 
+  greeting: {
+    fontSize: 28,
     fontWeight: '700',
     letterSpacing: -0.5,
   },
-  subtitle: { 
-    fontSize: 16, 
+  subtitle: {
+    fontSize: 16,
     marginTop: spacing['1'],
     fontWeight: '400',
   },
-  levelBadge: { 
+  levelBadge: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingHorizontal: spacing['3'], 
-    paddingVertical: spacing['1.5'], 
+    paddingHorizontal: spacing['3'],
+    paddingVertical: spacing['1.5'],
     borderRadius: borderRadius.full,
     gap: spacing['1.5'],
   },
-  levelText: { 
-    fontWeight: '600', 
+  levelText: {
+    fontWeight: '600',
     fontSize: 13,
   },
-  
+
   // Sections
-  section: { 
-    paddingHorizontal: spacing['5'], 
+  section: {
+    paddingHorizontal: spacing['5'],
     marginBottom: spacing['6'],
   },
-  sectionHeader: { 
-    flexDirection: 'row', 
-    justifyContent: 'space-between', 
-    alignItems: 'center', 
+  sectionHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
     marginBottom: spacing['3'],
   },
-  sectionTitle: { 
-    fontSize: 20, 
+  sectionTitle: {
+    fontSize: 20,
     fontWeight: '600',
   },
   seeAllButton: {
@@ -882,11 +481,11 @@ const styles = StyleSheet.create({
     paddingVertical: spacing['1'],
     paddingHorizontal: spacing['2'],
   },
-  seeAll: { 
-    fontSize: 15, 
+  seeAll: {
+    fontSize: 15,
     fontWeight: '500',
   },
-  
+
   // Quote Card
   quoteCard: {
     borderRadius: borderRadius.lg,
@@ -907,18 +506,18 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     marginBottom: spacing['3'],
   },
-  quoteText: { 
+  quoteText: {
     fontSize: 15,
     fontWeight: '500',
     lineHeight: 20,
     marginBottom: spacing['2'],
     maxHeight: 48,
   },
-  quoteAuthor: { 
+  quoteAuthor: {
     fontSize: 12,
     fontWeight: '500',
   },
-  
+
   // Streak Card
   streakCard: {
     borderRadius: borderRadius.lg,
@@ -941,11 +540,11 @@ const styles = StyleSheet.create({
     marginLeft: spacing['3'],
     flex: 1,
   },
-  streakNumber: { 
-    fontSize: 32, 
+  streakNumber: {
+    fontSize: 32,
     fontWeight: '700',
   },
-  streakLabel: { 
+  streakLabel: {
     fontSize: 15,
     fontWeight: '400',
   },
@@ -976,17 +575,17 @@ const styles = StyleSheet.create({
     fontSize: 15,
     fontWeight: '600',
   },
-  
+
   // Stats Grid
   statsGrid: {
     flexDirection: 'row',
     gap: spacing['3'],
   },
-  
+
   // Goal Card
-  goalCard: { 
-    borderRadius: borderRadius.lg, 
-    padding: spacing['4'], 
+  goalCard: {
+    borderRadius: borderRadius.lg,
+    padding: spacing['4'],
     marginBottom: spacing['3'],
     ...shadows.sm,
   },
@@ -1005,8 +604,8 @@ const styles = StyleSheet.create({
     flex: 1,
     marginLeft: spacing['3'],
   },
-  goalTitle: { 
-    fontSize: 16, 
+  goalTitle: {
+    fontSize: 16,
     fontWeight: '600',
     marginBottom: spacing['1.5'],
   },
@@ -1076,7 +675,7 @@ const styles = StyleSheet.create({
     height: '100%',
     borderRadius: 2,
   },
-  
+
   // Empty State
   emptyCard: {
     borderRadius: borderRadius.lg,
@@ -1093,14 +692,14 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     marginBottom: spacing['4'],
   },
-  emptyTitle: { 
-    fontSize: 20, 
-    fontWeight: '600', 
+  emptyTitle: {
+    fontSize: 20,
+    fontWeight: '600',
     marginBottom: spacing['2'],
   },
-  emptySubtitle: { 
-    fontSize: 15, 
-    textAlign: 'center', 
+  emptySubtitle: {
+    fontSize: 15,
+    textAlign: 'center',
     lineHeight: 22,
     marginBottom: spacing['5'],
     paddingHorizontal: spacing['2'],
@@ -1134,21 +733,21 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: '500',
   },
-  
+
   // Modal Overlay
-  modalOverlay: { 
+  modalOverlay: {
     flex: 1,
-    justifyContent: 'center', 
+    justifyContent: 'center',
     alignItems: 'center',
     padding: spacing['5'],
   },
-  
+
   // Achievement Popup
-  achievementPopup: { 
+  achievementPopup: {
     width: '100%',
     maxWidth: 320,
-    borderRadius: borderRadius.xl, 
-    padding: spacing['6'], 
+    borderRadius: borderRadius.xl,
+    padding: spacing['6'],
     alignItems: 'center',
     ...shadows.lg,
     overflow: 'visible',
@@ -1170,24 +769,24 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     marginBottom: spacing['4'],
   },
-  achievementEmoji: { 
+  achievementEmoji: {
     fontSize: 40,
   },
-  achievementTitle: { 
-    fontSize: 13, 
-    fontWeight: '600', 
+  achievementTitle: {
+    fontSize: 13,
+    fontWeight: '600',
     textTransform: 'uppercase',
     letterSpacing: 1,
     marginBottom: spacing['2'],
   },
-  achievementName: { 
-    fontSize: 22, 
-    fontWeight: '700', 
-    marginBottom: spacing['2'], 
+  achievementName: {
+    fontSize: 22,
+    fontWeight: '700',
+    marginBottom: spacing['2'],
     textAlign: 'center',
   },
-  achievementDesc: { 
-    fontSize: 15, 
+  achievementDesc: {
+    fontSize: 15,
     textAlign: 'center',
     lineHeight: 22,
     marginBottom: spacing['5'],
@@ -1202,24 +801,24 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: '600',
   },
-  
+
   // Random Goal Preview Modal
-  previewModal: { 
-    width: '100%', 
-    maxWidth: 340, 
-    borderRadius: borderRadius.xl, 
-    padding: spacing['6'], 
+  previewModal: {
+    width: '100%',
+    maxWidth: 340,
+    borderRadius: borderRadius.xl,
+    padding: spacing['6'],
     alignItems: 'center',
     ...shadows.lg,
   },
-  closeButton: { 
-    position: 'absolute', 
-    top: spacing['3'], 
-    right: spacing['3'], 
-    width: 36, 
-    height: 36, 
-    borderRadius: 18, 
-    alignItems: 'center', 
+  closeButton: {
+    position: 'absolute',
+    top: spacing['3'],
+    right: spacing['3'],
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    alignItems: 'center',
     justifyContent: 'center',
   },
   previewIconContainer: {
@@ -1230,34 +829,34 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     marginBottom: spacing['4'],
   },
-  previewTitle: { 
-    fontSize: 20, 
-    fontWeight: '700', 
-    textAlign: 'center', 
+  previewTitle: {
+    fontSize: 20,
+    fontWeight: '700',
+    textAlign: 'center',
     marginBottom: spacing['3'],
   },
-  previewPriorityBadge: { 
-    paddingHorizontal: spacing['3'], 
-    paddingVertical: spacing['1'], 
-    borderRadius: borderRadius.sm, 
+  previewPriorityBadge: {
+    paddingHorizontal: spacing['3'],
+    paddingVertical: spacing['1'],
+    borderRadius: borderRadius.sm,
     marginBottom: spacing['4'],
   },
-  previewPriorityText: { 
-    fontSize: 13, 
-    color: '#FFFFFF', 
-    fontWeight: '600', 
+  previewPriorityText: {
+    fontSize: 13,
+    color: '#FFFFFF',
+    fontWeight: '600',
     textTransform: 'capitalize',
   },
-  previewDescription: { 
-    fontSize: 15, 
-    textAlign: 'center', 
-    lineHeight: 22, 
+  previewDescription: {
+    fontSize: 15,
+    textAlign: 'center',
+    lineHeight: 22,
     marginBottom: spacing['5'],
   },
-  previewSubtasksContainer: { 
-    width: '100%', 
-    padding: spacing['4'], 
-    borderRadius: borderRadius.md, 
+  previewSubtasksContainer: {
+    width: '100%',
+    padding: spacing['4'],
+    borderRadius: borderRadius.md,
     marginBottom: spacing['5'],
   },
   previewSubtasksHeader: {
@@ -1266,8 +865,8 @@ const styles = StyleSheet.create({
     gap: spacing['2'],
     marginBottom: spacing['3'],
   },
-  previewSubtasksTitle: { 
-    fontSize: 14, 
+  previewSubtasksTitle: {
+    fontSize: 14,
     fontWeight: '600',
   },
   subtaskRow: {
@@ -1276,18 +875,18 @@ const styles = StyleSheet.create({
     gap: spacing['2.5'],
     marginBottom: spacing['2'],
   },
-  previewSubtaskItem: { 
-    fontSize: 14, 
+  previewSubtaskItem: {
+    fontSize: 14,
     flex: 1,
   },
-  previewMoreSubtasks: { 
-    fontSize: 13, 
-    fontStyle: 'italic', 
+  previewMoreSubtasks: {
+    fontSize: 13,
+    fontStyle: 'italic',
     marginTop: spacing['1'],
     marginLeft: spacing['3.5'],
   },
-  previewButtons: { 
-    flexDirection: 'row', 
+  previewButtons: {
+    flexDirection: 'row',
     width: '100%',
     gap: spacing['3'],
   },
@@ -1318,16 +917,16 @@ const styles = StyleSheet.create({
     fontSize: 15,
     fontWeight: '600',
   },
-  
+
   // Ad Wrapper
-  adWrapper: { 
-    alignItems: 'center', 
-    marginTop: spacing['2'], 
+  adWrapper: {
+    alignItems: 'center',
+    marginTop: spacing['2'],
     marginBottom: spacing['2'],
   },
-  
+
   // Bottom Padding
-  bottomPadding: { 
+  bottomPadding: {
     height: 100,
   },
 });

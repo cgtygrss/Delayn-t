@@ -77,9 +77,9 @@ export const Button: React.FC<ButtonProps> = ({
   const getButtonContent = () => (
     <>
       {loading ? (
-        <ActivityIndicator 
-          color={variant === 'outline' || variant === 'ghost' ? Colors.primary[500] : '#FFF'} 
-          size="small" 
+        <ActivityIndicator
+          color={variant === 'outline' || variant === 'ghost' ? Colors.primary[500] : '#FFF'}
+          size="small"
         />
       ) : (
         <>
@@ -103,10 +103,10 @@ export const Button: React.FC<ButtonProps> = ({
   );
 
   if (variant === 'primary' || variant === 'success') {
-    const gradientColors = variant === 'success' 
+    const gradientColors = variant === 'success'
       ? [Colors.success[500], Colors.success[600]]
       : [Colors.primary[500], Colors.secondary[500]];
-    
+
     return (
       <TouchableOpacity
         onPress={handlePress}
@@ -115,7 +115,7 @@ export const Button: React.FC<ButtonProps> = ({
         style={[fullWidth && styles.fullWidth, style]}
       >
         <LinearGradient
-          colors={gradientColors}
+          colors={gradientColors as any}
           start={{ x: 0, y: 0 }}
           end={{ x: 1, y: 0 }}
           style={[

@@ -15,18 +15,14 @@ import StatsScreen from './src/screens/StatsScreen';
 import ProfileScreen from './src/screens/ProfileScreen';
 import OnboardingScreen from './src/screens/OnboardingScreen';
 import DiscoverScreen from './src/screens/DiscoverScreen';
-import CountryDetailScreen from './src/screens/CountryDetailScreen';
-import MeditationDetailScreen from './src/screens/MeditationDetailScreen';
-import StudyDetailScreen from './src/screens/StudyDetailScreen';
-import CareerDetailScreen from './src/screens/CareerDetailScreen';
-import FitnessDetailScreen from './src/screens/FitnessDetailScreen';
-import FinanceDetailScreen from './src/screens/FinanceDetailScreen';
-import CategoryListScreen from './src/screens/CategoryListScreen';
+import DiscoverDetailScreen from './src/screens/DiscoverDetailScreen';
+import DiscoverCategoryScreen from './src/screens/DiscoverCategoryScreen';
 import AuthScreen from './src/screens/AuthScreen';
 import FriendsScreen from './src/screens/FriendsScreen';
 import ChatScreen from './src/screens/ChatScreen';
 import ChatListScreen from './src/screens/ChatListScreen';
 import PremiumScreen from './src/screens/PremiumScreen';
+import AIAssistantScreen from './src/screens/AIAssistantScreen';
 import { StorageService } from './src/services/storage';
 import { ThemeProvider, useTheme } from './src/context/ThemeContext';
 import { AuthProvider, useAuth } from './src/context/AuthContext';
@@ -38,18 +34,20 @@ import { initAdMob } from './src/services/admobService';
 const Tab = createBottomTabNavigator();
 const Stack = createStackNavigator();
 
-const TabIcon = ({ name, focused, badge }: { name: string; focused: boolean; badge?: number }) => {
+const TAB_ICONS: Record<string, string> = {
+  HomeTab: '🏠',
+  DiscoverTab: '🧭',
+  AddTab: '➕',
+  FriendsTab: '👥',
+  ProfileTab: '👤',
+};
+
+const TabIcon = React.memo(({ name, focused, badge }: { name: string; focused: boolean; badge?: number }) => {
   const { theme } = useTheme();
-  const icons: Record<string, string> = {
-    HomeTab: '🏠',
-    DiscoverTab: '🧭',
-    AddTab: '➕',
-    FriendsTab: '👥',
-    ProfileTab: '👤',
-  };
+
   return (
     <View style={[styles.iconWrap, focused && { backgroundColor: theme.primaryLight }]}>
-      <Text style={styles.icon}>{icons[name] || '📌'}</Text>
+      <Text style={styles.icon}>{TAB_ICONS[name] || '📌'}</Text>
       {badge !== undefined && badge > 0 ? (
         <View style={styles.badge}>
           <Text style={styles.badgeText}>{badge > 9 ? '9+' : badge}</Text>
@@ -57,7 +55,7 @@ const TabIcon = ({ name, focused, badge }: { name: string; focused: boolean; bad
       ) : null}
     </View>
   );
-};
+});
 
 function TabNavigator() {
   const { theme, isDark } = useTheme();
@@ -101,9 +99,9 @@ function TabNavigator() {
         tabBarActiveTintColor: theme.primary,
         tabBarInactiveTintColor: theme.textTertiary,
         tabBarIcon: ({ focused }) => (
-          <TabIcon 
-            name={route.name} 
-            focused={focused} 
+          <TabIcon
+            name={route.name}
+            focused={focused}
             badge={route.name === 'FriendsTab' ? unreadCount : undefined}
           />
         ),
@@ -119,7 +117,7 @@ function TabNavigator() {
   );
 }
 
-function MainNavigator({ navigationRef }: { navigationRef?: React.RefObject<NavigationContainerRef<any>> }) {
+function MainNavigator({ navigationRef }: { navigationRef?: React.RefObject<NavigationContainerRef<any> | null> }) {
   const { isDark } = useTheme();
   return (
     <>
@@ -127,20 +125,16 @@ function MainNavigator({ navigationRef }: { navigationRef?: React.RefObject<Navi
       <NavigationContainer ref={navigationRef}>
         <Stack.Navigator screenOptions={{ headerShown: false }}>
           <Stack.Screen name="MainTabs" component={TabNavigator} />
+          <Stack.Screen name="DiscoverCategory" component={DiscoverCategoryScreen} />
+          <Stack.Screen name="DiscoverDetail" component={DiscoverDetailScreen} />
           <Stack.Screen name="GoalDetail" component={GoalDetailScreen} />
           <Stack.Screen name="AllGoals" component={AllGoalsScreen} />
-          <Stack.Screen name="CountryDetail" component={CountryDetailScreen} />
-          <Stack.Screen name="MeditationDetail" component={MeditationDetailScreen} />
-          <Stack.Screen name="StudyDetail" component={StudyDetailScreen} />
-          <Stack.Screen name="CareerDetail" component={CareerDetailScreen} />
-          <Stack.Screen name="FitnessDetail" component={FitnessDetailScreen} />
-          <Stack.Screen name="FinanceDetail" component={FinanceDetailScreen} />
-          <Stack.Screen name="CategoryList" component={CategoryListScreen} />
           <Stack.Screen name="Chat" component={ChatScreen} />
           <Stack.Screen name="ChatList" component={ChatListScreen} />
           <Stack.Screen name="Friends" component={FriendsScreen} />
           <Stack.Screen name="Auth" component={AuthScreen} options={{ presentation: 'modal' }} />
           <Stack.Screen name="Premium" component={PremiumScreen} />
+          <Stack.Screen name="AIAssistant" component={AIAssistantScreen} />
         </Stack.Navigator>
       </NavigationContainer>
     </>
@@ -236,13 +230,13 @@ function AppContent() {
 
   // Show loading while checking auth state
   if (authLoading || isLoading) return <LoadingScreen />;
-  
+
   // Show auth screen if not authenticated
   if (!isAuthenticated) return <><StatusBar style={isDark ? 'light' : 'dark'} /><AuthScreen /></>;
-  
+
   // Show onboarding for new users
   if (showOnboarding) return <><StatusBar style="light" /><OnboardingScreen onComplete={() => setShowOnboarding(false)} /></>;
-  
+
   return <MainNavigator navigationRef={navigationRef} />;
 }
 
@@ -262,11 +256,11 @@ export default function App() {
     <ThemeProvider>
       <AuthProvider>
         <PremiumProvider>
-        <GestureHandlerRootView style={styles.container}>
-          <SafeAreaProvider>
-            <AppContent />
-          </SafeAreaProvider>
-        </GestureHandlerRootView>
+          <GestureHandlerRootView style={styles.container}>
+            <SafeAreaProvider>
+              <AppContent />
+            </SafeAreaProvider>
+          </GestureHandlerRootView>
         </PremiumProvider>
       </AuthProvider>
     </ThemeProvider>
@@ -280,21 +274,21 @@ const styles = StyleSheet.create({
   loadingContainer: { flex: 1, justifyContent: 'center', alignItems: 'center' },
   loadingEmoji: { fontSize: 80, marginBottom: 16 },
   loadingText: { fontSize: 32, fontWeight: 'bold' },
-  badge: { 
-    position: 'absolute', 
-    top: -2, 
-    right: -2, 
-    backgroundColor: '#EF4444', 
-    borderRadius: 10, 
-    minWidth: 18, 
-    height: 18, 
-    justifyContent: 'center', 
+  badge: {
+    position: 'absolute',
+    top: -2,
+    right: -2,
+    backgroundColor: '#EF4444',
+    borderRadius: 10,
+    minWidth: 18,
+    height: 18,
+    justifyContent: 'center',
     alignItems: 'center',
     paddingHorizontal: 4,
   },
-  badgeText: { 
-    color: '#FFF', 
-    fontSize: 10, 
+  badgeText: {
+    color: '#FFF',
+    fontSize: 10,
     fontWeight: 'bold',
   },
 });

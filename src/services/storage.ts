@@ -27,6 +27,7 @@ const KEYS = {
   DAILY_CHECKINS: '@delaynnt_checkins',
   NOTIFICATIONS_ENABLED: '@delaynnt_notifications_enabled',
   SURPRISE_ME_USES: '@delaynnt_surprise_me_uses',
+  ADDED_DISCOVER_ITEMS: '@delaynnt_added_discover_items',
 };
 
 // Types
@@ -42,6 +43,7 @@ export interface Goal {
   completedAt?: string;
   milestones: Milestone[];
   lastProgressUpdate: string; // ISO date string of last +10% button press
+  templateId?: string; // ID of the template this goal was created from
 }
 
 // Helper function to calculate days delayed since last progress update
@@ -88,6 +90,8 @@ export interface UserProfile {
   totalGoalsCreated: number;
   joinedAt: string;
   avatarEmoji: string;
+  photoUrl?: string;
+  bannerUrl?: string;
 }
 
 export interface DailyCheckIn {
@@ -162,7 +166,7 @@ export const StorageService = {
     const goals = await this.getGoals();
     goals.push(goal);
     await this.saveGoals(goals);
-    
+
     // Update profile
     const profile = await this.getProfile();
     profile.totalGoalsCreated += 1;
@@ -185,7 +189,7 @@ export const StorageService = {
     await this.saveGoals(filtered);
   },
 
-  async createRandomGoal(providedTemplate?: { title: string; description: string; category: string; priority: 'high' | 'medium' | 'low'; subtasks: string[] }): Promise<Goal> {
+  async createRandomGoal(providedTemplate?: { id?: string; title: string; description: string; category: string; priority: 'high' | 'medium' | 'low'; subtasks: string[] }): Promise<Goal> {
     // Use provided template or generate random one
     let template;
     if (providedTemplate) {
@@ -194,10 +198,16 @@ export const StorageService = {
       const { getRandomGoal } = await import('../data/randomGoals');
       template = getRandomGoal();
     }
-    
+
+    // 📈 Increment goal selection popularity in global stats
+    if (template.id && CLOUD_SYNC_ENABLED) {
+      FirestoreService.incrementGoalSelection(template.id);
+    }
+
     const now = new Date().toISOString();
     const newGoal: Goal = {
       id: Date.now().toString(),
+      templateId: template.id,
       title: template.title,
       description: template.description,
       category: template.category,
@@ -225,19 +235,19 @@ export const StorageService = {
       goal.completedAt = new Date().toISOString();
       goal.progress = 100;
       await this.saveGoals(goals);
-      
+
       // Update profile
       const profile = await this.getProfile();
       profile.totalGoalsCompleted += 1;
       profile.xp += 50;
-      
+
       // Level up check (every 100 XP)
       const newLevel = Math.floor(profile.xp / 100) + 1;
       if (newLevel > profile.level) {
         profile.level = newLevel;
       }
       await this.saveProfile(profile);
-      
+
       // Check for achievements
       return await this.checkGoalAchievements(profile.totalGoalsCompleted);
     }
@@ -269,24 +279,24 @@ export const StorageService = {
 
   async checkIn(): Promise<{ streak: StreakData; newAchievement: Achievement | null }> {
     const streak = await this.getStreakData();
-    
+
     // Use local date (not UTC) to avoid timezone issues
     const now = new Date();
     const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
     const dayOfWeek = now.getDay();
-    
+
     // Check if already checked in today
     if (streak.lastCheckIn === today) {
       return { streak, newAchievement: null };
     }
-    
+
     // Calculate yesterday's date in local time
     const yesterday = new Date(now);
     yesterday.setDate(yesterday.getDate() - 1);
     const yesterdayStr = `${yesterday.getFullYear()}-${String(yesterday.getMonth() + 1).padStart(2, '0')}-${String(yesterday.getDate()).padStart(2, '0')}`;
-    
+
     console.log('Streak check - Today:', today, 'Yesterday:', yesterdayStr, 'Last check-in:', streak.lastCheckIn);
-    
+
     if (streak.lastCheckIn === yesterdayStr) {
       // Streak continues!
       streak.currentStreak += 1;
@@ -299,7 +309,7 @@ export const StorageService = {
       // Check if the gap is more than 1 day
       const lastCheckInDate = new Date(streak.lastCheckIn);
       const daysDiff = Math.floor((now.getTime() - lastCheckInDate.getTime()) / (1000 * 60 * 60 * 24));
-      
+
       if (daysDiff <= 1) {
         // Same day or consecutive day (edge case with timezone)
         streak.currentStreak += 1;
@@ -310,28 +320,28 @@ export const StorageService = {
         console.log('Streak broken after', daysDiff, 'days, resetting to 1');
       }
     }
-    
+
     // Update longest streak
     if (streak.currentStreak > streak.longestStreak) {
       streak.longestStreak = streak.currentStreak;
     }
-    
+
     // Update weekly check-ins
     streak.weeklyCheckIns[dayOfWeek] = true;
-    
+
     streak.lastCheckIn = today;
     streak.totalCheckIns += 1;
-    
+
     await this.saveStreakData(streak);
-    
+
     // Update profile XP
     const profile = await this.getProfile();
     profile.xp += 5;
     await this.saveProfile(profile);
-    
+
     // Check for achievements
     const newAchievement = await this.checkStreakAchievements(streak);
-    
+
     return { streak, newAchievement };
   },
 
@@ -364,12 +374,12 @@ export const StorageService = {
     if (achievement && !achievement.unlockedAt) {
       achievement.unlockedAt = new Date().toISOString();
       await this.saveAchievements(achievements);
-      
+
       // Bonus XP for achievement
       const profile = await this.getProfile();
       profile.xp += 25;
       await this.saveProfile(profile);
-      
+
       return achievement;
     }
     return null;
@@ -378,7 +388,7 @@ export const StorageService = {
   async checkGoalAchievements(totalCompleted: number): Promise<Achievement | null> {
     const achievements = await this.getAchievements();
     const goalAchievements = achievements.filter(a => a.type === 'goals_completed' && !a.unlockedAt);
-    
+
     for (const achievement of goalAchievements) {
       if (totalCompleted >= achievement.requirement) {
         return await this.unlockAchievement(achievement.id);
@@ -389,7 +399,7 @@ export const StorageService = {
 
   async checkStreakAchievements(streak: StreakData): Promise<Achievement | null> {
     const achievements = await this.getAchievements();
-    
+
     // Check streak achievements
     const streakAchievements = achievements.filter(a => a.type === 'streak' && !a.unlockedAt);
     for (const achievement of streakAchievements) {
@@ -397,7 +407,7 @@ export const StorageService = {
         return await this.unlockAchievement(achievement.id);
       }
     }
-    
+
     // Check check-in achievements
     const checkinAchievements = achievements.filter(a => a.type === 'check_ins' && !a.unlockedAt);
     for (const achievement of checkinAchievements) {
@@ -405,7 +415,7 @@ export const StorageService = {
         return await this.unlockAchievement(achievement.id);
       }
     }
-    
+
     // Check time-based achievements
     const hour = new Date().getHours();
     if (hour < 8) {
@@ -413,7 +423,7 @@ export const StorageService = {
     } else if (hour >= 22) {
       await this.unlockAchievement('night_owl');
     }
-    
+
     return null;
   },
 
@@ -449,6 +459,18 @@ export const StorageService = {
   async updateProfileAvatar(emoji: string): Promise<void> {
     const profile = await this.getProfile();
     profile.avatarEmoji = emoji;
+    await this.saveProfile(profile);
+  },
+
+  async updateProfilePhoto(url: string): Promise<void> {
+    const profile = await this.getProfile();
+    profile.photoUrl = url;
+    await this.saveProfile(profile);
+  },
+
+  async updateProfileBanner(url: string): Promise<void> {
+    const profile = await this.getProfile();
+    profile.bannerUrl = url;
     await this.saveProfile(profile);
   },
 
@@ -492,16 +514,16 @@ export const StorageService = {
     const streak = await this.getStreakData();
     const profile = await this.getProfile();
     const achievements = await this.getAchievements();
-    
+
     const completedGoals = goals.filter(g => g.isCompleted);
     const activeGoals = goals.filter(g => !g.isCompleted);
     const unlockedAchievements = achievements.filter(a => a.unlockedAt);
-    
+
     const totalDaysDelayed = activeGoals.reduce((sum, g) => sum + calculateDaysDelayed(g.lastProgressUpdate), 0);
-    const avgProgress = activeGoals.length > 0 
+    const avgProgress = activeGoals.length > 0
       ? Math.round(activeGoals.reduce((sum, g) => sum + g.progress, 0) / activeGoals.length)
       : 0;
-    
+
     return {
       totalGoals: goals.length,
       completedGoals: completedGoals.length,
@@ -544,7 +566,7 @@ export const StorageService = {
       console.log('☁️ Cloud sync is disabled. Enable it in storage.ts');
       return;
     }
-    
+
     try {
       FirestoreService.initialize();
       console.log('☁️ Cloud sync initialized!');
@@ -565,7 +587,7 @@ export const StorageService = {
 
     try {
       const cloudData = await FirestoreService.loadAllData();
-      
+
       if (cloudData) {
         // Save cloud data to local storage
         if (cloudData.goals) {
@@ -580,7 +602,7 @@ export const StorageService = {
         if (cloudData.profile) {
           await AsyncStorage.setItem(KEYS.USER_PROFILE, JSON.stringify(cloudData.profile));
         }
-        
+
         console.log('☁️ Data restored from cloud!');
         return true;
       }
@@ -682,6 +704,29 @@ export const StorageService = {
     const uses = await this.getSurpriseMeUses();
     const remaining = FREE_SURPRISE_ME_LIMIT - uses;
     return { allowed: remaining > 0, remaining: Math.max(0, remaining) };
+  },
+
+  // Discover Items Tracking - track items user has added as goals
+  async getAddedDiscoverItems(): Promise<string[]> {
+    try {
+      const data = await AsyncStorage.getItem(KEYS.ADDED_DISCOVER_ITEMS);
+      return data ? JSON.parse(data) : [];
+    } catch (error) {
+      console.error('Error getting added discover items:', error);
+      return [];
+    }
+  },
+
+  async addDiscoverItem(itemId: string): Promise<void> {
+    try {
+      const items = await this.getAddedDiscoverItems();
+      if (!items.includes(itemId)) {
+        items.push(itemId);
+        await AsyncStorage.setItem(KEYS.ADDED_DISCOVER_ITEMS, JSON.stringify(items));
+      }
+    } catch (error) {
+      console.error('Error adding discover item:', error);
+    }
   },
 };
 

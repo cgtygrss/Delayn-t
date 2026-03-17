@@ -36,7 +36,7 @@ const SLIDES: OnboardingSlide[] = [
     title: "Stop Delaying",
     subtitle: "Your Dreams",
     description: "How many times have you said 'I'll start tomorrow'? Those tomorrows add up to years of unlived life.",
-    gradient: ['#FF6B35', '#FF4D7D'],
+    gradient: ['#F47B64', '#E06550'],
   },
   {
     id: '2',
@@ -44,7 +44,7 @@ const SLIDES: OnboardingSlide[] = [
     title: "Track Your",
     subtitle: "Delayed Goals",
     description: "See exactly how long you've been putting off your dreams. No more hiding from the truth.",
-    gradient: ['#FF4D7D', '#FFC233'],
+    gradient: ['#E06550', '#F0A53A'],
   },
   {
     id: '3',
@@ -52,7 +52,7 @@ const SLIDES: OnboardingSlide[] = [
     title: "Build Unstoppable",
     subtitle: "Momentum",
     description: "Daily check-ins build streaks. Streaks build habits. Habits change your life forever.",
-    gradient: ['#FF6B35', '#FF4D7D'],
+    gradient: ['#F47B64', '#E06550'],
   },
   {
     id: '4',
@@ -60,7 +60,7 @@ const SLIDES: OnboardingSlide[] = [
     title: "Start Living",
     subtitle: "Today",
     description: "Join thousands who've stopped procrastinating and started achieving. Your future self will thank you.",
-    gradient: ['#FFC233', '#10B981'],
+    gradient: ['#F0A53A', '#10B981'],
   },
 ];
 
@@ -75,7 +75,7 @@ const OnboardingScreen = ({ onComplete }: OnboardingProps) => {
 
   const handleNext = () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    
+
     if (currentIndex < SLIDES.length - 1) {
       flatListRef.current?.scrollToIndex({ index: currentIndex + 1 });
       setCurrentIndex(currentIndex + 1);
@@ -97,7 +97,7 @@ const OnboardingScreen = ({ onComplete }: OnboardingProps) => {
 
   const renderSlide = ({ item, index }: { item: OnboardingSlide; index: number }) => (
     <LinearGradient
-      colors={item.gradient}
+      colors={item.gradient as any}
       start={{ x: 0, y: 0 }}
       end={{ x: 1, y: 1 }}
       style={styles.slide}
@@ -115,13 +115,13 @@ const OnboardingScreen = ({ onComplete }: OnboardingProps) => {
     <View style={styles.dotsContainer}>
       {SLIDES.map((_, index) => {
         const inputRange = [(index - 1) * width, index * width, (index + 1) * width];
-        
+
         const dotWidth = scrollX.interpolate({
           inputRange,
           outputRange: [8, 24, 8],
           extrapolate: 'clamp',
         });
-        
+
         const opacity = scrollX.interpolate({
           inputRange,
           outputRange: [0.4, 1, 0.4],
@@ -174,12 +174,12 @@ const OnboardingScreen = ({ onComplete }: OnboardingProps) => {
             </TouchableOpacity>
           )}
 
-          <TouchableOpacity 
-            style={[styles.nextButton, isLastSlide && styles.getStartedButton]} 
+          <TouchableOpacity
+            style={[styles.nextButton, isLastSlide && styles.getStartedButton]}
             onPress={handleNext}
           >
             <LinearGradient
-              colors={isLastSlide ? ['#10B981', '#059669'] : ['#FFFFFF', '#F1F5F9']}
+              colors={(isLastSlide ? ['#10B981', '#059669'] : ['#FFFFFF', '#F1F5F9']) as any}
               style={styles.nextButtonGradient}
             >
               <Text style={[styles.nextButtonText, isLastSlide && styles.getStartedText]}>

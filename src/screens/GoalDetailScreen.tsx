@@ -189,9 +189,41 @@ const GoalDetailScreen = ({ route, navigation }: { route?: any; navigation?: any
         : s
     );
     setSubtasks(updatedSubtasks);
-    const updatedGoal = { ...goal, milestones: updatedSubtasks };
-    setGoal(updatedGoal);
-    await StorageService.updateGoal(updatedGoal);
+
+    // Calculate progress from milestones
+    const completed = updatedSubtasks.filter(s => s.isCompleted).length;
+    const total = updatedSubtasks.length;
+    const newProgress = total > 0 ? Math.round((completed / total) * 100) : progress;
+    setProgress(newProgress);
+
+    if (newProgress > 0) {
+      setDaysDelayed(0);
+    }
+
+    if (newProgress === 100 && progress < 100) {
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      const achievement = await StorageService.completeGoal(goal.id);
+      const updatedGoal = { 
+        ...goal, 
+        milestones: updatedSubtasks, 
+        progress: 100, 
+        isCompleted: true, 
+        lastProgressUpdate: new Date().toISOString() 
+      };
+      setGoal(updatedGoal);
+      setCompletionAchievement(achievement);
+      setShowCompletion(true);
+    } else {
+      const updatedGoal = { 
+        ...goal, 
+        milestones: updatedSubtasks, 
+        progress: newProgress, 
+        isCompleted: false, 
+        lastProgressUpdate: newProgress > progress ? new Date().toISOString() : goal.lastProgressUpdate 
+      };
+      setGoal(updatedGoal);
+      await StorageService.updateGoal(updatedGoal);
+    }
   };
 
   const handleMarkComplete = () => {
@@ -342,7 +374,9 @@ const GoalDetailScreen = ({ route, navigation }: { route?: any; navigation?: any
                 {progress}%
               </Text>
               <Text style={[styles.progressLabel, { color: theme.textSecondary }]}>
-                Complete
+                {subtasks.length > 0
+                  ? `${completedSubtasks} of ${subtasks.length} steps done`
+                  : 'Complete'}
               </Text>
             </View>
             
@@ -358,31 +392,39 @@ const GoalDetailScreen = ({ route, navigation }: { route?: any; navigation?: any
               />
             </View>
 
-            <View style={styles.progressButtons}>
-              <TouchableOpacity 
-                style={[styles.progressButton, { backgroundColor: theme.surfaceSubtle }]}
-                onPress={() => handleProgressUpdate(-10)}
-                disabled={progress === 0}
-              >
-                <Ionicons name="remove" size={20} color={theme.textSecondary} />
-              </TouchableOpacity>
-              
-              <TouchableOpacity 
-                style={[
-                  styles.progressButtonPrimary, 
-                  { 
-                    backgroundColor: progress === 100 ? theme.success : theme.primary 
-                  }
-                ]}
-                onPress={() => handleProgressUpdate(10)}
-                disabled={progress === 100}
-              >
-                <Ionicons name="add" size={20} color="#FFFFFF" />
-                <Text style={styles.progressButtonPrimaryText}>
-                  {progress === 100 ? 'Done!' : 'Add 10%'}
-                </Text>
-              </TouchableOpacity>
-            </View>
+            {subtasks.length > 0 ? (
+              <Text style={[styles.progressHint, { color: theme.textTertiary }]}>
+                {progress === 100 
+                  ? '🎉 All steps completed!' 
+                  : '👇 Complete the steps below to fill your progress'}
+              </Text>
+            ) : (
+              <View style={styles.progressButtons}>
+                <TouchableOpacity 
+                  style={[styles.progressButton, { backgroundColor: theme.surfaceSubtle }]}
+                  onPress={() => handleProgressUpdate(-10)}
+                  disabled={progress === 0}
+                >
+                  <Ionicons name="remove" size={20} color={theme.textSecondary} />
+                </TouchableOpacity>
+                
+                <TouchableOpacity 
+                  style={[
+                    styles.progressButtonPrimary, 
+                    { 
+                      backgroundColor: progress === 100 ? theme.success : theme.primary 
+                    }
+                  ]}
+                  onPress={() => handleProgressUpdate(10)}
+                  disabled={progress === 100}
+                >
+                  <Ionicons name="add" size={20} color="#FFFFFF" />
+                  <Text style={styles.progressButtonPrimaryText}>
+                    {progress === 100 ? 'Done!' : 'Add 10%'}
+                  </Text>
+                </TouchableOpacity>
+              </View>
+            )}
           </View>
         </View>
 
@@ -691,6 +733,11 @@ const styles = StyleSheet.create({
     color: '#FFF',
     fontSize: 15,
     fontWeight: '600',
+  },
+  progressHint: {
+    fontSize: 13,
+    textAlign: 'center',
+    marginTop: spacing['2'],
   },
   
   // Subtasks
