@@ -93,23 +93,23 @@ export const GoalCard: React.FC<GoalCardProps> = ({
           end={{ x: 1, y: 1 }}
           style={[styles.featuredCard, Shadows.xl]}
         >
-          <View style={styles.featuredHeader}>
-            <View style={styles.categoryBadge}>
-              <Ionicons 
-                name={getCategoryIcon(goal.category) as any} 
-                size={16} 
-                color="#FFF" 
+          <View style={[styles.featuredHeader, { backgroundColor: 'transparent' }]}>
+            <View style={[styles.categoryBadge, { backgroundColor: 'rgba(255,255,255,0.25)' }]}>
+              <Ionicons
+                name={getCategoryIcon(goal.category) as any}
+                size={16}
+                color="#FFF"
               />
               <Text style={styles.categoryText}>{goal.category}</Text>
             </View>
             <View style={[styles.priorityDot, { backgroundColor: getPriorityColor(goal.priority) }]} />
           </View>
-          
+
           <Text style={styles.featuredTitle}>{goal.title}</Text>
           <Text style={styles.featuredDescription} numberOfLines={2}>
             {goal.description}
           </Text>
-          
+
           <View style={styles.featuredFooter}>
             <View style={styles.daysDelayedBadge}>
               <Ionicons name="time-outline" size={14} color={Colors.accent[500]} />
@@ -117,20 +117,20 @@ export const GoalCard: React.FC<GoalCardProps> = ({
                 {goal.daysDelayed} days waiting
               </Text>
             </View>
-            
+
             <View style={styles.progressContainer}>
               <View style={styles.progressBar}>
-                <View 
+                <View
                   style={[
-                    styles.progressFill, 
+                    styles.progressFill,
                     { width: `${goal.progress}%` }
-                  ]} 
+                  ]}
                 />
               </View>
               <Text style={styles.progressText}>{goal.progress}%</Text>
             </View>
           </View>
-          
+
           <Text style={styles.motivationalText}>
             🔥 Time to make it happen!
           </Text>
@@ -141,17 +141,17 @@ export const GoalCard: React.FC<GoalCardProps> = ({
 
   if (variant === 'compact') {
     return (
-      <TouchableOpacity 
-        onPress={handlePress} 
+      <TouchableOpacity
+        onPress={handlePress}
         activeOpacity={0.8}
         style={[styles.compactCard, Shadows.md]}
       >
         <View style={styles.compactLeft}>
           <View style={[styles.compactIcon, { backgroundColor: Colors.primary[100] }]}>
-            <Ionicons 
-              name={getCategoryIcon(goal.category) as any} 
-              size={20} 
-              color={Colors.primary[500]} 
+            <Ionicons
+              name={getCategoryIcon(goal.category) as any}
+              size={20}
+              color={Colors.primary[500]}
             />
           </View>
           <View style={styles.compactContent}>
@@ -161,7 +161,7 @@ export const GoalCard: React.FC<GoalCardProps> = ({
             </Text>
           </View>
         </View>
-        
+
         {!goal.isCompleted && (
           <TouchableOpacity onPress={handleComplete} style={styles.completeButton}>
             <Ionicons name="checkmark-circle-outline" size={28} color={Colors.success[500]} />
@@ -173,25 +173,25 @@ export const GoalCard: React.FC<GoalCardProps> = ({
 
   // Default card
   return (
-    <TouchableOpacity 
-      onPress={handlePress} 
+    <TouchableOpacity
+      onPress={handlePress}
       activeOpacity={0.9}
       style={[styles.card, Shadows.lg]}
     >
       <View style={styles.cardHeader}>
         <View style={styles.cardHeaderLeft}>
           <View style={[styles.iconContainer, { backgroundColor: Colors.primary[100] }]}>
-            <Ionicons 
-              name={getCategoryIcon(goal.category) as any} 
-              size={24} 
-              color={Colors.primary[500]} 
+            <Ionicons
+              name={getCategoryIcon(goal.category) as any}
+              size={24}
+              color={Colors.primary[500]}
             />
           </View>
           <View>
             <Text style={styles.category}>{goal.category}</Text>
             <Text style={styles.daysText}>
-              {goal.daysDelayed > 0 
-                ? `Delayed ${goal.daysDelayed} days` 
+              {goal.daysDelayed > 0
+                ? `Delayed ${goal.daysDelayed} days`
                 : 'Just added'}
             </Text>
           </View>
@@ -218,16 +218,11 @@ export const GoalCard: React.FC<GoalCardProps> = ({
         </View>
 
         {!goal.isCompleted && (
-          <TouchableOpacity 
+          <TouchableOpacity
             onPress={handleComplete}
-            style={styles.actionButton}
+            style={[styles.actionButton, { backgroundColor: Colors.success[500] }]}
           >
-            <LinearGradient
-              colors={[Colors.success[500], Colors.success[600]]}
-              style={styles.actionButtonGradient}
-            >
-              <Ionicons name="checkmark" size={20} color="#FFF" />
-            </LinearGradient>
+            <Ionicons name="checkmark" size={20} color="#FFF" />
           </TouchableOpacity>
         )}
       </View>
@@ -451,10 +446,6 @@ const styles = StyleSheet.create({
     color: Colors.text.tertiary,
   },
   actionButton: {
-    borderRadius: BorderRadius.full,
-    overflow: 'hidden',
-  },
-  actionButtonGradient: {
     width: 44,
     height: 44,
     alignItems: 'center',

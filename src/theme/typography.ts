@@ -1,200 +1,231 @@
 /**
- * Delayn't - Typography System
+ * Delayn't - Warm Typography System
  * 
- * Bold, confident typography that inspires action
+ * Using iOS System Fonts (San Francisco) for native feel
+ * Friendly hierarchy that feels conversational, not corporate
+ * Comfortable reading rhythm with generous line spacing
+ * 
+ * Philosophy:
+ * - Large titles feel welcoming, not shouting
+ * - Body text feels like a letter from a friend
+ * - Labels are clear but gentle
+ * - Numbers feel significant but not aggressive
  */
 
-import { TextStyle } from 'react-native';
+import { TextStyle, Platform } from 'react-native';
 
-export const FontFamily = {
-  // Primary font - Bold and confident
-  regular: 'System',
-  medium: 'System',
-  semibold: 'System',
-  bold: 'System',
-  black: 'System',
+// iOS System Fonts - the gold standard for native feel
+export const fontFamily = {
+  regular: Platform.select({ ios: 'SF Pro Text', android: 'Roboto', default: 'System' }),
+  medium: Platform.select({ ios: 'SF Pro Text', android: 'Roboto', default: 'System' }),
+  semibold: Platform.select({ ios: 'SF Pro Text', android: 'Roboto', default: 'System' }),
+  bold: Platform.select({ ios: 'SF Pro Display', android: 'Roboto', default: 'System' }),
+  heavy: Platform.select({ ios: 'SF Pro Display', android: 'Roboto', default: 'System' }),
 };
 
-export const FontSize = {
-  xs: 12,
-  sm: 14,
-  base: 16,
-  lg: 18,
-  xl: 20,
-  '2xl': 24,
-  '3xl': 30,
-  '4xl': 36,
-  '5xl': 48,
-  '6xl': 60,
-  '7xl': 72,
+// Font weights that feel friendly
+export const fontWeight = {
+  regular: '400' as const,
+  medium: '500' as const,
+  semibold: '600' as const,
+  bold: '700' as const,
+  heavy: '800' as const,
 };
 
-export const LineHeight = {
-  tight: 1.1,
-  snug: 1.25,
-  normal: 1.5,
-  relaxed: 1.625,
-  loose: 2,
+// Type scale - slightly larger for warmth and readability
+export const fontSize = {
+  xs: 12,      // Captions, hints
+  sm: 14,      // Secondary text
+  base: 16,    // Body text
+  lg: 18,      // Large body
+  xl: 20,      // Small titles
+  '2xl': 24,   // Section titles
+  '3xl': 28,   // Large titles
+  '4xl': 34,   // Hero text
+  '5xl': 44,   // Display (use sparingly)
 };
 
-export const LetterSpacing = {
-  tighter: -0.5,
-  tight: -0.25,
+// Line heights for comfortable reading
+export const lineHeight = {
+  tight: 1.2,   // Headlines only
+  snug: 1.3,    // Large text
+  normal: 1.5,  // Body text
+  relaxed: 1.6, // Reading text
+};
+
+// Letter spacing - subtle adjustments
+export const letterSpacing = {
+  tight: -0.5,
   normal: 0,
   wide: 0.5,
   wider: 1,
-  widest: 2,
 };
 
-type TypographyStyle = {
-  fontSize: number;
-  fontWeight: TextStyle['fontWeight'];
-  lineHeight: number;
-  letterSpacing: number;
-};
-
-export const Typography: Record<string, TypographyStyle> = {
-  // Display - For hero text and main headlines
-  displayLarge: {
-    fontSize: FontSize['6xl'],
-    fontWeight: '900',
-    lineHeight: FontSize['6xl'] * LineHeight.tight,
-    letterSpacing: LetterSpacing.tighter,
+// Typography styles - warm and friendly
+export const typography: Record<string, TextStyle> = {
+  // Display - for special moments (achievements, celebrations)
+  display: {
+    fontSize: fontSize['5xl'],
+    fontWeight: fontWeight.heavy,
+    lineHeight: fontSize['5xl'] * lineHeight.tight,
+    letterSpacing: letterSpacing.tight,
   },
-  displayMedium: {
-    fontSize: FontSize['5xl'],
-    fontWeight: '900',
-    lineHeight: FontSize['5xl'] * LineHeight.tight,
-    letterSpacing: LetterSpacing.tighter,
+  
+  // Large Title - welcoming screen headers
+  largeTitle: {
+    fontSize: fontSize['4xl'],
+    fontWeight: fontWeight.bold,
+    lineHeight: fontSize['4xl'] * lineHeight.snug,
+    letterSpacing: letterSpacing.tight,
   },
-  displaySmall: {
-    fontSize: FontSize['4xl'],
-    fontWeight: '800',
-    lineHeight: FontSize['4xl'] * LineHeight.tight,
-    letterSpacing: LetterSpacing.tight,
+  
+  // Title 1 - section headers
+  title1: {
+    fontSize: fontSize['3xl'],
+    fontWeight: fontWeight.bold,
+    lineHeight: fontSize['3xl'] * lineHeight.snug,
+    letterSpacing: letterSpacing.normal,
   },
-
-  // Headlines
-  headlineLarge: {
-    fontSize: FontSize['3xl'],
-    fontWeight: '700',
-    lineHeight: FontSize['3xl'] * LineHeight.snug,
-    letterSpacing: LetterSpacing.tight,
+  
+  // Title 2 - card titles
+  title2: {
+    fontSize: fontSize['2xl'],
+    fontWeight: fontWeight.semibold,
+    lineHeight: fontSize['2xl'] * lineHeight.normal,
+    letterSpacing: letterSpacing.normal,
   },
-  headlineMedium: {
-    fontSize: FontSize['2xl'],
-    fontWeight: '700',
-    lineHeight: FontSize['2xl'] * LineHeight.snug,
-    letterSpacing: LetterSpacing.normal,
+  
+  // Title 3 - small headers
+  title3: {
+    fontSize: fontSize.xl,
+    fontWeight: fontWeight.semibold,
+    lineHeight: fontSize.xl * lineHeight.normal,
+    letterSpacing: letterSpacing.normal,
   },
-  headlineSmall: {
-    fontSize: FontSize.xl,
-    fontWeight: '600',
-    lineHeight: FontSize.xl * LineHeight.snug,
-    letterSpacing: LetterSpacing.normal,
+  
+  // Headline - emphasized text
+  headline: {
+    fontSize: fontSize.lg,
+    fontWeight: fontWeight.semibold,
+    lineHeight: fontSize.lg * lineHeight.normal,
+    letterSpacing: letterSpacing.normal,
   },
-
-  // Titles
-  titleLarge: {
-    fontSize: FontSize.xl,
-    fontWeight: '600',
-    lineHeight: FontSize.xl * LineHeight.normal,
-    letterSpacing: LetterSpacing.normal,
+  
+  // Body - main reading text (friendly and open)
+  body: {
+    fontSize: fontSize.base,
+    fontWeight: fontWeight.regular,
+    lineHeight: fontSize.base * lineHeight.relaxed,
+    letterSpacing: letterSpacing.normal,
   },
-  titleMedium: {
-    fontSize: FontSize.lg,
-    fontWeight: '600',
-    lineHeight: FontSize.lg * LineHeight.normal,
-    letterSpacing: LetterSpacing.normal,
-  },
-  titleSmall: {
-    fontSize: FontSize.base,
-    fontWeight: '600',
-    lineHeight: FontSize.base * LineHeight.normal,
-    letterSpacing: LetterSpacing.normal,
-  },
-
-  // Body
+  
+  // Body Large - emphasized body text
   bodyLarge: {
-    fontSize: FontSize.lg,
-    fontWeight: '400',
-    lineHeight: FontSize.lg * LineHeight.relaxed,
-    letterSpacing: LetterSpacing.normal,
+    fontSize: fontSize.lg,
+    fontWeight: fontWeight.regular,
+    lineHeight: fontSize.lg * lineHeight.relaxed,
+    letterSpacing: letterSpacing.normal,
   },
-  bodyMedium: {
-    fontSize: FontSize.base,
-    fontWeight: '400',
-    lineHeight: FontSize.base * LineHeight.relaxed,
-    letterSpacing: LetterSpacing.normal,
-  },
+  
+  // Body Small - secondary text
   bodySmall: {
-    fontSize: FontSize.sm,
-    fontWeight: '400',
-    lineHeight: FontSize.sm * LineHeight.relaxed,
-    letterSpacing: LetterSpacing.normal,
+    fontSize: fontSize.sm,
+    fontWeight: fontWeight.regular,
+    lineHeight: fontSize.sm * lineHeight.normal,
+    letterSpacing: letterSpacing.normal,
   },
-
-  // Labels
-  labelLarge: {
-    fontSize: FontSize.base,
-    fontWeight: '500',
-    lineHeight: FontSize.base * LineHeight.normal,
-    letterSpacing: LetterSpacing.wide,
+  
+  // Callout - highlighted information
+  callout: {
+    fontSize: fontSize.base,
+    fontWeight: fontWeight.medium,
+    lineHeight: fontSize.base * lineHeight.normal,
+    letterSpacing: letterSpacing.normal,
   },
-  labelMedium: {
-    fontSize: FontSize.sm,
-    fontWeight: '500',
-    lineHeight: FontSize.sm * LineHeight.normal,
-    letterSpacing: LetterSpacing.wide,
+  
+  // Subhead - supporting labels
+  subhead: {
+    fontSize: fontSize.sm,
+    fontWeight: fontWeight.medium,
+    lineHeight: fontSize.sm * lineHeight.normal,
+    letterSpacing: letterSpacing.wide,
   },
-  labelSmall: {
-    fontSize: FontSize.xs,
-    fontWeight: '500',
-    lineHeight: FontSize.xs * LineHeight.normal,
-    letterSpacing: LetterSpacing.wider,
+  
+  // Footnote - hints and tips
+  footnote: {
+    fontSize: fontSize.xs,
+    fontWeight: fontWeight.regular,
+    lineHeight: fontSize.xs * lineHeight.normal,
+    letterSpacing: letterSpacing.normal,
   },
-
-  // Special - Motivational quotes
-  quote: {
-    fontSize: FontSize['2xl'],
-    fontWeight: '300',
-    lineHeight: FontSize['2xl'] * LineHeight.relaxed,
-    letterSpacing: LetterSpacing.normal,
+  
+  // Caption - smallest text
+  caption: {
+    fontSize: fontSize.xs,
+    fontWeight: fontWeight.medium,
+    lineHeight: fontSize.xs * lineHeight.normal,
+    letterSpacing: letterSpacing.wide,
   },
-
-  // Special - Numbers/Stats
+  
+  // Stats - numbers that feel significant
   statLarge: {
-    fontSize: FontSize['5xl'],
-    fontWeight: '800',
-    lineHeight: FontSize['5xl'] * LineHeight.tight,
-    letterSpacing: LetterSpacing.tight,
+    fontSize: fontSize['4xl'],
+    fontWeight: fontWeight.bold,
+    lineHeight: fontSize['4xl'] * lineHeight.tight,
+    letterSpacing: letterSpacing.tight,
   },
+  
   statMedium: {
-    fontSize: FontSize['3xl'],
-    fontWeight: '700',
-    lineHeight: FontSize['3xl'] * LineHeight.tight,
-    letterSpacing: LetterSpacing.tight,
+    fontSize: fontSize['3xl'],
+    fontWeight: fontWeight.bold,
+    lineHeight: fontSize['3xl'] * lineHeight.tight,
+    letterSpacing: letterSpacing.tight,
   },
-
+  
+  statSmall: {
+    fontSize: fontSize['2xl'],
+    fontWeight: fontWeight.semibold,
+    lineHeight: fontSize['2xl'] * lineHeight.tight,
+    letterSpacing: letterSpacing.normal,
+  },
+  
   // Button text
   buttonLarge: {
-    fontSize: FontSize.lg,
-    fontWeight: '700',
-    lineHeight: FontSize.lg * LineHeight.normal,
-    letterSpacing: LetterSpacing.wide,
+    fontSize: fontSize.lg,
+    fontWeight: fontWeight.semibold,
+    lineHeight: fontSize.lg * lineHeight.normal,
+    letterSpacing: letterSpacing.wide,
   },
-  buttonMedium: {
-    fontSize: FontSize.base,
-    fontWeight: '600',
-    lineHeight: FontSize.base * LineHeight.normal,
-    letterSpacing: LetterSpacing.wide,
+  
+  button: {
+    fontSize: fontSize.base,
+    fontWeight: fontWeight.semibold,
+    lineHeight: fontSize.base * lineHeight.normal,
+    letterSpacing: letterSpacing.wide,
   },
+  
   buttonSmall: {
-    fontSize: FontSize.sm,
-    fontWeight: '600',
-    lineHeight: FontSize.sm * LineHeight.normal,
-    letterSpacing: LetterSpacing.wide,
+    fontSize: fontSize.sm,
+    fontWeight: fontWeight.semibold,
+    lineHeight: fontSize.sm * lineHeight.normal,
+    letterSpacing: letterSpacing.wide,
+  },
+  
+  // Quote - for inspirational moments
+  quote: {
+    fontSize: fontSize['2xl'],
+    fontWeight: fontWeight.regular,
+    lineHeight: fontSize['2xl'] * lineHeight.relaxed,
+    letterSpacing: letterSpacing.normal,
+    fontStyle: 'italic',
   },
 };
 
-export default Typography;
+// Legacy exports for backward compatibility
+export const FontFamily = fontFamily;
+export const FontSize = fontSize;
+export const LineHeight = lineHeight;
+export const LetterSpacing = letterSpacing;
+export const Typography = typography;
+
+export default typography;

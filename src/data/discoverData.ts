@@ -954,6 +954,373 @@ export const CAREER_PATHS: CareerPath[] = [
 ];
 
 // ===========================================
+// FITNESS WORKOUTS DATA
+// ===========================================
+
+export interface FitnessWorkout {
+  id: string;
+  title: string;
+  emoji: string;
+  category: 'strength' | 'cardio' | 'flexibility' | 'hiit' | 'yoga';
+  duration: string;
+  difficulty: 'beginner' | 'intermediate' | 'advanced';
+  caloriesBurn: string;
+  equipment: string[];
+  description: string;
+  exercises: { name: string; reps: string; rest: string }[];
+  benefits: string[];
+}
+
+export const FITNESS_WORKOUTS: FitnessWorkout[] = [
+  {
+    id: 'full-body-beginner',
+    title: 'Full Body Starter',
+    emoji: '💪',
+    category: 'strength',
+    duration: '20 min',
+    difficulty: 'beginner',
+    caloriesBurn: '150-200 cal',
+    equipment: ['None'],
+    description: 'Perfect full-body workout for beginners. No equipment needed!',
+    exercises: [
+      { name: 'Jumping Jacks', reps: '30 sec', rest: '10 sec' },
+      { name: 'Bodyweight Squats', reps: '15 reps', rest: '30 sec' },
+      { name: 'Push-ups (modified)', reps: '10 reps', rest: '30 sec' },
+      { name: 'Lunges', reps: '10 each leg', rest: '30 sec' },
+      { name: 'Plank', reps: '30 sec', rest: '30 sec' },
+      { name: 'Mountain Climbers', reps: '20 reps', rest: '30 sec' },
+    ],
+    benefits: ['Build foundational strength', 'Improve cardiovascular health', 'Burn calories', 'Boost energy levels']
+  },
+  {
+    id: 'hiit-fat-burner',
+    title: 'HIIT Fat Burner',
+    emoji: '🔥',
+    category: 'hiit',
+    duration: '15 min',
+    difficulty: 'intermediate',
+    caloriesBurn: '200-300 cal',
+    equipment: ['None'],
+    description: 'High-intensity interval training to maximize fat burning in minimal time.',
+    exercises: [
+      { name: 'Burpees', reps: '45 sec', rest: '15 sec' },
+      { name: 'High Knees', reps: '45 sec', rest: '15 sec' },
+      { name: 'Jump Squats', reps: '45 sec', rest: '15 sec' },
+      { name: 'Mountain Climbers', reps: '45 sec', rest: '15 sec' },
+      { name: 'Tuck Jumps', reps: '45 sec', rest: '15 sec' },
+    ],
+    benefits: ['Maximum calorie burn', 'Boost metabolism', 'Time-efficient', 'Improve endurance']
+  },
+  {
+    id: 'morning-stretch',
+    title: 'Morning Stretch Routine',
+    emoji: '🌅',
+    category: 'flexibility',
+    duration: '10 min',
+    difficulty: 'beginner',
+    caloriesBurn: '30-50 cal',
+    equipment: ['Yoga mat (optional)'],
+    description: 'Start your day right with this energizing stretch routine.',
+    exercises: [
+      { name: 'Neck Rolls', reps: '30 sec each direction', rest: 'None' },
+      { name: 'Cat-Cow Stretch', reps: '10 reps', rest: 'None' },
+      { name: 'Standing Forward Fold', reps: '30 sec', rest: 'None' },
+      { name: 'Hip Circles', reps: '10 each direction', rest: 'None' },
+      { name: 'Shoulder Stretch', reps: '20 sec each arm', rest: 'None' },
+    ],
+    benefits: ['Reduce stiffness', 'Improve flexibility', 'Boost circulation', 'Start day energized']
+  },
+  {
+    id: 'core-crusher',
+    title: 'Core Crusher',
+    emoji: '🎯',
+    category: 'strength',
+    duration: '12 min',
+    difficulty: 'intermediate',
+    caloriesBurn: '100-150 cal',
+    equipment: ['Yoga mat'],
+    description: 'Target your core with this intense ab workout.',
+    exercises: [
+      { name: 'Plank', reps: '45 sec', rest: '15 sec' },
+      { name: 'Bicycle Crunches', reps: '20 reps', rest: '15 sec' },
+      { name: 'Leg Raises', reps: '15 reps', rest: '15 sec' },
+      { name: 'Russian Twists', reps: '20 reps', rest: '15 sec' },
+      { name: 'Dead Bug', reps: '10 each side', rest: '15 sec' },
+      { name: 'Side Plank', reps: '30 sec each side', rest: '15 sec' },
+    ],
+    benefits: ['Stronger core', 'Better posture', 'Reduced back pain', 'Improved balance']
+  },
+  {
+    id: 'cardio-blast',
+    title: 'Cardio Blast',
+    emoji: '❤️',
+    category: 'cardio',
+    duration: '25 min',
+    difficulty: 'intermediate',
+    caloriesBurn: '250-350 cal',
+    equipment: ['None'],
+    description: 'Get your heart pumping with this intense cardio session.',
+    exercises: [
+      { name: 'Jogging in Place', reps: '2 min', rest: '30 sec' },
+      { name: 'Jumping Jacks', reps: '1 min', rest: '30 sec' },
+      { name: 'Butt Kicks', reps: '1 min', rest: '30 sec' },
+      { name: 'Skaters', reps: '1 min', rest: '30 sec' },
+      { name: 'Box Jumps (or step-ups)', reps: '1 min', rest: '30 sec' },
+    ],
+    benefits: ['Improved heart health', 'Increased stamina', 'Better mood', 'Weight management']
+  }
+];
+
+// ===========================================
+// PERSONAL FINANCE DATA
+// ===========================================
+
+export interface FinanceTip {
+  id: string;
+  title: string;
+  emoji: string;
+  category: 'budgeting' | 'investing' | 'saving' | 'debt' | 'income';
+  readTime: string;
+  difficulty: 'beginner' | 'intermediate' | 'advanced';
+  description: string;
+  keyPoints: string[];
+  actionItems: string[];
+  resources: string[];
+}
+
+export const FINANCE_TIPS: FinanceTip[] = [
+  {
+    id: 'budget-basics',
+    title: 'Budgeting 101',
+    emoji: '📊',
+    category: 'budgeting',
+    readTime: '5 min',
+    difficulty: 'beginner',
+    description: 'Master the fundamentals of personal budgeting with the 50/30/20 rule.',
+    keyPoints: [
+      '50% for needs (rent, utilities, groceries)',
+      '30% for wants (entertainment, dining out)',
+      '20% for savings and debt repayment',
+      'Track every expense for 30 days first',
+      'Use budgeting apps for automation'
+    ],
+    actionItems: [
+      'Calculate your monthly after-tax income',
+      'List all fixed and variable expenses',
+      'Categorize expenses into needs, wants, savings',
+      'Set up automatic transfers to savings'
+    ],
+    resources: ['YNAB', 'Mint', 'Personal Capital']
+  },
+  {
+    id: 'emergency-fund',
+    title: 'Build Your Emergency Fund',
+    emoji: '🛟',
+    category: 'saving',
+    readTime: '4 min',
+    difficulty: 'beginner',
+    description: 'Create a financial safety net for unexpected expenses.',
+    keyPoints: [
+      'Start with $1,000 starter emergency fund',
+      'Goal: 3-6 months of living expenses',
+      'Keep it in a high-yield savings account',
+      'Only use for true emergencies',
+      'Replenish immediately after use'
+    ],
+    actionItems: [
+      'Open a separate savings account',
+      'Set up automatic weekly transfers',
+      'Start with just $25-50 per week',
+      'Define what counts as an "emergency"'
+    ],
+    resources: ['Ally Bank', 'Marcus', 'Discover Savings']
+  },
+  {
+    id: 'investing-basics',
+    title: 'Start Investing Today',
+    emoji: '📈',
+    category: 'investing',
+    readTime: '7 min',
+    difficulty: 'beginner',
+    description: 'Begin your investment journey with simple, proven strategies.',
+    keyPoints: [
+      'Start with your employer 401(k) match',
+      'Open a Roth IRA for tax-free growth',
+      'Index funds beat most active managers',
+      'Time in market beats timing the market',
+      'Diversify across stocks, bonds, real estate'
+    ],
+    actionItems: [
+      'Max out employer 401(k) match',
+      'Open a brokerage account',
+      'Invest in total market index fund',
+      'Set up automatic monthly investments'
+    ],
+    resources: ['Vanguard', 'Fidelity', 'Charles Schwab']
+  },
+  {
+    id: 'debt-payoff',
+    title: 'Crush Your Debt',
+    emoji: '💳',
+    category: 'debt',
+    readTime: '6 min',
+    difficulty: 'intermediate',
+    description: 'Strategic approaches to becoming debt-free faster.',
+    keyPoints: [
+      'List all debts with interest rates',
+      'Avalanche: Pay highest interest first (saves money)',
+      'Snowball: Pay smallest balance first (wins momentum)',
+      'Always pay minimums on all debts',
+      'Consider balance transfer for high-interest debt'
+    ],
+    actionItems: [
+      'Create a complete debt inventory',
+      'Choose avalanche or snowball method',
+      'Find extra money in your budget',
+      'Celebrate each debt paid off'
+    ],
+    resources: ['Undebt.it', 'Debt Payoff Planner', 'Dave Ramsey']
+  },
+  {
+    id: 'side-income',
+    title: 'Build Side Income',
+    emoji: '💰',
+    category: 'income',
+    readTime: '5 min',
+    difficulty: 'intermediate',
+    description: 'Create additional income streams to accelerate financial goals.',
+    keyPoints: [
+      'Turn skills into freelance services',
+      'Start small, grow over time',
+      'Invest in yourself and your skills',
+      'Multiple income streams = security',
+      'Passive income takes time to build'
+    ],
+    actionItems: [
+      'List your marketable skills',
+      'Create profiles on freelance platforms',
+      'Dedicate 5-10 hours/week to side hustle',
+      'Reinvest initial earnings for growth'
+    ],
+    resources: ['Upwork', 'Fiverr', 'Skillshare']
+  }
+];
+
+// ===========================================
+// GENERIC DISCOVER ITEM (used by new categories)
+// ===========================================
+
+export interface DiscoverItem {
+  id: string;
+  title: string;
+  emoji: string;
+  subtitle: string;
+  meta: string;
+}
+
+// ===========================================
+// COOKING DATA
+// ===========================================
+
+export const COOKING_ITEMS: DiscoverItem[] = [
+  { id: 'cooking_1', title: 'Italian Pasta', emoji: '🍝', subtitle: 'Master fresh handmade pasta', meta: '45 min' },
+  { id: 'cooking_2', title: 'Sushi Rolling', emoji: '🍣', subtitle: 'Learn the art of sushi making', meta: '60 min' },
+  { id: 'cooking_3', title: 'French Pastry', emoji: '🥐', subtitle: 'Croissants, tarts & éclairs', meta: '90 min' },
+  { id: 'cooking_4', title: 'Indian Curry', emoji: '🍛', subtitle: 'Aromatic spices & rich flavors', meta: '40 min' },
+  { id: 'cooking_5', title: 'Thai Stir-Fry', emoji: '🥘', subtitle: 'Quick wok cooking techniques', meta: '25 min' },
+  { id: 'cooking_6', title: 'Mexican Tacos', emoji: '🌮', subtitle: 'Authentic street-style tacos', meta: '30 min' },
+  { id: 'cooking_7', title: 'Korean BBQ', emoji: '🥩', subtitle: 'Marinades & grilling mastery', meta: '50 min' },
+  { id: 'cooking_8', title: 'Bread Baking', emoji: '🍞', subtitle: 'From sourdough to focaccia', meta: '120 min' },
+  { id: 'cooking_9', title: 'Smoothie Bowls', emoji: '🥣', subtitle: 'Healthy colorful breakfast bowls', meta: '10 min' },
+  { id: 'cooking_10', title: 'Mediterranean', emoji: '🫒', subtitle: 'Healthy olive oil based dishes', meta: '35 min' },
+];
+
+// ===========================================
+// LANGUAGES DATA
+// ===========================================
+
+export const LANGUAGE_ITEMS: DiscoverItem[] = [
+  { id: 'lang_1', title: 'Spanish', emoji: '🇪🇸', subtitle: '580M+ speakers worldwide', meta: '24 weeks' },
+  { id: 'lang_2', title: 'Japanese', emoji: '🇯🇵', subtitle: 'Learn Kanji, Hiragana & more', meta: '88 weeks' },
+  { id: 'lang_3', title: 'French', emoji: '🇫🇷', subtitle: 'The language of love & diplomacy', meta: '30 weeks' },
+  { id: 'lang_4', title: 'Korean', emoji: '🇰🇷', subtitle: 'K-culture & Hangul alphabet', meta: '88 weeks' },
+  { id: 'lang_5', title: 'German', emoji: '🇩🇪', subtitle: "Europe's economic powerhouse", meta: '36 weeks' },
+  { id: 'lang_6', title: 'Mandarin', emoji: '🇨🇳', subtitle: 'Most spoken language globally', meta: '88 weeks' },
+  { id: 'lang_7', title: 'Italian', emoji: '🇮🇹', subtitle: 'Art, food & musical heritage', meta: '24 weeks' },
+  { id: 'lang_8', title: 'Portuguese', emoji: '🇧🇷', subtitle: 'Spoken across 4 continents', meta: '24 weeks' },
+  { id: 'lang_9', title: 'Arabic', emoji: '🇸🇦', subtitle: 'Rich calligraphy & history', meta: '88 weeks' },
+  { id: 'lang_10', title: 'Dutch', emoji: '🇳🇱', subtitle: 'Gateway to Germanic languages', meta: '24 weeks' },
+];
+
+// ===========================================
+// CREATIVITY DATA
+// ===========================================
+
+export const CREATIVITY_ITEMS: DiscoverItem[] = [
+  { id: 'creative_1', title: 'Watercolor', emoji: '🎨', subtitle: 'Flowing colors & wet techniques', meta: 'Beginner' },
+  { id: 'creative_2', title: 'Digital Art', emoji: '🖌️', subtitle: 'Create with tablets & software', meta: 'All levels' },
+  { id: 'creative_3', title: 'Photography', emoji: '📷', subtitle: 'Capture moments beautifully', meta: 'Beginner' },
+  { id: 'creative_4', title: 'Creative Writing', emoji: '✍️', subtitle: 'Stories, poetry & journaling', meta: 'All levels' },
+  { id: 'creative_5', title: 'Pottery', emoji: '🏺', subtitle: 'Shape clay into functional art', meta: 'Beginner' },
+  { id: 'creative_6', title: 'Calligraphy', emoji: '🖋️', subtitle: 'The art of beautiful writing', meta: 'Beginner' },
+  { id: 'creative_7', title: 'Origami', emoji: '🦢', subtitle: 'Paper folding into 3D shapes', meta: 'All levels' },
+  { id: 'creative_8', title: 'Knitting', emoji: '🧶', subtitle: 'Create cozy handmade items', meta: 'Beginner' },
+  { id: 'creative_9', title: 'Graphic Design', emoji: '💻', subtitle: 'Visual communication mastery', meta: 'Intermediate' },
+  { id: 'creative_10', title: 'Music Production', emoji: '🎵', subtitle: 'Compose beats & melodies', meta: 'Intermediate' },
+];
+
+// ===========================================
+// BOOKS & READING DATA
+// ===========================================
+
+export const BOOK_ITEMS: DiscoverItem[] = [
+  { id: 'book_1', title: 'Atomic Habits', emoji: '⚛️', subtitle: 'Tiny changes, remarkable results', meta: '5h read' },
+  { id: 'book_2', title: 'Sapiens', emoji: '🌍', subtitle: 'Brief history of humankind', meta: '15h read' },
+  { id: 'book_3', title: 'Think Fast & Slow', emoji: '🧠', subtitle: 'Two systems of thinking', meta: '20h read' },
+  { id: 'book_4', title: 'The Alchemist', emoji: '✨', subtitle: 'Follow your personal legend', meta: '4h read' },
+  { id: 'book_5', title: 'Deep Work', emoji: '🎯', subtitle: 'Focus in a distracted world', meta: '7h read' },
+  { id: 'book_6', title: 'Mindset', emoji: '🌱', subtitle: 'Growth vs. fixed mindset', meta: '8h read' },
+  { id: 'book_7', title: 'The 7 Habits', emoji: '7️⃣', subtitle: 'Highly effective people', meta: '13h read' },
+  { id: 'book_8', title: 'Rich Dad Poor Dad', emoji: '💵', subtitle: 'Financial literacy basics', meta: '6h read' },
+  { id: 'book_9', title: "Man's Search", emoji: '🕊️', subtitle: 'Finding meaning in suffering', meta: '4h read' },
+  { id: 'book_10', title: 'Power of Now', emoji: '🧘', subtitle: 'Living in the present moment', meta: '7h read' },
+];
+
+// ===========================================
+// MINDFULNESS DATA
+// ===========================================
+
+export const MINDFULNESS_ITEMS: DiscoverItem[] = [
+  { id: 'mind_1', title: 'Journaling', emoji: '📓', subtitle: 'Write to process thoughts', meta: '15 min/day' },
+  { id: 'mind_2', title: 'Gratitude Practice', emoji: '🙏', subtitle: 'Appreciate the good things', meta: '5 min/day' },
+  { id: 'mind_3', title: 'Deep Breathing', emoji: '🌬️', subtitle: 'Box breathing & 4-7-8 method', meta: '10 min' },
+  { id: 'mind_4', title: 'Body Scan', emoji: '🫁', subtitle: 'Progressive muscle awareness', meta: '20 min' },
+  { id: 'mind_5', title: 'Digital Detox', emoji: '📵', subtitle: 'Unplug to recharge your mind', meta: '1 day/wk' },
+  { id: 'mind_6', title: 'Nature Walks', emoji: '🌿', subtitle: 'Mindful walking in nature', meta: '30 min' },
+  { id: 'mind_7', title: 'Sleep Hygiene', emoji: '😴', subtitle: 'Better sleep habits & routines', meta: 'Daily' },
+  { id: 'mind_8', title: 'Affirmations', emoji: '💬', subtitle: 'Positive self-talk practices', meta: '5 min/day' },
+  { id: 'mind_9', title: 'Mindful Eating', emoji: '🍽️', subtitle: 'Savor every bite with focus', meta: 'Every meal' },
+  { id: 'mind_10', title: 'Stress Relief', emoji: '🧊', subtitle: 'Techniques to manage stress', meta: '15 min' },
+];
+
+// ===========================================
+// PRODUCTIVITY DATA
+// ===========================================
+
+export const PRODUCTIVITY_ITEMS: DiscoverItem[] = [
+  { id: 'prod_1', title: 'Pomodoro', emoji: '🍅', subtitle: '25 min focus, 5 min breaks', meta: 'Easy' },
+  { id: 'prod_2', title: 'Time Blocking', emoji: '📅', subtitle: 'Schedule every hour of your day', meta: 'Medium' },
+  { id: 'prod_3', title: 'Eisenhower Matrix', emoji: '📊', subtitle: 'Urgent vs. important tasks', meta: 'Easy' },
+  { id: 'prod_4', title: 'GTD Method', emoji: '✅', subtitle: 'Getting Things Done system', meta: 'Advanced' },
+  { id: 'prod_5', title: 'Habit Stacking', emoji: '🔗', subtitle: 'Chain new habits to existing ones', meta: 'Easy' },
+  { id: 'prod_6', title: 'Morning Routine', emoji: '🌅', subtitle: 'Win the day before 9 AM', meta: 'Easy' },
+  { id: 'prod_7', title: 'Weekly Reviews', emoji: '📋', subtitle: 'Reflect & plan each week', meta: '30 min/wk' },
+  { id: 'prod_8', title: 'Inbox Zero', emoji: '📧', subtitle: 'Keep your inbox clean & organized', meta: 'Daily' },
+  { id: 'prod_9', title: 'Goal Setting', emoji: '🎯', subtitle: 'SMART goals & OKR frameworks', meta: 'Medium' },
+  { id: 'prod_10', title: 'Deep Focus', emoji: '🔕', subtitle: 'Eliminate distractions completely', meta: 'Easy' },
+];
+
+// ===========================================
 // HELPER FUNCTIONS
 // ===========================================
 
@@ -979,4 +1346,12 @@ export const getMeditationsByCategory = (category: string): MeditationSession[] 
 
 export const getStudyTopicsByCategory = (category: string): StudyTopic[] => {
   return STUDY_TOPICS.filter(topic => topic.category === category);
+};
+
+export const getFitnessWorkoutById = (id: string): FitnessWorkout | undefined => {
+  return FITNESS_WORKOUTS.find(workout => workout.id === id);
+};
+
+export const getFinanceTipById = (id: string): FinanceTip | undefined => {
+  return FINANCE_TIPS.find(tip => tip.id === id);
 };

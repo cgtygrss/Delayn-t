@@ -86,7 +86,7 @@ const styles = StyleSheet.create({
     borderRadius: BorderRadius.md,
     borderWidth: 2,
     borderColor: 'transparent',
-    height: Layout.inputHeight,
+    height: Layout.inputHeight.base,
     paddingHorizontal: Spacing.base,
   },
   inputFocused: {

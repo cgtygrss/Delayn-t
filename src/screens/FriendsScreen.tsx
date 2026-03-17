@@ -14,6 +14,7 @@ import {
   Alert,
   ActivityIndicator,
   RefreshControl,
+  Image,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
@@ -38,7 +39,7 @@ type TabType = 'friends' | 'requests' | 'search';
 export default function FriendsScreen({ navigation }: any) {
   const { theme } = useTheme();
   const { user, isGuest } = useAuth();
-  
+
   const [activeTab, setActiveTab] = useState<TabType>('friends');
   const [friends, setFriends] = useState<Friend[]>([]);
   const [requests, setRequests] = useState<FriendRequest[]>([]);
@@ -91,7 +92,7 @@ export default function FriendsScreen({ navigation }: any) {
   // Search users
   const handleSearch = async () => {
     if (!searchQuery.trim()) return;
-    
+
     setLoading(true);
     try {
       const results = await searchUsers(searchQuery);
@@ -108,7 +109,7 @@ export default function FriendsScreen({ navigation }: any) {
     setLoading(true);
     const success = await sendFriendRequest(userId, userName);
     setLoading(false);
-    
+
     if (success) {
       Alert.alert('Success', `Friend request sent to ${userName}!`);
       // Remove from search results
@@ -128,7 +129,7 @@ export default function FriendsScreen({ navigation }: any) {
       request.fromUserEmoji
     );
     setLoading(false);
-    
+
     if (success) {
       Alert.alert('Success', `You are now friends with ${request.fromUserName}!`);
     } else {
@@ -170,7 +171,7 @@ export default function FriendsScreen({ navigation }: any) {
     setLoading(true);
     const chatId = await getOrCreateChat(friend.id, friend.displayName, friend.avatarEmoji);
     setLoading(false);
-    
+
     if (chatId) {
       navigation.navigate('Chat', {
         chatId,
@@ -206,12 +207,16 @@ export default function FriendsScreen({ navigation }: any) {
   // Render friend item
   const renderFriendItem = ({ item }: { item: Friend }) => {
     const unreadCount = unreadByFriend[item.id] || 0;
-    
+
     return (
       <View style={[styles.friendCard, { backgroundColor: theme.surface }]}>
         <View style={styles.friendInfo}>
           <View style={styles.avatarContainer}>
-            <Text style={styles.friendEmoji}>{item.avatarEmoji}</Text>
+            {item.photoUrl ? (
+              <Image source={{ uri: item.photoUrl }} style={styles.avatarImage} />
+            ) : (
+              <Text style={styles.friendEmoji}>{item.avatarEmoji}</Text>
+            )}
             {unreadCount > 0 && (
               <View style={styles.unreadBadge}>
                 <Text style={styles.unreadBadgeText}>
@@ -254,7 +259,13 @@ export default function FriendsScreen({ navigation }: any) {
   const renderRequestItem = ({ item }: { item: FriendRequest }) => (
     <View style={[styles.requestCard, { backgroundColor: theme.surface }]}>
       <View style={styles.friendInfo}>
-        <Text style={styles.friendEmoji}>{item.fromUserEmoji}</Text>
+        <View style={styles.avatarContainer}>
+          {item.fromUserPhotoUrl ? (
+            <Image source={{ uri: item.fromUserPhotoUrl }} style={styles.avatarImage} />
+          ) : (
+            <Text style={styles.friendEmoji}>{item.fromUserEmoji}</Text>
+          )}
+        </View>
         <View style={styles.friendDetails}>
           <Text style={[styles.friendName, { color: theme.text }]}>{item.fromUserName}</Text>
           <Text style={[styles.requestLabel, { color: theme.textSecondary }]}>wants to be your friend</Text>
@@ -281,7 +292,13 @@ export default function FriendsScreen({ navigation }: any) {
   const renderSearchItem = ({ item }: { item: UserProfile }) => (
     <View style={[styles.friendCard, { backgroundColor: theme.surface }]}>
       <View style={styles.friendInfo}>
-        <Text style={styles.friendEmoji}>{item.avatarEmoji}</Text>
+        <View style={styles.avatarContainer}>
+          {item.photoUrl ? (
+            <Image source={{ uri: item.photoUrl }} style={styles.avatarImage} />
+          ) : (
+            <Text style={styles.friendEmoji}>{item.avatarEmoji}</Text>
+          )}
+        </View>
         <View style={styles.friendDetails}>
           <Text style={[styles.friendName, { color: theme.text }]}>{item.displayName}</Text>
           <Text style={[styles.friendLevel, { color: theme.textSecondary }]}>{item.email}</Text>
@@ -298,12 +315,15 @@ export default function FriendsScreen({ navigation }: any) {
   );
 
   return (
-    <SafeAreaView style={[styles.container, { backgroundColor: theme.background }]}>
-      {/* Header */}
+    <SafeAreaView style={[styles.container, { backgroundColor: theme.background }]} edges={['top']}>
+      {/* Header redesigned */}
       <View style={styles.header}>
-        <Text style={[styles.title, { color: theme.text }]}>Friends</Text>
+        <View>
+          <Text style={[styles.title, { color: theme.text }]}>Friends</Text>
+          <Text style={[styles.subtitle, { color: theme.textSecondary }]}>Connect and share progress 🚀</Text>
+        </View>
         <TouchableOpacity
-          style={[styles.chatListButton, { backgroundColor: theme.surface }]}
+          style={[styles.chatListButton, { backgroundColor: theme.primary + '15' }]}
           onPress={() => navigation.navigate('ChatList')}
         >
           <Ionicons name="chatbubbles" size={24} color={theme.primary} />
@@ -377,7 +397,7 @@ export default function FriendsScreen({ navigation }: any) {
           keyExtractor={(item) => item.id}
           contentContainerStyle={styles.listContent}
           refreshControl={
-            <RefreshControl refreshing={refreshing} onRefresh={() => {}} tintColor={theme.primary} />
+            <RefreshControl refreshing={refreshing} onRefresh={() => { }} tintColor={theme.primary} />
           }
           ListEmptyComponent={
             <View style={styles.emptyContainer}>
@@ -444,17 +464,25 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    paddingHorizontal: 20,
-    paddingVertical: 16,
+    paddingHorizontal: 24,
+    paddingTop: 16,
+    paddingBottom: 24,
   },
   title: {
-    fontSize: 28,
-    fontWeight: 'bold',
+    fontSize: 34,
+    fontWeight: '800',
+    letterSpacing: -0.5,
+  },
+  subtitle: {
+    fontSize: 15,
+    marginTop: 4,
+    fontWeight: '500',
+    opacity: 0.8,
   },
   chatListButton: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
+    width: 48,
+    height: 48,
+    borderRadius: 24,
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -527,10 +555,21 @@ const styles = StyleSheet.create({
   },
   avatarContainer: {
     position: 'relative',
-    marginRight: 12,
+    marginRight: 14,
+    width: 50,
+    height: 50,
+    borderRadius: 25,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: 'rgba(0,0,0,0.05)',
+  },
+  avatarImage: {
+    width: '100%',
+    height: '100%',
+    borderRadius: 25,
   },
   friendEmoji: {
-    fontSize: 36,
+    fontSize: 30,
   },
   unreadBadge: {
     position: 'absolute',

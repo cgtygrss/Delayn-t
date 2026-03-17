@@ -49,11 +49,13 @@ export const QuoteCard: React.FC<QuoteCardProps> = ({ quote }) => {
 const styles = StyleSheet.create({
   card: {
     width: width - 40,
-    padding: Spacing.xl,
+    height: 140, // Fixed height for consistency
+    padding: Spacing.lg,
     borderRadius: BorderRadius.xl,
     marginVertical: Spacing.md,
     position: 'relative',
     overflow: 'hidden',
+    justifyContent: 'center', // Center content vertically
   },
   quoteIconContainer: {
     position: 'absolute',
@@ -61,12 +63,13 @@ const styles = StyleSheet.create({
     right: Spacing.md,
   },
   quoteText: {
-    fontSize: 20,
+    fontSize: 18, // Slightly smaller
     fontWeight: '300',
     fontStyle: 'italic',
     color: '#FFF',
-    lineHeight: 30,
-    marginBottom: Spacing.md,
+    lineHeight: 26,
+    marginBottom: Spacing.sm,
+    maxHeight: 80, // Prevent too much text
   },
   authorText: {
     fontSize: 14,

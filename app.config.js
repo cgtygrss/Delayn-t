@@ -17,9 +17,7 @@ export default {
     updates: {
       url: "https://u.expo.dev/f3b77929-f21f-47ee-891c-6a586c70044d"
     },
-    runtimeVersion: {
-      policy: "appVersion"
-    },
+    runtimeVersion: "1.0.0",
     assetBundlePatterns: ["**/*"],
     ios: {
       supportsTablet: true,
@@ -45,15 +43,15 @@ export default {
       [
         "@react-native-google-signin/google-signin",
         {
-          iosUrlScheme: "com.googleusercontent.apps.188905400978-vk60thc0dd2o09vh1m8tlunomsv8dv1m"
+          iosUrlScheme: "com.googleusercontent.apps.528866082980-fblcsmf66cbfjeq6nnhhs9dkla16va6k"
         }
       ]
     ],
     extra: {
-      // Google OAuth Client IDs from .env
-      googleWebClientId: process.env.GOOGLE_WEB_CLIENT_ID,
-      googleIosClientId: process.env.GOOGLE_IOS_CLIENT_ID,
-      googleAndroidClientId: process.env.GOOGLE_ANDROID_CLIENT_ID,
+      // Google OAuth Client IDs from .env (with hardcoded fallbacks for the new project)
+      googleWebClientId: process.env.GOOGLE_WEB_CLIENT_ID || "528866082980-1linbbrh9icsi6iv33snljfni8me2bbk.apps.googleusercontent.com",
+      googleIosClientId: process.env.GOOGLE_IOS_CLIENT_ID || "528866082980-fblcsmf66cbfjeq6nnhhs9dkla16va6k.apps.googleusercontent.com",
+      googleAndroidClientId: process.env.GOOGLE_ANDROID_CLIENT_ID || "528866082980-1linbbrh9icsi6iv33snljfni8me2bbk.apps.googleusercontent.com",
       // Firebase Configuration from .env
       firebaseApiKey: process.env.FIREBASE_API_KEY,
       firebaseAuthDomain: process.env.FIREBASE_AUTH_DOMAIN,
@@ -62,6 +60,8 @@ export default {
       firebaseMessagingSenderId: process.env.FIREBASE_MESSAGING_SENDER_ID,
       firebaseAppId: process.env.FIREBASE_APP_ID,
       firebaseMeasurementId: process.env.FIREBASE_MEASUREMENT_ID,
+      // Gemini AI (Free tier) - Get your key at https://aistudio.google.com/apikey
+      geminiApiKey: process.env.GEMINI_API_KEY || process.env.EXPO_PUBLIC_GEMINI_API_KEY,
       eas: {
         projectId: "f3b77929-f21f-47ee-891c-6a586c70044d"
       }

@@ -3,12 +3,35 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
     
+    // Helper function to check if field is being modified
+    function isFieldUnchanged(field) {
+      return !(field in request.resource.data) || 
+             request.resource.data[field] == resource.data[field];
+    }
+    
+    // Helper function to check for premium field tampering
+    function notModifyingPremium() {
+      return isFieldUnchanged('isPremium') && 
+             isFieldUnchanged('premiumSince') && 
+             isFieldUnchanged('premiumValidatedAt') &&
+             isFieldUnchanged('premiumSource');
+    }
+    
     // Users collection - for friend search
     match /users/{userId} {
       // Anyone logged in can read user profiles (for search)
       allow read: if request.auth != null;
-      // Users can only write their own profile
-      allow write: if request.auth != null && request.auth.uid == userId;
+      
+      // Users can create their own profile (but not with premium status)
+      allow create: if request.auth != null && 
+                       request.auth.uid == userId &&
+                       (!('isPremium' in request.resource.data) || request.resource.data.isPremium == false);
+      
+      // Users can update their own profile but CANNOT modify premium-related fields
+      // Only Cloud Functions (admin) should set premium status after receipt validation
+      allow update: if request.auth != null && 
+                       request.auth.uid == userId &&
+                       notModifyingPremium();
       
       // Friends subcollection - allow both users to write (for accepting requests)
       match /friends/{friendId} {
@@ -48,15 +71,33 @@ service cloud.firestore {
         // Can read if parent chat allows
         allow read: if request.auth != null && 
           request.auth.uid in get(/databases/$(database)/documents/chats/$(chatId)).data.participants;
-        // Can create if you're a participant
+        // Can create if you're a participant and senderId matches auth
         allow create: if request.auth != null && 
-          request.auth.uid in get(/databases/$(database)/documents/chats/$(chatId)).data.participants;
+          request.auth.uid in get(/databases/$(database)/documents/chats/$(chatId)).data.participants &&
+          request.resource.data.senderId == request.auth.uid;
       }
     }
     
     // User data (goals, profile, etc.) - existing rules
     match /userData/{userId}/{document=**} {
       allow read, write: if request.auth != null && request.auth.uid == userId;
+    }
+
+    // Global content (quotes, etc.)
+    match /content/{document=**} {
+      allow read: if request.auth != null;
+    }
+
+    // Weekly discover content (written by Cloud Function, read by authenticated users)
+    match /weeklyDiscover/{docId} {
+      allow read: if request.auth != null;
+    }
+    
+    // Goal popularity stats
+    match /goal_popularity/{templateId} {
+      allow read: if request.auth != null;
+      // Allow incrementing the count if authenticated
+      allow create, update: if request.auth != null;
     }
   }
 }

@@ -25,6 +25,7 @@ import { Ionicons } from '@expo/vector-icons';
 import Constants from 'expo-constants';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 // Check if running in Expo Go (no native modules available)
 const isExpoGo = Constants.appOwnership === 'expo';
@@ -50,7 +51,8 @@ type AuthMode = 'login' | 'signup' | 'forgot';
 const AuthScreen: React.FC = () => {
   const { signIn, signUp, resetPassword, continueAsGuest, signInWithGoogle, isLoading } = useAuth();
   const { theme, isDark, toggleTheme } = useTheme();
-  
+  const insets = useSafeAreaInsets();
+
   const [mode, setMode] = useState<AuthMode>('login');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -156,7 +158,7 @@ const AuthScreen: React.FC = () => {
       setError('Please fill in all fields');
       return;
     }
-    
+
     setError('');
     const result = await signIn(email.trim(), password);
     if (!result.success && result.error) {
@@ -177,7 +179,7 @@ const AuthScreen: React.FC = () => {
       setError('Password must be at least 6 characters');
       return;
     }
-    
+
     setError('');
     const result = await signUp(email.trim(), password, displayName.trim());
     if (!result.success && result.error) {
@@ -190,7 +192,7 @@ const AuthScreen: React.FC = () => {
       setError('Please enter your email address');
       return;
     }
-    
+
     setError('');
     const result = await resetPassword(email.trim());
     if (result.success) {
@@ -238,12 +240,12 @@ const AuthScreen: React.FC = () => {
       </View>
 
       <TouchableOpacity onPress={() => setMode('forgot')}>
-        <Text style={[styles.forgotPassword, { color: '#FF6B35' }]}>Forgot password?</Text>
+        <Text style={[styles.forgotPassword, { color: '#F47B64' }]}>Forgot password?</Text>
       </TouchableOpacity>
 
       <TouchableOpacity style={styles.primaryButton} onPress={handleLogin} disabled={isLoading}>
         <LinearGradient
-          colors={['#FF6B35', '#FF4D7D']}
+          colors={['#F47B64', '#E06550']}
           start={{ x: 0, y: 0 }}
           end={{ x: 1, y: 0 }}
           style={styles.primaryButtonGradient}
@@ -261,7 +263,7 @@ const AuthScreen: React.FC = () => {
           Don't have an account?{' '}
         </Text>
         <TouchableOpacity onPress={() => { setMode('signup'); setError(''); }}>
-          <Text style={[styles.switchModeLink, { color: '#FF6B35' }]}>Sign Up</Text>
+          <Text style={[styles.switchModeLink, { color: '#F47B64' }]}>Sign Up</Text>
         </TouchableOpacity>
       </View>
     </>
@@ -324,7 +326,7 @@ const AuthScreen: React.FC = () => {
 
       <TouchableOpacity style={styles.primaryButton} onPress={handleSignUp} disabled={isLoading}>
         <LinearGradient
-          colors={['#FF6B35', '#FF4D7D']}
+          colors={['#F47B64', '#E06550']}
           start={{ x: 0, y: 0 }}
           end={{ x: 1, y: 0 }}
           style={styles.primaryButtonGradient}
@@ -342,7 +344,7 @@ const AuthScreen: React.FC = () => {
           Already have an account?{' '}
         </Text>
         <TouchableOpacity onPress={() => { setMode('login'); setError(''); }}>
-          <Text style={[styles.switchModeLink, { color: '#FF6B35' }]}>Sign In</Text>
+          <Text style={[styles.switchModeLink, { color: '#F47B64' }]}>Sign In</Text>
         </TouchableOpacity>
       </View>
     </>
@@ -370,7 +372,7 @@ const AuthScreen: React.FC = () => {
 
       <TouchableOpacity style={styles.primaryButton} onPress={handleForgotPassword} disabled={isLoading}>
         <LinearGradient
-          colors={['#FF6B35', '#FF4D7D']}
+          colors={['#F47B64', '#E06550']}
           start={{ x: 0, y: 0 }}
           end={{ x: 1, y: 0 }}
           style={styles.primaryButtonGradient}
@@ -384,7 +386,7 @@ const AuthScreen: React.FC = () => {
       </TouchableOpacity>
 
       <TouchableOpacity onPress={() => { setMode('login'); setError(''); }} style={styles.backButton}>
-        <Text style={[styles.backButtonText, { color: '#FF6B35' }]}>← Back to Sign In</Text>
+        <Text style={[styles.backButtonText, { color: '#F47B64' }]}>← Back to Sign In</Text>
       </TouchableOpacity>
     </>
   );
@@ -395,17 +397,22 @@ const AuthScreen: React.FC = () => {
       style={[styles.container, { backgroundColor: colors.background }]}
     >
       <ScrollView
-        contentContainerStyle={styles.scrollContent}
+        contentContainerStyle={[styles.scrollContent, { paddingTop: Math.max(insets.top + 20, 60) }]}
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
       >
         {/* Theme Toggle Button */}
-        <TouchableOpacity style={styles.themeToggle} onPress={toggleTheme}>
+        <TouchableOpacity
+          style={[styles.themeToggle, { top: Math.max(insets.top + 20, 60) }]}
+          onPress={toggleTheme}
+          accessibilityRole="button"
+          accessibilityLabel="Toggle Theme"
+        >
           <View style={[styles.themeToggleInner, { backgroundColor: isDark ? '#333' : 'rgba(0,0,0,0.1)' }]}>
-            <Ionicons 
-              name={isDark ? "sunny" : "moon"} 
-              size={20} 
-              color={isDark ? "#FFC233" : "#FF6B35"} 
+            <Ionicons
+              name={isDark ? "sunny" : "moon"}
+              size={20}
+              color={isDark ? "#F0A53A" : "#F47B64"}
             />
           </View>
         </TouchableOpacity>
@@ -447,11 +454,11 @@ const AuthScreen: React.FC = () => {
         {mode !== 'forgot' && (
           <View style={styles.alternativeOptions}>
             {/* Google Sign-In Button */}
-            <TouchableOpacity 
+            <TouchableOpacity
               style={[
-                styles.socialButton, 
-                { 
-                  backgroundColor: colors.card, 
+                styles.socialButton,
+                {
+                  backgroundColor: colors.card,
                   borderColor: colors.border,
                   opacity: !isExpoGo ? 1 : 0.5
                 }
@@ -474,7 +481,7 @@ const AuthScreen: React.FC = () => {
             </TouchableOpacity>
 
             {/* Guest Mode */}
-            <TouchableOpacity 
+            <TouchableOpacity
               style={[styles.guestButton, { borderColor: colors.border }]}
               onPress={handleGuestMode}
             >
@@ -500,12 +507,10 @@ const styles = StyleSheet.create({
   scrollContent: {
     flexGrow: 1,
     paddingHorizontal: 24,
-    paddingTop: 60,
     paddingBottom: 40,
   },
   themeToggle: {
     position: 'absolute',
-    top: 60,
     right: 20,
     zIndex: 10,
   },
@@ -571,7 +576,8 @@ const styles = StyleSheet.create({
     textAlign: 'right',
     fontSize: 14,
     fontWeight: '600',
-    marginBottom: 24,
+    paddingVertical: 10,
+    marginBottom: 14,
   },
   primaryButton: {
     borderRadius: 16,
@@ -590,6 +596,8 @@ const styles = StyleSheet.create({
   switchModeContainer: {
     flexDirection: 'row',
     justifyContent: 'center',
+    alignItems: 'center',
+    paddingVertical: 12,
   },
   switchModeText: {
     fontSize: 14,
@@ -606,7 +614,9 @@ const styles = StyleSheet.create({
   },
   backButton: {
     alignItems: 'center',
+    justifyContent: 'center',
     marginTop: 8,
+    paddingVertical: 14,
   },
   backButtonText: {
     fontSize: 16,

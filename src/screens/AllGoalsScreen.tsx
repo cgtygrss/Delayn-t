@@ -35,7 +35,7 @@ const GoalCard = ({ goal, onPress, theme }: { goal: Goal; onPress: () => void; t
   return (
     <TouchableOpacity style={[styles.goalCard, { backgroundColor: theme.card }]} onPress={onPress} activeOpacity={0.7}>
       <View style={styles.goalHeader}>
-        <View style={[styles.categoryBadge, { backgroundColor: theme.surfaceLight }]}>
+        <View style={[styles.categoryBadge, { backgroundColor: theme.surfaceSubtle }]}>
           <Text style={styles.categoryEmoji}>{getCategoryEmoji(goal.category)}</Text>
         </View>
         <View style={[styles.priorityBadge, { backgroundColor: getPriorityColor(goal.priority) }]}>
@@ -45,13 +45,13 @@ const GoalCard = ({ goal, onPress, theme }: { goal: Goal; onPress: () => void; t
       <Text style={[styles.goalTitle, { color: theme.text }]}>{goal.title}</Text>
       <Text style={[styles.goalDesc, { color: theme.textSecondary }]} numberOfLines={2}>{goal.description}</Text>
       <View style={styles.goalFooter}>
-        <View style={[styles.delayBadge, { backgroundColor: theme.surfaceLight }]}>
+        <View style={[styles.delayBadge, { backgroundColor: theme.surfaceSubtle }]}>
           <Text style={[styles.delayText, { color: daysDelayed === 0 ? theme.success : theme.warning }]}>
             {daysDelayed === 0 ? '✅ On track!' : `⏰ ${daysDelayed} days`}
           </Text>
         </View>
         <View style={styles.progressContainer}>
-          <View style={[styles.progressBar, { backgroundColor: theme.surfaceLight }]}>
+          <View style={[styles.progressBar, { backgroundColor: theme.surfaceSubtle }]}>
             <View style={[styles.progressFill, { width: `${goal.progress}%` }]} />
           </View>
           <Text style={[styles.progressText, { color: theme.textSecondary }]}>{goal.progress}%</Text>
@@ -91,7 +91,7 @@ const AllGoalsScreen = ({ navigation }: { navigation?: any }) => {
     <View style={[styles.container, { backgroundColor: theme.background }]}>
       <StatusBar style={isDark ? "light" : "dark"} />
       
-      <LinearGradient colors={['#FF6B35', '#FF4D7D', '#FFC233']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.header}>
+      <LinearGradient colors={['#F47B64', '#E06550', '#F0A53A']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.header}>
         <SafeAreaView edges={['top']}>
           <View style={styles.headerContent}>
             <View style={styles.headerTop}>
@@ -110,7 +110,7 @@ const AllGoalsScreen = ({ navigation }: { navigation?: any }) => {
           {filters.map(filter => (
             <TouchableOpacity
               key={filter.id}
-              style={[styles.filterChip, { backgroundColor: theme.surfaceLight }, activeFilter === filter.id && styles.filterChipActive]}
+              style={[styles.filterChip, { backgroundColor: theme.surfaceSubtle }, activeFilter === filter.id && styles.filterChipActive]}
               onPress={() => setActiveFilter(filter.id)}
             >
               <Text style={[styles.filterText, { color: theme.textSecondary }, activeFilter === filter.id && styles.filterTextActive]}>{filter.label}</Text>
@@ -130,6 +130,12 @@ const AllGoalsScreen = ({ navigation }: { navigation?: any }) => {
             <Text style={styles.emptyEmoji}>🎉</Text>
             <Text style={[styles.emptyTitle, { color: theme.text }]}>No goals here!</Text>
             <Text style={[styles.emptyText, { color: theme.textSecondary }]}>All caught up in this category.</Text>
+            <TouchableOpacity
+              style={[styles.emptyAddButton, { backgroundColor: theme.primary }]}
+              onPress={() => navigation?.navigate('AddTab')}
+            >
+              <Text style={styles.emptyAddButtonText}>+ Add a goal</Text>
+            </TouchableOpacity>
           </View>
         ) : (
           filteredGoals.map(goal => <GoalCard key={goal.id} goal={goal} onPress={() => handleGoalPress(goal)} theme={theme} />)
@@ -137,7 +143,7 @@ const AllGoalsScreen = ({ navigation }: { navigation?: any }) => {
 
         <View style={styles.bottomMotivation}>
           <Text style={styles.bottomEmoji}>💪</Text>
-          <Text style={[styles.bottomText, { color: theme.textMuted }]}>Every goal you complete is a step towards the life you deserve!</Text>
+          <Text style={[styles.bottomText, { color: theme.textTertiary }]}>Every goal you complete is a step towards the life you deserve!</Text>
         </View>
       </ScrollView>
     </View>
@@ -156,7 +162,7 @@ const styles = StyleSheet.create({
   filtersContainer: { paddingVertical: 12, borderBottomWidth: 1 },
   filtersScroll: { paddingHorizontal: 16 },
   filterChip: { paddingHorizontal: 18, paddingVertical: 10, borderRadius: 20, marginRight: 10 },
-  filterChipActive: { backgroundColor: '#FF6B35' },
+  filterChipActive: { backgroundColor: '#F47B64' },
   filterText: { fontSize: 14, fontWeight: '600' },
   filterTextActive: { color: '#FFF' },
   scrollView: { flex: 1 },
@@ -174,12 +180,14 @@ const styles = StyleSheet.create({
   delayText: { fontSize: 12, fontWeight: '600' },
   progressContainer: { flexDirection: 'row', alignItems: 'center' },
   progressBar: { width: 60, height: 6, borderRadius: 3, marginRight: 8 },
-  progressFill: { height: '100%', backgroundColor: '#FF6B35', borderRadius: 3 },
+  progressFill: { height: '100%', backgroundColor: '#F47B64', borderRadius: 3 },
   progressText: { fontSize: 12, fontWeight: '600' },
   emptyState: { alignItems: 'center', paddingVertical: 60 },
   emptyEmoji: { fontSize: 64 },
   emptyTitle: { fontSize: 20, fontWeight: '700', marginTop: 16 },
   emptyText: { fontSize: 14, marginTop: 8 },
+  emptyAddButton: { marginTop: 16, paddingHorizontal: 24, paddingVertical: 12, borderRadius: 12 },
+  emptyAddButtonText: { color: '#FFF', fontWeight: '600', fontSize: 15 },
   bottomMotivation: { alignItems: 'center', paddingVertical: 30, marginTop: 20 },
   bottomEmoji: { fontSize: 40 },
   bottomText: { fontSize: 14, textAlign: 'center', marginTop: 12, paddingHorizontal: 40, lineHeight: 20 },
