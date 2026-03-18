@@ -1,123 +1,275 @@
 /**
  * Delayn't - AI Service
- * 
- * Uses Google Gemini API (FREE tier) to generate dynamic content
- * instead of relying on static/hardcoded data.
- * 
- * Free tier: 15 requests/minute, 1500 requests/day
- * Model: gemini-2.0-flash-lite (fastest, free)
- * 
- * Setup:
- * 1. Go to https://aistudio.google.com/apikey
- * 2. Click "Create API Key"
- * 3. Add to your .env file: GEMINI_API_KEY=AIzaSyCbC86azwBbSQjPkNbhXeEL7rabChL0NH4
+ *
+ * Client now talks only to Firebase callable AI endpoints.
+ * Provider keys stay server-side, and the client keeps a fast local
+ * cache + pooled "inspire me" suggestions for lower latency and cost.
  */
 
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import Constants from 'expo-constants';
+import { getFunctions, httpsCallable } from 'firebase/functions';
 
-const EXPO_PUBLIC_GEMINI_API_KEY = ((globalThis as any)?.process?.env?.EXPO_PUBLIC_GEMINI_API_KEY || '') as string;
+import { initializeFirebase } from '../config/firebase';
+import { getRandomGoal } from '../data/randomGoals';
 
-function getExpoExtra(): Record<string, any> {
-  const expoConfigExtra = (Constants as any)?.expoConfig?.extra;
-  return expoConfigExtra || {};
-}
+type GoalPriority = 'high' | 'medium' | 'low';
 
-function getGeminiApiKey(): string {
-  const extra = getExpoExtra();
-  const fromExtra = (extra?.geminiApiKey || '') as string;
-  return (EXPO_PUBLIC_GEMINI_API_KEY || fromExtra).trim();
-}
-
-const GEMINI_MODEL = 'gemini-2.5-flash';
-const GEMINI_URL = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent`;
-
-// Cache duration: 1 hour for most content, 24h for detail content
+const CACHE_PREFIX = '@ai_cache_';
 const CACHE_DURATION_SHORT = 60 * 60 * 1000; // 1 hour
-const CACHE_DURATION_LONG = 24 * 60 * 60 * 1000; // 24 hours
+const AI_CALL_TIMEOUT_MS = 12_000;
+const GOAL_POOL_MAX_AGE = 45 * 60 * 1000; // 45 min
+const GOAL_POOL_TARGET_SIZE = 6;
+const GOAL_POOL_LOW_WATERMARK = 2;
+const GOAL_POOL_MAX_SIZE = 10;
+const AI_FUNCTION_NAME = 'aiGenerateContent';
 
-function stripJsonCodeFences(text: string): string {
-  return text.replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '').trim();
+const ALLOWED_CATEGORIES = [
+  'health',
+  'career',
+  'education',
+  'finance',
+  'relationships',
+  'creativity',
+  'travel',
+  'personal',
+] as const;
+
+let functionsInstance: ReturnType<typeof getFunctions> | null = null;
+const goalPoolMemory = new Map<string, AIGoalTemplate[]>();
+const prefetchInFlight = new Map<string, Promise<void>>();
+
+interface CacheEntry<T> {
+  data: T;
+  timestamp: number;
 }
 
-function parseGeminiErrorMessage(errorBody: string): string {
-  try {
-    const parsed = JSON.parse(errorBody);
-    return parsed?.error?.message || errorBody;
-  } catch {
-    return errorBody;
+interface GoalPoolCachePayload {
+  signature: string;
+  goals: AIGoalTemplate[];
+}
+
+interface InspireGoalContext {
+  title: string;
+  category: string;
+  priority: string;
+}
+
+function getFunctionsClient() {
+  if (!functionsInstance) {
+    const { app } = initializeFirebase();
+    functionsInstance = getFunctions(app);
   }
+  return functionsInstance;
 }
 
-function extractGeminiStatusCode(raw: string): number | null {
-  const match = raw.match(/gemini api error\s+(\d{3})/i);
-  if (!match) return null;
-  const code = Number(match[1]);
-  return Number.isFinite(code) ? code : null;
+function toRecord(value: unknown): Record<string, unknown> | null {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
+  return value as Record<string, unknown>;
+}
+
+function asString(value: unknown, fallback = ''): string {
+  if (typeof value !== 'string') return fallback;
+  const normalized = value.trim();
+  return normalized || fallback;
+}
+
+function asStringArray(value: unknown, fallback: string[]): string[] {
+  if (!Array.isArray(value)) return fallback;
+  const cleaned = value
+    .filter(item => typeof item === 'string')
+    .map(item => item.trim())
+    .filter(Boolean);
+  return cleaned.length ? cleaned : fallback;
+}
+
+function normalizeCategory(value: unknown): string {
+  const category = asString(value, 'personal').toLowerCase();
+  if (ALLOWED_CATEGORIES.includes(category as (typeof ALLOWED_CATEGORIES)[number])) {
+    return category;
+  }
+  return 'personal';
+}
+
+function normalizePriority(value: unknown): GoalPriority {
+  const priority = asString(value, 'medium').toLowerCase();
+  if (priority === 'high') return 'high';
+  if (priority === 'low') return 'low';
+  return 'medium';
+}
+
+function hashString(input: string): string {
+  let hash = 2166136261;
+  for (let i = 0; i < input.length; i += 1) {
+    hash ^= input.charCodeAt(i);
+    hash += (hash << 1) + (hash << 4) + (hash << 7) + (hash << 8) + (hash << 24);
+  }
+  return (hash >>> 0).toString(36);
+}
+
+function sanitizeExistingGoals(existingGoals?: InspireGoalContext[]): InspireGoalContext[] {
+  if (!Array.isArray(existingGoals)) return [];
+
+  return existingGoals.slice(-8).map(goal => ({
+    title: asString(goal?.title, 'Untitled Goal').slice(0, 80),
+    category: normalizeCategory(goal?.category),
+    priority: normalizePriority(goal?.priority),
+  }));
+}
+
+function buildGoalSignature(existingGoals?: InspireGoalContext[]): string {
+  const goals = sanitizeExistingGoals(existingGoals);
+  if (!goals.length) return 'default';
+
+  const categoryCount: Record<string, number> = {};
+  const priorityCount: Record<string, number> = {};
+
+  goals.forEach(goal => {
+    categoryCount[goal.category] = (categoryCount[goal.category] || 0) + 1;
+    priorityCount[goal.priority] = (priorityCount[goal.priority] || 0) + 1;
+  });
+
+  const categoryPart = Object.entries(categoryCount)
+    .sort((a, b) => a[0].localeCompare(b[0]))
+    .map(([category, count]) => `${category}:${count}`)
+    .join('|');
+
+  const priorityPart = Object.entries(priorityCount)
+    .sort((a, b) => a[0].localeCompare(b[0]))
+    .map(([priority, count]) => `${priority}:${count}`)
+    .join('|');
+
+  return hashString(`${categoryPart}__${priorityPart}`);
+}
+
+function poolCacheKey(signature: string): string {
+  return `goal_pool_v2_${signature}`;
+}
+
+function toGoalTemplate(value: unknown, prefix = 'ai'): AIGoalTemplate | null {
+  const record = toRecord(value);
+  if (!record) return null;
+
+  const title = asString(record.title);
+  const description = asString(record.description);
+  if (!title || !description) return null;
+
+  const subtasks = asStringArray(record.subtasks, [
+    'Pick one tiny first step',
+    'Set a 10-minute timer',
+    'Complete that step now',
+    'Plan your next step',
+  ]).slice(0, 5);
+
+  return {
+    id: asString(record.id, `${prefix}_${Date.now()}_${Math.floor(Math.random() * 1000)}`),
+    title: title.slice(0, 80),
+    description: description.slice(0, 280),
+    category: normalizeCategory(record.category),
+    priority: normalizePriority(record.priority),
+    subtasks,
+    emoji: asString(record.emoji, '✨'),
+  };
+}
+
+function buildFallbackGoal(): AIGoalTemplate {
+  const fallback = getRandomGoal();
+  return {
+    id: `fallback_${Date.now()}`,
+    title: fallback.title,
+    description: fallback.description,
+    category: normalizeCategory(fallback.category),
+    priority: normalizePriority(fallback.priority),
+    subtasks: fallback.subtasks.slice(0, 5),
+    emoji: '✨',
+  };
+}
+
+function uniqueByTitle(goals: AIGoalTemplate[]): AIGoalTemplate[] {
+  const seen = new Set<string>();
+  const unique: AIGoalTemplate[] = [];
+
+  goals.forEach(goal => {
+    const key = goal.title.toLowerCase().trim();
+    if (!key || seen.has(key)) return;
+    seen.add(key);
+    unique.push(goal);
+  });
+
+  return unique;
+}
+
+function withTimeout<T>(promise: Promise<T>, timeoutMs: number, message: string): Promise<T> {
+  return new Promise((resolve, reject) => {
+    const timeout = setTimeout(() => reject(new Error(message)), timeoutMs);
+    promise
+      .then(result => {
+        clearTimeout(timeout);
+        resolve(result);
+      })
+      .catch(error => {
+        clearTimeout(timeout);
+        reject(error);
+      });
+  });
+}
+
+function getErrorCode(error: unknown): string {
+  const record = toRecord(error);
+  const code = record?.code;
+  return typeof code === 'string' ? code.toLowerCase() : '';
+}
+
+function getErrorMessage(error: unknown): string {
+  if (error instanceof Error) return error.message;
+  const record = toRecord(error);
+  if (typeof record?.message === 'string') return record.message;
+  return String(error);
 }
 
 function toChatErrorMessage(error: unknown): string {
-  const raw = error instanceof Error ? error.message : String(error);
-  const lower = raw.toLowerCase();
-  const statusCode = extractGeminiStatusCode(raw);
+  const code = getErrorCode(error);
+  const message = getErrorMessage(error).toLowerCase();
 
-  if (statusCode === 429 || lower.includes('quota') || lower.includes('rate limit') || lower.includes('resource_exhausted')) {
-    return "Your Gemini key is working, but the quota is currently exhausted. Please retry after reset or switch to a key/project with available quota.";
+  if (
+    code.includes('resource-exhausted') ||
+    message.includes('resource-exhausted') ||
+    message.includes('quota') ||
+    message.includes('rate limit') ||
+    message.includes('429')
+  ) {
+    return 'The AI service is busy right now. Please try again in a little bit.';
   }
 
   if (
-    statusCode === 401 ||
-    statusCode === 403 ||
-    lower.includes('api key not valid') ||
-    lower.includes('invalid api key') ||
-    lower.includes('api_key_invalid') ||
-    lower.includes('permission denied') ||
-    lower.includes('api key expired')
+    code.includes('failed-precondition') ||
+    code.includes('permission-denied') ||
+    message.includes('credentials') ||
+    message.includes('unauthorized')
   ) {
-    return 'Your Gemini API key looks invalid or unauthorized. Please verify GEMINI_API_KEY in .env and AI Studio.';
+    return 'AI is temporarily unavailable due to server configuration. Please try again later.';
   }
 
-  if (lower.includes('network') || lower.includes('failed to fetch') || lower.includes('timeout')) {
-    return "I couldn't reach Gemini right now. Please check your internet connection and try again.";
+  if (
+    code.includes('deadline-exceeded') ||
+    message.includes('timed out') ||
+    message.includes('network') ||
+    message.includes('failed to fetch')
+  ) {
+    return "I couldn't reach the AI service right now. Please check your internet and try again.";
   }
 
   return "I couldn't complete that request right now. Please try again in a moment.";
 }
 
-// ============================================
-// CORE API CALL
-// ============================================
-
-async function callGemini(prompt: string): Promise<string> {
-  const apiKey = getGeminiApiKey();
-
-  if (!apiKey) {
-    throw new Error('GEMINI_API_KEY not configured');
-  }
-
-  const response = await fetch(`${GEMINI_URL}?key=${encodeURIComponent(apiKey)}`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      contents: [{ parts: [{ text: prompt }] }],
-      generationConfig: {
-        temperature: 0.9,
-        maxOutputTokens: 8192,
-        responseMimeType: 'application/json',
-      },
-    }),
-  });
-
-  if (!response.ok) {
-    const errorBody = await response.text();
-    const parsedMessage = parseGeminiErrorMessage(errorBody);
-    throw new Error(`Gemini API error ${response.status}: ${parsedMessage}`);
-  }
-
-  const data = (await response.json()) as any;
-  const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
-  if (!text) throw new Error('Empty response from Gemini');
-  return stripJsonCodeFences(text);
+async function callAIEndpoint<T>(
+  action: string,
+  payload: Record<string, unknown> = {},
+  timeoutMs = AI_CALL_TIMEOUT_MS
+): Promise<T> {
+  const callable = httpsCallable(getFunctionsClient(), AI_FUNCTION_NAME);
+  const request = callable({ action, ...payload }) as Promise<{ data: T }>;
+  const response = await withTimeout(request, timeoutMs, `${action} request timed out`);
+  return response.data;
 }
 
 // ============================================
@@ -126,22 +278,105 @@ async function callGemini(prompt: string): Promise<string> {
 
 async function getCached<T>(key: string, maxAge: number): Promise<T | null> {
   try {
-    const raw = await AsyncStorage.getItem(`@ai_cache_${key}`);
+    const raw = await AsyncStorage.getItem(`${CACHE_PREFIX}${key}`);
     if (!raw) return null;
-    const { data, timestamp } = JSON.parse(raw);
-    if (Date.now() - timestamp > maxAge) return null;
-    return data as T;
+
+    const parsed = JSON.parse(raw) as CacheEntry<T>;
+    if (!parsed?.timestamp || Date.now() - parsed.timestamp > maxAge) {
+      return null;
+    }
+
+    return parsed.data;
   } catch {
     return null;
   }
 }
 
-async function setCache(key: string, data: any): Promise<void> {
+async function setCache<T>(key: string, data: T): Promise<void> {
   try {
-    await AsyncStorage.setItem(`@ai_cache_${key}`, JSON.stringify({ data, timestamp: Date.now() }));
+    const payload: CacheEntry<T> = { data, timestamp: Date.now() };
+    await AsyncStorage.setItem(`${CACHE_PREFIX}${key}`, JSON.stringify(payload));
   } catch {
-    // Silently fail on cache write errors
+    // Silently fail on cache write errors.
   }
+}
+
+async function readGoalPool(signature: string): Promise<AIGoalTemplate[]> {
+  const memoryGoals = goalPoolMemory.get(signature);
+  if (memoryGoals && memoryGoals.length) {
+    return [...memoryGoals];
+  }
+
+  const cached = await getCached<GoalPoolCachePayload>(poolCacheKey(signature), GOAL_POOL_MAX_AGE);
+  if (!cached || cached.signature !== signature || !Array.isArray(cached.goals)) {
+    return [];
+  }
+
+  const normalized = cached.goals
+    .map(goal => toGoalTemplate(goal, 'pool'))
+    .filter((goal): goal is AIGoalTemplate => !!goal);
+
+  if (!normalized.length) return [];
+
+  goalPoolMemory.set(signature, normalized);
+  return [...normalized];
+}
+
+async function writeGoalPool(signature: string, goals: AIGoalTemplate[]): Promise<void> {
+  const normalized = uniqueByTitle(goals).slice(0, GOAL_POOL_MAX_SIZE);
+  goalPoolMemory.set(signature, normalized);
+  await setCache(poolCacheKey(signature), { signature, goals: normalized });
+}
+
+function parseGoalBatchResponse(payload: unknown): AIGoalTemplate[] {
+  const direct = Array.isArray(payload) ? payload : null;
+  const record = toRecord(payload);
+  const nested = Array.isArray(record?.goals) ? record.goals : null;
+  const source = direct || nested || [];
+
+  return source
+    .map((goal, index) => toGoalTemplate(goal, `batch_${index}`))
+    .filter((goal): goal is AIGoalTemplate => !!goal);
+}
+
+async function fetchGoalBatch(existingGoals?: InspireGoalContext[]): Promise<AIGoalTemplate[]> {
+  const payload = await callAIEndpoint<unknown>('inspireGoalBatch', {
+    existingGoals: sanitizeExistingGoals(existingGoals),
+    batchSize: GOAL_POOL_TARGET_SIZE,
+  });
+
+  const parsed = parseGoalBatchResponse(payload);
+  if (!parsed.length) {
+    throw new Error('Empty goal batch response');
+  }
+
+  return uniqueByTitle(parsed).slice(0, GOAL_POOL_TARGET_SIZE);
+}
+
+async function refillGoalPool(existingGoals?: InspireGoalContext[]): Promise<void> {
+  const signature = buildGoalSignature(existingGoals);
+  if (prefetchInFlight.has(signature)) {
+    await prefetchInFlight.get(signature);
+    return;
+  }
+
+  const job = (async () => {
+    try {
+      const current = await readGoalPool(signature);
+      if (current.length >= GOAL_POOL_TARGET_SIZE) return;
+
+      const nextBatch = await fetchGoalBatch(existingGoals);
+      const merged = uniqueByTitle([...current, ...nextBatch]).slice(0, GOAL_POOL_MAX_SIZE);
+      await writeGoalPool(signature, merged);
+    } catch {
+      // Ignore prefetch failures. Interactive flow will still fallback.
+    } finally {
+      prefetchInFlight.delete(signature);
+    }
+  })();
+
+  prefetchInFlight.set(signature, job);
+  await job;
 }
 
 // ============================================
@@ -158,16 +393,16 @@ export async function generateMotivationalQuote(): Promise<AIQuote> {
   if (cached) return cached;
 
   try {
-    const prompt = `Generate a single unique, inspiring motivational quote about taking action, overcoming procrastination, or personal growth. 
-Return JSON: {"text": "the quote text", "author": "attribution or Original"}
-Make it feel genuine and warm, not cliché. If you create an original quote, use "Original" as the author.`;
-
-    const result = await callGemini(prompt);
-    const quote = JSON.parse(result) as AIQuote;
+    const payload = await callAIEndpoint<unknown>('quote');
+    const record = toRecord(payload);
+    const quote: AIQuote = {
+      text: asString(record?.text, 'Small steps every day lead to big changes.'),
+      author: asString(record?.author, 'Original'),
+    };
     await setCache('quote', quote);
     return quote;
   } catch {
-    return { text: "Small steps every day lead to big changes.", author: "Your Future Self" };
+    return { text: 'Small steps every day lead to big changes.', author: 'Your Future Self' };
   }
 }
 
@@ -180,52 +415,50 @@ export interface AIGoalTemplate {
   title: string;
   description: string;
   category: string;
-  priority: 'high' | 'medium' | 'low';
+  priority: GoalPriority;
   subtasks: string[];
   emoji: string;
 }
 
-export async function generateInspireGoal(existingGoals?: { title: string; category: string; priority: string }[]): Promise<AIGoalTemplate> {
+export async function prefetchInspireGoals(existingGoals?: InspireGoalContext[]): Promise<void> {
+  await refillGoalPool(existingGoals);
+}
+
+export async function generateInspireGoal(existingGoals?: InspireGoalContext[]): Promise<AIGoalTemplate> {
+  const signature = buildGoalSignature(existingGoals);
+
   try {
-    let context = '';
-    if (existingGoals?.length) {
-      const recent = existingGoals.slice(0, 5);
-      const categoryCounts: Record<string, number> = {};
-      recent.forEach(g => { categoryCounts[g.category] = (categoryCounts[g.category] || 0) + 1; });
-      const topCategories = Object.entries(categoryCounts).sort((a, b) => b[1] - a[1]).map(e => e[0]);
-      context = `The user's recent goals: ${recent.map(g => `"${g.title}" (${g.category}, ${g.priority} priority)`).join(', ')}.
-Their strongest interests are: ${topCategories.join(', ')}.
-Suggest a goal that aligns with their interests and complements their existing goals. Don't repeat what they already have.`;
+    const pool = await readGoalPool(signature);
+
+    if (pool.length > 0) {
+      const [next, ...rest] = pool;
+      await writeGoalPool(signature, rest);
+
+      if (rest.length <= GOAL_POOL_LOW_WATERMARK) {
+        // Keep pool warm in the background for fast retries.
+        void refillGoalPool(existingGoals);
+      }
+
+      return next;
     }
 
-    const prompt = `You are a creative life coach. Generate ONE inspiring, achievable goal personalized for this user.
-${context}
-Categories: travel, health, education, creativity, career, finance, relationships, personal
-Return JSON:
-{
-  "title": "short goal title",
-  "description": "2-3 sentence motivating description explaining why this complements their existing goals",
-  "category": "one of the categories above",
-  "priority": "high or medium or low",
-  "subtasks": ["actionable step 1", "step 2", "step 3", "step 4", "step 5"],
-  "emoji": "single relevant emoji"
-}
-Make it specific, realistic, and exciting. The suggestion should feel personal and relevant to their journey.`;
-
-    const result = await callGemini(prompt);
-    const goal = JSON.parse(result) as Omit<AIGoalTemplate, 'id'>;
-    return { ...goal, id: `ai_${Date.now()}` };
+    const fetched = await fetchGoalBatch(existingGoals);
+    const [first, ...rest] = fetched;
+    await writeGoalPool(signature, rest);
+    return first;
   } catch {
-    // Fallback
-    return {
-      id: `fallback_${Date.now()}`,
-      title: 'Start a 30-day journaling habit',
-      description: 'Write for just 5 minutes every morning. It helps clear your mind and set intentions for the day.',
-      category: 'lifestyle',
-      priority: 'medium',
-      subtasks: ['Buy a notebook or download a journal app', 'Set a daily reminder for morning', 'Write your first entry today', 'Complete 7 days in a row', 'Reflect on your progress after 30 days'],
-      emoji: '📝',
-    };
+    try {
+      const payload = await callAIEndpoint<unknown>('inspireGoal', {
+        existingGoals: sanitizeExistingGoals(existingGoals),
+      });
+
+      const parsed = toGoalTemplate(payload);
+      if (parsed) return parsed;
+    } catch {
+      // Fall back to static goal below.
+    }
+
+    return buildFallbackGoal();
   }
 }
 
@@ -252,43 +485,15 @@ export async function generateDiscoverSuggestions(): Promise<AIDiscoverSuggestio
   const cached = await getCached<AIDiscoverSuggestions>('discover_suggestions', CACHE_DURATION_SHORT);
   if (cached) return cached;
 
-  try {
-    const prompt = `Generate discovery content suggestions for a self-improvement app. Return JSON:
-{
-  "countries": [
-    {"name": "Country Name", "emoji": "🇫🇷", "subtitle": "short tagline"},
-    ... (8 diverse countries from different continents)
-  ],
-  "meditations": [
-    {"name": "Meditation Name", "emoji": "🧘", "subtitle": "one-line description", "duration": "10 min", "level": "beginner", "category": "breathing|mindfulness|sleep|stress|focus|gratitude"},
-    ... (6 varied meditation types)
-  ],
-  "studyTopics": [
-    {"name": "Topic Name", "emoji": "📚", "subtitle": "short description", "timeToLearn": "3-6 months"},
-    ... (6 varied learning topics)
-  ],
-  "careers": [
-    {"name": "Career Title", "emoji": "💼", "subtitle": "short description", "demandLevel": "high|medium|growing", "salaryRange": "$60K-$120K"},
-    ... (6 in-demand careers)
-  ],
-  "workouts": [
-    {"name": "Workout Name", "emoji": "💪", "subtitle": "short description", "difficulty": "beginner|intermediate|advanced", "duration": "30 min", "caloriesBurn": "200-300 cal", "category": "strength|cardio|flexibility|hiit|yoga"},
-    ... (5 varied workouts)
-  ],
-  "financeTips": [
-    {"name": "Tip Title", "emoji": "💰", "subtitle": "short description", "readTime": "5 min"},
-    ... (5 personal finance topics)
-  ]
-}
-Make suggestions diverse, trendy, and appealing. Use accurate flag emojis for countries.`;
-
-    const result = await callGemini(prompt);
-    const suggestions = JSON.parse(result) as AIDiscoverSuggestions;
-    await setCache('discover_suggestions', suggestions);
-    return suggestions;
-  } catch (error) {
-    throw error;
+  const payload = await callAIEndpoint<unknown>('discoverSuggestions');
+  const parsed = toRecord(payload);
+  if (!parsed) {
+    throw new Error('Invalid discoverSuggestions response');
   }
+
+  const suggestions = parsed as unknown as AIDiscoverSuggestions;
+  await setCache('discover_suggestions', suggestions);
+  return suggestions;
 }
 
 // ============================================
@@ -299,7 +504,7 @@ export interface ChatGoalSuggestion {
   title: string;
   description: string;
   category: string;
-  priority: 'high' | 'medium' | 'low';
+  priority: GoalPriority;
   subtasks: string[];
 }
 
@@ -309,72 +514,46 @@ export interface ChatResponse {
 }
 
 export async function chatWithAI(userMessage: string, context?: string): Promise<ChatResponse> {
-  const apiKey = getGeminiApiKey();
-
-  if (!apiKey) {
-    return { text: 'GEMINI_API_KEY is missing. Add it to your .env and restart the app.' };
+  const normalizedMessage = userMessage.trim();
+  if (!normalizedMessage) {
+    return { text: "I'm here to help! What would you like to work on today?" };
   }
 
   try {
-    const prompt = `You are a friendly, motivating life coach assistant in the "Delayn't" app (an app that helps people stop procrastinating and achieve their goals).
-${context ? `Context about the user: ${context}` : ''}
-User's message: "${userMessage}"
-
-Respond in a warm, encouraging tone. Keep your response concise (2-4 sentences max). 
-If they ask for goal suggestions, be specific and actionable.
-If they need motivation, be genuine and not cliché.
-
-IMPORTANT: If your response suggests, recommends, or discusses a specific goal the user could pursue, include a "goalSuggestion" object. Only include it when you are proposing a concrete, actionable goal.
-
-Return a JSON object with this structure:
-{
-  "text": "Your conversational response here",
-  "goalSuggestion": {
-    "title": "Short goal title (max 50 chars)",
-    "description": "Why this goal matters (max 200 chars)",
-    "category": "one of: health, career, education, finance, relationships, creativity, travel, personal",
-    "priority": "high or medium or low",
-    "subtasks": ["Step 1", "Step 2", "Step 3", "Step 4"]
-  }
-}
-
-If no goal is being suggested, set goalSuggestion to null.`;
-
-    const response = await fetch(`${GEMINI_URL}?key=${encodeURIComponent(apiKey)}`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        contents: [{ parts: [{ text: prompt }] }],
-        generationConfig: {
-          temperature: 0.8,
-          maxOutputTokens: 2048,
-          responseMimeType: 'application/json',
-        },
-      }),
+    const payload = await callAIEndpoint<unknown>('chat', {
+      userMessage: normalizedMessage,
+      context: context || '',
     });
 
-    if (!response.ok) {
-      const errorBody = await response.text();
-      const parsedMessage = parseGeminiErrorMessage(errorBody);
-      throw new Error(`Gemini API error ${response.status}: ${parsedMessage}`);
+    const record = toRecord(payload);
+    if (!record) {
+      return { text: "I'm here to help! What would you like to work on today?" };
     }
 
-    const data = (await response.json()) as any;
-    const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text;
-    if (!rawText) return { text: "I'm here to help! What would you like to work on today?" };
+    const text = asString(record.text, "I'm here to help! What would you like to work on today?");
+    const suggestionRecord = toRecord(record.goalSuggestion);
 
-    const normalizedText = stripJsonCodeFences(rawText);
-
-    try {
-      const parsed = JSON.parse(normalizedText);
-      return {
-        text: parsed.text || "I'm here to help! What would you like to work on today?",
-        goalSuggestion: parsed.goalSuggestion || undefined,
-      };
-    } catch {
-      // Fallback for occasional plain-text responses even when JSON is requested.
-      return { text: normalizedText };
+    if (!suggestionRecord) {
+      return { text };
     }
+
+    const goalSuggestion: ChatGoalSuggestion = {
+      title: asString(suggestionRecord.title, 'Take one small action today').slice(0, 50),
+      description: asString(suggestionRecord.description, 'Tiny actions create momentum.').slice(0, 200),
+      category: normalizeCategory(suggestionRecord.category),
+      priority: normalizePriority(suggestionRecord.priority),
+      subtasks: asStringArray(suggestionRecord.subtasks, [
+        'Choose one clear action',
+        'Set a 10-minute timer',
+        'Do the first step now',
+        'Decide tomorrow\'s next step',
+      ]).slice(0, 4),
+    };
+
+    return {
+      text,
+      goalSuggestion,
+    };
   } catch (error) {
     if (__DEV__) {
       console.log('[aiService.chatWithAI] request failed:', error);
@@ -388,7 +567,12 @@ If no goal is being suggested, set goalSuggestion to null.`;
 // ============================================
 
 export function isAIAvailable(): boolean {
-  return !!getGeminiApiKey();
+  try {
+    getFunctionsClient();
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 // ============================================
@@ -396,9 +580,12 @@ export function isAIAvailable(): boolean {
 // ============================================
 
 export async function clearAICache(): Promise<void> {
+  goalPoolMemory.clear();
+  prefetchInFlight.clear();
+
   try {
     const keys = await AsyncStorage.getAllKeys();
-    const cacheKeys = keys.filter(k => k.startsWith('@ai_cache_'));
+    const cacheKeys = keys.filter(k => k.startsWith(CACHE_PREFIX));
     await AsyncStorage.multiRemove(cacheKeys);
   } catch {
     // Silently fail

@@ -6,7 +6,465 @@ import {defineSecret} from "firebase-functions/params";
 admin.initializeApp();
 
 const groqApiKey = defineSecret("GROQ_API_KEY");
-const geminiApiKey = defineSecret("GEMINI_API_KEY");
+const GROQ_MODEL_FAST = "llama3-8b-8192";
+
+const CACHE_COLLECTION = "ai_cache";
+const QUOTE_CACHE_TTL_MS = 30 * 60 * 1000; // 30 min
+const INSPIRE_BATCH_CACHE_TTL_MS = 4 * 60 * 60 * 1000; // 4 hours
+const DISCOVER_CACHE_TTL_MS = 6 * 60 * 60 * 1000; // 6 hours
+
+const ALLOWED_CATEGORIES = [
+  "health",
+  "career",
+  "education",
+  "finance",
+  "relationships",
+  "creativity",
+  "travel",
+  "personal",
+] as const;
+
+type GoalPriority = "high" | "medium" | "low";
+
+interface GoalTemplate {
+  title: string;
+  description: string;
+  category: string;
+  priority: GoalPriority;
+  subtasks: string[];
+  emoji: string;
+}
+
+/**
+ * Safely converts unknown values into plain object records.
+ * @param {unknown} value value to inspect
+ * @return {Record<string, unknown> | null} record or null
+ */
+function asRecord(value: unknown): Record<string, unknown> | null {
+  if (!value || typeof value !== "object" || Array.isArray(value)) {
+    return null;
+  }
+  return value as Record<string, unknown>;
+}
+
+/**
+ * Safely extracts a trimmed string from an unknown value.
+ * @param {unknown} value incoming value
+ * @param {string} fallback fallback text
+ * @return {string} normalized string
+ */
+function asString(value: unknown, fallback = ""): string {
+  if (typeof value !== "string") return fallback;
+  const trimmed = value.trim();
+  return trimmed || fallback;
+}
+
+/**
+ * Safely extracts an array of non-empty strings.
+ * @param {unknown} value incoming value
+ * @param {string[]} fallback fallback list
+ * @return {string[]} normalized list
+ */
+function asStringArray(value: unknown, fallback: string[]): string[] {
+  if (!Array.isArray(value)) return fallback;
+  const cleaned = value
+    .filter((item) => typeof item === "string")
+    .map((item) => item.trim())
+    .filter((item) => item.length > 0);
+  return cleaned.length ? cleaned : fallback;
+}
+
+/**
+ * Clamps a number between min and max.
+ * @param {number} value input value
+ * @param {number} min minimum
+ * @param {number} max maximum
+ * @return {number} clamped value
+ */
+function clamp(value: number, min: number, max: number): number {
+  return Math.max(min, Math.min(max, value));
+}
+
+/**
+ * Normalizes unknown priority values to allowed enum values.
+ * @param {unknown} value incoming value
+ * @return {GoalPriority} normalized priority
+ */
+function normalizePriority(value: unknown): GoalPriority {
+  const normalized = asString(value, "medium").toLowerCase();
+  if (normalized === "high") return "high";
+  if (normalized === "low") return "low";
+  return "medium";
+}
+
+/**
+ * Normalizes unknown category values to supported categories.
+ * @param {unknown} value incoming value
+ * @return {string} normalized category
+ */
+function normalizeCategory(value: unknown): string {
+  const normalized = asString(value, "personal").toLowerCase();
+  const isAllowedCategory = ALLOWED_CATEGORIES.includes(
+    normalized as (typeof ALLOWED_CATEGORIES)[number]
+  );
+  if (isAllowedCategory) {
+    return normalized;
+  }
+  return "personal";
+}
+
+/**
+ * Removes optional fenced markdown wrappers from JSON payloads.
+ * @param {string} text raw model response
+ * @return {string} unfenced JSON text
+ */
+function stripJsonCodeFences(text: string): string {
+  return text
+    .replace(/^```(?:json)?\s*/i, "")
+    .replace(/\s*```$/, "")
+    .trim();
+}
+
+/**
+ * Maps unknown runtime errors into user-safe callable errors.
+ * @param {unknown} error any thrown value
+ * @return {functions.https.HttpsError} mapped error
+ */
+function toAIFunctionError(error: unknown): functions.https.HttpsError {
+  if (error instanceof functions.https.HttpsError) {
+    return error;
+  }
+
+  const message = error instanceof Error ? error.message : String(error);
+  const lower = message.toLowerCase();
+
+  if (
+    lower.includes("rate") ||
+    lower.includes("quota") ||
+    lower.includes("resource_exhausted") ||
+    lower.includes("429")
+  ) {
+    return new functions.https.HttpsError(
+      "resource-exhausted",
+      "AI quota is temporarily exhausted. Please retry shortly."
+    );
+  }
+
+  if (lower.includes("invalid api key") || lower.includes("unauthorized")) {
+    return new functions.https.HttpsError(
+      "failed-precondition",
+      "AI service credentials are misconfigured on the server."
+    );
+  }
+
+  return new functions.https.HttpsError(
+    "internal",
+    "AI request failed unexpectedly."
+  );
+}
+
+/**
+ * Calls Groq and enforces JSON object output.
+ * @param {string} systemPrompt system instructions
+ * @param {string} userPrompt user request payload
+ * @param {number} maxTokens completion token cap
+ * @param {number} temperature sampling temperature
+ * @return {Promise<Record<string, unknown>>} parsed JSON object
+ */
+async function callGroqJson(
+  systemPrompt: string,
+  userPrompt: string,
+  maxTokens: number,
+  temperature: number
+): Promise<Record<string, unknown>> {
+  const groq = new Groq({apiKey: groqApiKey.value()});
+
+  const completion = await groq.chat.completions.create({
+    model: GROQ_MODEL_FAST,
+    messages: [
+      {role: "system", content: systemPrompt},
+      {role: "user", content: userPrompt},
+    ],
+    max_tokens: maxTokens,
+    temperature,
+    response_format: {type: "json_object"},
+  });
+
+  const raw = completion.choices[0]?.message?.content;
+  if (!raw) {
+    throw new functions.https.HttpsError(
+      "internal",
+      "AI returned an empty response."
+    );
+  }
+
+  try {
+    return JSON.parse(stripJsonCodeFences(raw)) as Record<string, unknown>;
+  } catch (error) {
+    throw new functions.https.HttpsError(
+      "internal",
+      "AI returned malformed JSON.",
+      error as Record<string, unknown>
+    );
+  }
+}
+
+/**
+ * Small non-cryptographic hash to build cache keys.
+ * @param {string} input raw key input
+ * @return {string} short hash
+ */
+function hashString(input: string): string {
+  let hash = 2166136261;
+  for (let i = 0; i < input.length; i += 1) {
+    hash ^= input.charCodeAt(i);
+    hash +=
+      (hash << 1) +
+      (hash << 4) +
+      (hash << 7) +
+      (hash << 8) +
+      (hash << 24);
+  }
+  return (hash >>> 0).toString(36);
+}
+
+/**
+ * Builds a compact signature for personalization context.
+ * @param {unknown} existingGoals incoming goals context
+ * @return {string} deterministic signature
+ */
+function buildGoalContextSignature(existingGoals: unknown): string {
+  if (!Array.isArray(existingGoals) || existingGoals.length === 0) {
+    return "default";
+  }
+
+  const goals = existingGoals.slice(0, 8);
+  const categoryCount: Record<string, number> = {};
+  const priorityCount: Record<string, number> = {};
+
+  goals.forEach((goal) => {
+    const item = asRecord(goal);
+    if (!item) return;
+
+    const category = normalizeCategory(item.category);
+    const priority = normalizePriority(item.priority);
+
+    categoryCount[category] = (categoryCount[category] || 0) + 1;
+    priorityCount[priority] = (priorityCount[priority] || 0) + 1;
+  });
+
+  const categoryPart = Object.entries(categoryCount)
+    .sort((a, b) => a[0].localeCompare(b[0]))
+    .map(([category, count]) => `${category}:${count}`)
+    .join("|");
+
+  const priorityPart = Object.entries(priorityCount)
+    .sort((a, b) => a[0].localeCompare(b[0]))
+    .map(([priority, count]) => `${priority}:${count}`)
+    .join("|");
+
+  return hashString(`${categoryPart}__${priorityPart}`);
+}
+
+/**
+ * Creates a stable Firestore cache document ID.
+ * @param {string} scope logical cache scope
+ * @param {string} key cache key
+ * @return {string} doc id
+ */
+function cacheDocId(scope: string, key: string): string {
+  return `${scope}_${key}`;
+}
+
+/**
+ * Reads cached payload if it exists and is still fresh.
+ * @param {string} scope cache scope
+ * @param {string} key cache key
+ * @return {Promise<T | null>} cached payload or null
+ */
+async function readCache<T>(scope: string, key: string): Promise<T | null> {
+  const db = admin.firestore();
+  const ref = db.collection(CACHE_COLLECTION).doc(cacheDocId(scope, key));
+  const snap = await ref.get();
+
+  if (!snap.exists) return null;
+  const data = snap.data();
+  if (!data) return null;
+
+  const expiresRaw = data.expiresAt;
+  const expiresAtMs =
+    expiresRaw instanceof admin.firestore.Timestamp ?
+      expiresRaw.toMillis() :
+      typeof expiresRaw === "number" ? expiresRaw : 0;
+
+  if (!expiresAtMs || expiresAtMs <= Date.now()) {
+    return null;
+  }
+
+  return data.payload as T;
+}
+
+/**
+ * Writes payload to Firestore cache with expiration.
+ * @param {string} scope cache scope
+ * @param {string} key cache key
+ * @param {T} payload payload to cache
+ * @param {number} ttlMs ttl in milliseconds
+ */
+async function writeCache<T>(
+  scope: string,
+  key: string,
+  payload: T,
+  ttlMs: number
+): Promise<void> {
+  const db = admin.firestore();
+  const ref = db.collection(CACHE_COLLECTION).doc(cacheDocId(scope, key));
+  const expiresAt = admin.firestore.Timestamp.fromMillis(Date.now() + ttlMs);
+
+  await ref.set({
+    payload,
+    expiresAt,
+    updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+  }, {merge: true});
+}
+
+/**
+ * Builds a safe goal template from unknown model output.
+ * @param {unknown} value raw model item
+ * @param {number} index item index used for fallback id
+ * @return {GoalTemplate} sanitized goal
+ */
+function normalizeGoalTemplate(value: unknown, index: number): GoalTemplate {
+  const item = asRecord(value) || {};
+  const fallbackSteps = [
+    "Pick one tiny first step",
+    "Set a 10-minute timer",
+    "Complete the step now",
+    "Plan tomorrow's next step",
+  ];
+
+  return {
+    title: asString(item.title, `Action Goal ${index + 1}`).slice(0, 80),
+    description: asString(
+      item.description,
+      "Start with a tiny step and build momentum through consistency."
+    ).slice(0, 280),
+    category: normalizeCategory(item.category),
+    priority: normalizePriority(item.priority),
+    subtasks: asStringArray(item.subtasks, fallbackSteps).slice(0, 5),
+    emoji: asString(item.emoji, "✨"),
+  };
+}
+
+/**
+ * Deduplicates goals by title and limits the list size.
+ * @param {GoalTemplate[]} goals incoming goals
+ * @param {number} maxSize max result size
+ * @return {GoalTemplate[]} deduplicated goals
+ */
+function uniqueGoalsByTitle(
+  goals: GoalTemplate[],
+  maxSize: number
+): GoalTemplate[] {
+  const seen = new Set<string>();
+  const unique: GoalTemplate[] = [];
+
+  goals.forEach((goal) => {
+    const key = goal.title.toLowerCase().trim();
+    if (!key || seen.has(key) || unique.length >= maxSize) return;
+    seen.add(key);
+    unique.push(goal);
+  });
+
+  return unique;
+}
+
+/**
+ * Generates multiple personalized goals, optionally from cache.
+ * @param {unknown} existingGoals goal context from caller
+ * @param {number} requestedBatchSize number of goals to generate
+ * @param {boolean} forceFresh bypass cache when true
+ * @return {Promise<GoalTemplate[]>} generated goals
+ */
+async function generatePersonalizedGoalBatch(
+  existingGoals: unknown,
+  requestedBatchSize: number,
+  forceFresh = false
+): Promise<GoalTemplate[]> {
+  const batchSize = clamp(requestedBatchSize, 3, 8);
+  const contextGoals = Array.isArray(existingGoals) ?
+    existingGoals.slice(0, 8) :
+    [];
+  const signature = `${buildGoalContextSignature(contextGoals)}_${batchSize}`;
+
+  if (!forceFresh) {
+    const cached = await readCache<{goals: GoalTemplate[]}>(
+      "inspire_batch",
+      signature
+    );
+    if (cached?.goals?.length) {
+      return uniqueGoalsByTitle(cached.goals, batchSize);
+    }
+  }
+
+  const contextLines = contextGoals
+    .map((goal) => {
+      const item = asRecord(goal);
+      if (!item) return "";
+      const title = asString(item.title, "Untitled Goal").slice(0, 60);
+      const category = normalizeCategory(item.category);
+      const priority = normalizePriority(item.priority);
+      return `- ${title} (${category}, ${priority})`;
+    })
+    .filter((line) => line.length > 0)
+    .join("\n");
+
+  const userContextHint = contextLines ?
+    `Use this user context:\n${contextLines}` :
+    "No prior goals provided.";
+
+  const parsed = await callGroqJson(
+    "You are a practical life coach for Delayn't. " +
+      "Return only valid JSON.",
+    "Generate " + batchSize + " unique, inspiring, realistic goals. " +
+      "Allowed categories: health, career, education, finance, " +
+      "relationships, creativity, travel, personal. " +
+      "Each goal must include title, description, category, priority, " +
+      "subtasks (4-5), emoji. " +
+      "JSON shape: {\"goals\":[{" +
+      "\"title\":\"...\",\"description\":\"...\",\"category\":\"...\", " +
+      "\"priority\":\"high|medium|low\"," +
+      "\"subtasks\":[\"...\"],\"emoji\":\"...\"}" +
+      "]}. " +
+      userContextHint,
+    2600,
+    0.75
+  );
+
+  const goalsRaw = Array.isArray(parsed.goals) ? parsed.goals : [];
+  const normalized = goalsRaw
+    .slice(0, batchSize)
+    .map((goal, index) => normalizeGoalTemplate(goal, index));
+
+  const deduped = uniqueGoalsByTitle(normalized, batchSize);
+
+  if (!deduped.length) {
+    throw new functions.https.HttpsError(
+      "internal",
+      "AI did not return valid goal suggestions."
+    );
+  }
+
+  const payload = {goals: deduped};
+  await writeCache(
+    "inspire_batch",
+    signature,
+    payload,
+    INSPIRE_BATCH_CACHE_TTL_MS
+  );
+
+  return deduped;
+}
 
 // =============================================
 // EXISTING: Generate Random Goal (Groq)
@@ -14,7 +472,7 @@ const geminiApiKey = defineSecret("GEMINI_API_KEY");
 
 export const generateRandomGoal = functions
   .runWith({secrets: [groqApiKey]})
-  .https.onCall(async (data, context) => {
+  .https.onCall(async (_data, context) => {
     if (!context.auth) {
       throw new functions.https.HttpsError(
         "unauthenticated",
@@ -23,49 +481,19 @@ export const generateRandomGoal = functions
     }
 
     try {
-      const groq = new Groq({apiKey: groqApiKey.value()});
+      const generatedData = await callGroqJson(
+        "You are the Delayn't AI coach-a warm, non-judgmental companion. " +
+          "Return only valid JSON.",
+        "Give me one surprise micro-goal to break procrastination now. " +
+          "JSON shape: {\"title\":\"...\",\"description\":\"...\", " +
+          "\"category\":\"health|career|education|finance|relationships|" +
+          "creativity|travel|personal\", " +
+          "\"priority\":\"high|medium|low\"," +
+          "\"subtasks\":[\"...\"],\"emoji\":\"...\"}",
+        700,
+        0.7
+      );
 
-      const systemPrompt = "You are the Delayn't AI coach—a warm, " +
-        "non-judgmental, encouraging companion.\n" +
-        "Your objective is to generate a single, highly actionable, " +
-        "achievable goal tailored to an app user dealing with " +
-        "procrastination.\n" +
-        "The goal should be small enough to begin immediately. " +
-        "Create 3 to 5 bite-sized subtasks. Use calming language. " +
-        "Avoid harsh productivity jargon.\n" +
-        "Return ONLY valid JSON matching this schema:\n" +
-        "{\n" +
-        "  \"title\": \"string\",\n" +
-        "  \"description\": \"string\",\n" +
-        "  \"category\": \"personal\" | \"work\" " +
-        "| \"health\" | \"learning\",\n" +
-        "  \"priority\": \"high\" | \"medium\" | \"low\",\n" +
-        "  \"subtasks\": [\"string\"]\n" +
-        "}";
-
-      const completion = await groq.chat.completions.create({
-        messages: [
-          {role: "system", content: systemPrompt},
-          {
-            role: "user",
-            content: "Give me a surprise micro-goal to break " +
-              "my procrastination right now.",
-          },
-        ],
-        model: "llama3-8b-8192",
-        temperature: 0.7,
-        response_format: {type: "json_object"},
-      });
-
-      const rawContent = completion.choices[0]?.message?.content;
-      if (!rawContent) {
-        throw new functions.https.HttpsError(
-          "internal",
-          "AI returned empty response."
-        );
-      }
-
-      const generatedData = JSON.parse(rawContent);
       return {id: `ai_${Date.now()}`, ...generatedData};
     } catch (error) {
       console.error("Error generating goal with AI:", error);
@@ -78,13 +506,182 @@ export const generateRandomGoal = functions
   });
 
 // =============================================
-// NEW: Weekly Discover Content Refresh
+// NEW: Unified AI callable endpoint (Groq)
 // =============================================
 
-const GEMINI_MODEL = "gemini-2.5-flash";
-const GEMINI_URL =
-  "https://generativelanguage.googleapis.com/v1beta/models/" +
-  `${GEMINI_MODEL}:generateContent`;
+export const aiGenerateContent = functions
+  .runWith({secrets: [groqApiKey], timeoutSeconds: 90, memory: "256MB"})
+  .https.onCall(async (data) => {
+    const action = asString(data?.action);
+    if (!action) {
+      throw new functions.https.HttpsError(
+        "invalid-argument",
+        "Missing required field: action."
+      );
+    }
+
+    const validActions = [
+      "quote",
+      "inspireGoal",
+      "inspireGoalBatch",
+      "discoverSuggestions",
+      "chat",
+    ];
+
+    if (!validActions.includes(action)) {
+      throw new functions.https.HttpsError(
+        "invalid-argument",
+        "Unsupported action requested."
+      );
+    }
+
+    try {
+      if (action === "quote") {
+        const cached = await readCache<{text: string; author: string}>(
+          "quote",
+          "global"
+        );
+        if (cached) return cached;
+
+        const parsed = await callGroqJson(
+          "You are a motivational writing assistant for Delayn't. " +
+            "Return only valid JSON.",
+          "Generate one short inspiring quote about taking action against " +
+            "procrastination. " +
+            "JSON shape: {\"text\":\"...\",\"author\":\"...\"}. " +
+            "If it is original, use author as Original.",
+          260,
+          0.8
+        );
+
+        const quote = {
+          text: asString(
+            parsed.text,
+            "Small steps every day lead to big changes."
+          ),
+          author: asString(parsed.author, "Original"),
+        };
+
+        await writeCache("quote", "global", quote, QUOTE_CACHE_TTL_MS);
+        return quote;
+      }
+
+      if (action === "inspireGoal") {
+        const goals = await generatePersonalizedGoalBatch(
+          data?.existingGoals,
+          3,
+          Boolean(data?.forceFresh)
+        );
+        const first = goals[0] || normalizeGoalTemplate({}, 0);
+        return first;
+      }
+
+      if (action === "inspireGoalBatch") {
+        const batchSize = clamp(Number(data?.batchSize || 6), 3, 8);
+        const goals = await generatePersonalizedGoalBatch(
+          data?.existingGoals,
+          batchSize,
+          Boolean(data?.forceFresh)
+        );
+        return {goals};
+      }
+
+      if (action === "discoverSuggestions") {
+        const cached = await readCache<Record<string, unknown>>(
+          "discover_suggestions",
+          "global"
+        );
+        if (cached) return cached;
+
+        const parsed = await callGroqJson(
+          "You create engaging discovery content for Delayn't. " +
+            "Return only valid JSON.",
+          "Return JSON with keys countries, meditations, studyTopics, " +
+            "careers, workouts, financeTips. " +
+            "Each key should contain 5-8 fresh suggestions with concise " +
+            "fields similar to a self-improvement catalog.",
+          3000,
+          0.85
+        );
+
+        await writeCache(
+          "discover_suggestions",
+          "global",
+          parsed,
+          DISCOVER_CACHE_TTL_MS
+        );
+        return parsed;
+      }
+
+      const userMessage = asString(data?.userMessage);
+      if (!userMessage) {
+        throw new functions.https.HttpsError(
+          "invalid-argument",
+          "Missing required field: userMessage."
+        );
+      }
+
+      const contextText = asString(data?.context);
+      const userPrompt =
+        "User message: " + userMessage + "\n" +
+        (contextText ? `Context: ${contextText}\n` : "") +
+        "Return JSON: {\"text\":\"2-4 sentence helpful reply\", " +
+        "\"goalSuggestion\":null|{\"title\":\"max 50 chars\", " +
+        "\"description\":\"max 200 chars\",\"category\":" +
+        "\"health|career|education|finance|relationships|" +
+        "creativity|travel|personal\", " +
+        "\"priority\":\"high|medium|low\",\"subtasks\":[\"Step 1\", " +
+        "\"Step 2\",\"Step 3\",\"Step 4\"]}}.";
+
+      const parsed = await callGroqJson(
+        "You are a friendly, concise, non-judgmental AI coach in Delayn't. " +
+          "Always respond in warm, practical language. Return only JSON.",
+        userPrompt,
+        1200,
+        0.7
+      );
+
+      const goalSuggestionRaw = asRecord(parsed.goalSuggestion);
+      if (!goalSuggestionRaw) {
+        return {
+          text: asString(
+            parsed.text,
+            "I am here to help. What would you like to improve today?"
+          ),
+          goalSuggestion: null,
+        };
+      }
+
+      return {
+        text: asString(
+          parsed.text,
+          "I am here to help. What would you like to improve today?"
+        ),
+        goalSuggestion: {
+          title: asString(goalSuggestionRaw.title, "Take one small step today"),
+          description: asString(
+            goalSuggestionRaw.description,
+            "A tiny action now can build confidence and momentum."
+          ),
+          category: normalizeCategory(goalSuggestionRaw.category),
+          priority: normalizePriority(goalSuggestionRaw.priority),
+          subtasks: asStringArray(goalSuggestionRaw.subtasks, [
+            "Define one clear action",
+            "Set a 10-minute timer",
+            "Complete the first step",
+            "Reflect and plan the next step",
+          ]).slice(0, 4),
+        },
+      };
+    } catch (error) {
+      functions.logger.error("aiGenerateContent failed", error);
+      throw toAIFunctionError(error);
+    }
+  });
+
+// =============================================
+// NEW: Weekly Discover Content Refresh
+// =============================================
 
 /**
  * Returns the ISO week identifier for the current date.
@@ -101,42 +698,6 @@ function getWeekId(): string {
     (((d.getTime() - yearStart.getTime()) / 86400000) + 1) / 7
   );
   return `${d.getUTCFullYear()}-W${String(weekNo).padStart(2, "0")}`;
-}
-
-/**
- * Calls the Gemini API with a prompt and returns the response text.
- * @param {string} apiKey - The Gemini API key
- * @param {string} prompt - The prompt to send
- * @return {Promise<string>} The response text
- */
-async function callGemini(apiKey: string, prompt: string): Promise<string> {
-  const url = `${GEMINI_URL}?key=${encodeURIComponent(apiKey)}`;
-  const response = await fetch(url, {
-    method: "POST",
-    headers: {"Content-Type": "application/json"},
-    body: JSON.stringify({
-      contents: [{parts: [{text: prompt}]}],
-      generationConfig: {
-        temperature: 0.9,
-        maxOutputTokens: 8192,
-        responseMimeType: "application/json",
-      },
-    }),
-  });
-
-  if (!response.ok) {
-    const errorBody = await response.text();
-    throw new Error(`Gemini API error ${response.status}: ${errorBody}`);
-  }
-
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const data = await response.json() as any;
-  const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
-  if (!text) throw new Error("Empty response from Gemini");
-  return text
-    .replace(/^```(?:json)?\s*/i, "")
-    .replace(/\s*```$/, "")
-    .trim();
 }
 
 const DISCOVER_PROMPT =
@@ -190,12 +751,9 @@ const DISCOVER_PROMPT =
   "highly actionable `steps`, `benefits`, and `tips` for EVERY item!";
 
 /**
- * Generates weekly discover content using Gemini and stores in Firestore.
- * @param {string} apiKey - The Gemini API key
+ * Generates weekly discover content using Groq and stores in Firestore.
  */
-async function generateAndStoreWeeklyDiscover(
-  apiKey: string
-): Promise<void> {
+async function generateAndStoreWeeklyDiscover(): Promise<void> {
   const db = admin.firestore();
   const weekId = getWeekId();
 
@@ -203,8 +761,13 @@ async function generateAndStoreWeeklyDiscover(
     `Generating weekly discover content for week ${weekId}`
   );
 
-  const result = await callGemini(apiKey, DISCOVER_PROMPT);
-  const parsed = JSON.parse(result);
+  const parsed = await callGroqJson(
+    "You generate weekly discover content for Delayn't. " +
+      "Return only valid JSON.",
+    DISCOVER_PROMPT,
+    5000,
+    0.9
+  );
 
   // Validate structure
   if (
@@ -216,7 +779,7 @@ async function generateAndStoreWeeklyDiscover(
   }
 
   await db.doc("weeklyDiscover/current").set({
-    categories: parsed.categories,
+    categories: parsed.categories as unknown[],
     weekId,
     generatedAt: admin.firestore.FieldValue.serverTimestamp(),
   });
@@ -229,15 +792,15 @@ async function generateAndStoreWeeklyDiscover(
 
 /**
  * Scheduled Cloud Function: runs every Monday at 00:00 UTC.
- * Generates fresh discover page content via Gemini and writes
+ * Generates fresh discover page content via Groq and writes
  * to Firestore.
  */
 export const refreshWeeklyDiscover = functions
-  .runWith({secrets: [geminiApiKey], timeoutSeconds: 120, memory: "256MB"})
+  .runWith({secrets: [groqApiKey], timeoutSeconds: 120, memory: "256MB"})
   .pubsub.schedule("0 0 * * 1") // Every Monday at 00:00 UTC
   .timeZone("UTC")
   .onRun(async () => {
-    await generateAndStoreWeeklyDiscover(geminiApiKey.value());
+    await generateAndStoreWeeklyDiscover();
   });
 
 /**
@@ -245,7 +808,7 @@ export const refreshWeeklyDiscover = functions
  * Useful for testing or forcing a refresh outside the weekly schedule.
  */
 export const triggerWeeklyDiscover = functions
-  .runWith({secrets: [geminiApiKey], timeoutSeconds: 120, memory: "256MB"})
+  .runWith({secrets: [groqApiKey], timeoutSeconds: 120, memory: "256MB"})
   .https.onCall(async (_data, context) => {
     if (!context.auth) {
       throw new functions.https.HttpsError(
@@ -253,6 +816,6 @@ export const triggerWeeklyDiscover = functions
         "Must be logged in."
       );
     }
-    await generateAndStoreWeeklyDiscover(geminiApiKey.value());
+    await generateAndStoreWeeklyDiscover();
     return {success: true, weekId: getWeekId()};
   });

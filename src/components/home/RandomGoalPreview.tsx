@@ -1,7 +1,13 @@
-import React from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, Modal } from 'react-native';
+import React, { useEffect } from 'react';
+import { View, Text, StyleSheet, TouchableOpacity, Modal, ActivityIndicator } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import Animated, { FadeInUp } from 'react-native-reanimated';
+import Animated, {
+    FadeInUp,
+    useAnimatedStyle,
+    useSharedValue,
+    withRepeat,
+    withTiming,
+} from 'react-native-reanimated';
 import { RandomGoalTemplate } from '../../data/randomGoals';
 import { categoryColors, getPriorityColor } from '../../theme/colors';
 import { IconSymbol, getCategoryIcon } from '../index';
@@ -14,6 +20,7 @@ interface RandomGoalPreviewProps {
     onClose: () => void;
     theme: any;
     isPopular?: boolean;
+    isRetrying?: boolean;
 }
 
 export const RandomGoalPreview = React.memo(({
@@ -23,10 +30,25 @@ export const RandomGoalPreview = React.memo(({
     onRetry,
     onClose,
     theme,
-    isPopular
+    isPopular,
+    isRetrying = false,
 }: RandomGoalPreviewProps) => {
     if (!goalTemplate) return null;
     const categoryColor = categoryColors[goalTemplate.category as keyof typeof categoryColors] || categoryColors.personal;
+    const thinkingPulse = useSharedValue(1);
+
+    useEffect(() => {
+        if (isRetrying) {
+            thinkingPulse.value = withRepeat(withTiming(1.06, { duration: 650 }), -1, true);
+            return;
+        }
+
+        thinkingPulse.value = withTiming(1, { duration: 220 });
+    }, [isRetrying, thinkingPulse]);
+
+    const thinkingStyle = useAnimatedStyle(() => ({
+        transform: [{ scale: thinkingPulse.value }],
+    }));
 
     return (
         <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
@@ -47,6 +69,19 @@ export const RandomGoalPreview = React.memo(({
                     <View style={[styles.previewIconContainer, { backgroundColor: categoryColor.bg }]}>
                         <IconSymbol name={getCategoryIcon(goalTemplate.category)} size={32} color={categoryColor.icon} />
                     </View>
+
+                    {isRetrying && (
+                        <Animated.View
+                            style={[
+                                styles.thinkingBanner,
+                                thinkingStyle,
+                                { backgroundColor: theme.surfaceSubtle, borderColor: theme.border },
+                            ]}
+                        >
+                            <Ionicons name="sparkles-outline" size={14} color={theme.primary} />
+                            <Text style={[styles.thinkingBannerText, { color: theme.textSecondary }]}>Thinking of another option...</Text>
+                        </Animated.View>
+                    )}
 
                     <View style={styles.titleContainer}>
                         <Text style={[styles.previewTitle, { color: theme.text }]}>{goalTemplate.title}</Text>
@@ -88,18 +123,32 @@ export const RandomGoalPreview = React.memo(({
 
                     <View style={styles.previewButtons}>
                         <TouchableOpacity
-                            style={[styles.previewSecondaryButton, { backgroundColor: theme.surfaceSubtle }]}
+                            style={[
+                                styles.previewSecondaryButton,
+                                { backgroundColor: theme.surfaceSubtle },
+                                isRetrying && styles.buttonDisabled,
+                            ]}
                             onPress={onRetry}
+                            disabled={isRetrying}
                         >
-                            <Ionicons name="refresh" size={16} color={theme.textSecondary} />
+                            {isRetrying ? (
+                                <ActivityIndicator size="small" color={theme.textSecondary} />
+                            ) : (
+                                <Ionicons name="refresh" size={16} color={theme.textSecondary} />
+                            )}
                             <Text style={[styles.previewSecondaryButtonText, { color: theme.textSecondary }]}>
-                                Another
+                                {isRetrying ? 'Thinking...' : 'Try another'}
                             </Text>
                         </TouchableOpacity>
 
                         <TouchableOpacity
-                            style={[styles.previewPrimaryButton, { backgroundColor: theme.primary }]}
+                            style={[
+                                styles.previewPrimaryButton,
+                                { backgroundColor: theme.primary },
+                                isRetrying && styles.buttonDisabled,
+                            ]}
                             onPress={onApprove}
+                            disabled={isRetrying}
                         >
                             <Ionicons name="checkmark" size={16} color="#FFFFFF" />
                             <Text style={styles.previewPrimaryButtonText}>Add this</Text>
@@ -143,6 +192,21 @@ const styles = StyleSheet.create({
         justifyContent: 'center',
         marginBottom: 16,
         alignSelf: 'center',
+    },
+    thinkingBanner: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        borderWidth: 1,
+        borderRadius: 999,
+        paddingVertical: 6,
+        paddingHorizontal: 12,
+        gap: 6,
+        marginBottom: 10,
+        alignSelf: 'center',
+    },
+    thinkingBannerText: {
+        fontSize: 12,
+        fontWeight: '600',
     },
     titleContainer: {
         alignItems: 'center',
@@ -246,6 +310,9 @@ const styles = StyleSheet.create({
     previewSecondaryButtonText: {
         fontSize: 16,
         fontWeight: '600',
+    },
+    buttonDisabled: {
+        opacity: 0.6,
     },
 });
 

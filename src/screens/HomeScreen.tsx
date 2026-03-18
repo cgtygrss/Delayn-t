@@ -14,7 +14,7 @@
  * - Encouraging language, never judgmental
  */
 
-import React, { useState, useCallback, useEffect } from 'react';
+import React, { useState, useCallback, useEffect, useRef } from 'react';
 import {
   View,
   Text,
@@ -24,6 +24,7 @@ import {
   RefreshControl,
   Dimensions,
   Modal,
+  ActivityIndicator,
   Alert,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -50,7 +51,7 @@ import { usePremium } from '../context/PremiumContext';
 import { useTheme } from '../context/ThemeContext';
 import { useAuth } from '../context/AuthContext';
 import { getRandomGoal, RandomGoalTemplate } from '../data/randomGoals';
-import { generateMotivationalQuote, generateInspireGoal, isAIAvailable, AIGoalTemplate } from '../services/aiService';
+import { generateMotivationalQuote, generateInspireGoal, isAIAvailable, prefetchInspireGoals } from '../services/aiService';
 import {
   QuoteCard,
   StreakCard,
@@ -78,6 +79,20 @@ const defaultQuotes: Quote[] = [
 
 const getRandomQuote = (quoteList: Quote[]) => quoteList[Math.floor(Math.random() * quoteList.length)];
 
+const THINKING_MESSAGES_PRIMARY = [
+  'Finding a goal that fits your momentum...',
+  'Mixing practical ideas with motivation...',
+  'Designing your next small win...',
+];
+
+const THINKING_MESSAGES_RETRY = [
+  'Trying a new angle for you...',
+  'Building another fresh idea...',
+  'Tuning it to your current journey...',
+];
+
+const MIN_THINKING_VISIBLE_MS = 650;
+
 
 
 const HomeScreen = ({ navigation }: { navigation?: any }) => {
@@ -100,6 +115,39 @@ const HomeScreen = ({ navigation }: { navigation?: any }) => {
   const [showRandomGoalPreview, setShowRandomGoalPreview] = useState(false);
   const [randomGoalTemplate, setRandomGoalTemplate] = useState<RandomGoalTemplate | null>(null);
   const [isGeneratingGoal, setIsGeneratingGoal] = useState(false);
+  const [isRetryingGoal, setIsRetryingGoal] = useState(false);
+  const [goalThinkingText, setGoalThinkingText] = useState(THINKING_MESSAGES_PRIMARY[0]);
+  const thinkingIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
+
+  const stopThinkingAnimation = useCallback(() => {
+    if (thinkingIntervalRef.current) {
+      clearInterval(thinkingIntervalRef.current);
+      thinkingIntervalRef.current = null;
+    }
+  }, []);
+
+  const startThinkingAnimation = useCallback((messages: string[]) => {
+    stopThinkingAnimation();
+    let index = 0;
+    setGoalThinkingText(messages[index]);
+
+    thinkingIntervalRef.current = setInterval(() => {
+      index = (index + 1) % messages.length;
+      setGoalThinkingText(messages[index]);
+    }, 900);
+  }, [stopThinkingAnimation]);
+
+  const ensureMinimumThinkingTime = useCallback(async (startedAt: number) => {
+    const elapsed = Date.now() - startedAt;
+    if (elapsed >= MIN_THINKING_VISIBLE_MS) return;
+    await new Promise(resolve => setTimeout(resolve, MIN_THINKING_VISIBLE_MS - elapsed));
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      stopThinkingAnimation();
+    };
+  }, [stopThinkingAnimation]);
 
   const loadData = async () => {
     const goalsData = await StorageService.getGoals();
@@ -110,6 +158,13 @@ const HomeScreen = ({ navigation }: { navigation?: any }) => {
     setProfile(profileData);
     const today = new Date().toISOString().split('T')[0];
     setCheckedInToday(streakData.lastCheckIn === today);
+
+    if (isAIAvailable()) {
+      const recentGoals = goalsData
+        .slice(-5)
+        .map(g => ({ title: g.title, category: g.category, priority: g.priority }));
+      void prefetchInspireGoals(recentGoals);
+    }
 
     // 🌟 Load Dynamic Content
     try {
@@ -184,27 +239,34 @@ const HomeScreen = ({ navigation }: { navigation?: any }) => {
     }
 
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    const startedAt = Date.now();
+    startThinkingAnimation(THINKING_MESSAGES_PRIMARY);
     setIsGeneratingGoal(true);
 
-    // Try AI first, fall back to static random goals
-    if (isAIAvailable()) {
-      try {
-        const allGoals = await StorageService.getGoals();
-        const recentGoals = allGoals.slice(-5).map(g => ({ title: g.title, category: g.category, priority: g.priority }));
-        const aiGoal = await generateInspireGoal(recentGoals);
-        setRandomGoalTemplate(aiGoal);
-        setShowRandomGoalPreview(true);
-      } catch {
+    try {
+      // Try AI first, fall back to static random goals
+      if (isAIAvailable()) {
+        try {
+          const allGoals = await StorageService.getGoals();
+          const recentGoals = allGoals.slice(-5).map(g => ({ title: g.title, category: g.category, priority: g.priority }));
+          const aiGoal = await generateInspireGoal(recentGoals);
+          setRandomGoalTemplate(aiGoal);
+          setShowRandomGoalPreview(true);
+        } catch {
+          const template = getRandomGoal();
+          setRandomGoalTemplate(template);
+          setShowRandomGoalPreview(true);
+        }
+      } else {
         const template = getRandomGoal();
         setRandomGoalTemplate(template);
         setShowRandomGoalPreview(true);
       }
-    } else {
-      const template = getRandomGoal();
-      setRandomGoalTemplate(template);
-      setShowRandomGoalPreview(true);
+    } finally {
+      await ensureMinimumThinkingTime(startedAt);
+      setIsGeneratingGoal(false);
+      stopThinkingAnimation();
     }
-    setIsGeneratingGoal(false);
   };
 
   const handleApproveRandomGoal = async () => {
@@ -218,18 +280,30 @@ const HomeScreen = ({ navigation }: { navigation?: any }) => {
   };
 
   const handleRetryRandomGoal = async () => {
+    if (isRetryingGoal) return;
+
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    if (isAIAvailable()) {
-      try {
-        const allGoals = await StorageService.getGoals();
-        const recentGoals = allGoals.slice(-5).map(g => ({ title: g.title, category: g.category, priority: g.priority }));
-        const aiGoal = await generateInspireGoal(recentGoals);
-        setRandomGoalTemplate(aiGoal);
-        return;
-      } catch { /* fall through */ }
+    const startedAt = Date.now();
+    startThinkingAnimation(THINKING_MESSAGES_RETRY);
+    setIsRetryingGoal(true);
+
+    try {
+      if (isAIAvailable()) {
+        try {
+          const allGoals = await StorageService.getGoals();
+          const recentGoals = allGoals.slice(-5).map(g => ({ title: g.title, category: g.category, priority: g.priority }));
+          const aiGoal = await generateInspireGoal(recentGoals);
+          setRandomGoalTemplate(aiGoal);
+          return;
+        } catch { /* fall through */ }
+      }
+      const template = getRandomGoal();
+      setRandomGoalTemplate(template);
+    } finally {
+      await ensureMinimumThinkingTime(startedAt);
+      setIsRetryingGoal(false);
+      stopThinkingAnimation();
     }
-    const template = getRandomGoal();
-    setRandomGoalTemplate(template);
   };
 
   const activeGoals = goals.slice(0, 5);
@@ -411,7 +485,31 @@ const HomeScreen = ({ navigation }: { navigation?: any }) => {
         onClose={() => { setShowRandomGoalPreview(false); setRandomGoalTemplate(null); }}
         theme={theme}
         isPopular={randomGoalTemplate?.id ? popularGoalIds.includes(randomGoalTemplate.id) : false}
+        isRetrying={isRetryingGoal}
       />
+
+      <Modal
+        visible={isGeneratingGoal || isRetryingGoal}
+        transparent
+        animationType="fade"
+        onRequestClose={() => {}}
+      >
+        <View style={[styles.goalThinkingOverlay, { backgroundColor: theme.overlay }]}>
+          <Animated.View
+            entering={FadeInDown.springify()}
+            style={[styles.goalThinkingCard, { backgroundColor: theme.card }]}
+          >
+            <View style={[styles.goalThinkingIconWrap, { backgroundColor: theme.surfaceSubtle }]}> 
+              <Ionicons name="sparkles" size={26} color={theme.primary} />
+            </View>
+            <Text style={[styles.goalThinkingTitle, { color: theme.text }]}>Creating your next goal</Text>
+            <Text style={[styles.goalThinkingSubtitle, { color: theme.textSecondary }]}>
+              {goalThinkingText}
+            </Text>
+            <ActivityIndicator size="small" color={theme.primary} style={styles.goalThinkingSpinner} />
+          </Animated.View>
+        </View>
+      </Modal>
     </SafeAreaView>
   );
 };
@@ -740,6 +838,44 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
     padding: spacing['5'],
+  },
+
+  goalThinkingOverlay: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingHorizontal: spacing['6'],
+  },
+  goalThinkingCard: {
+    width: '100%',
+    maxWidth: 340,
+    borderRadius: borderRadius.xl,
+    paddingVertical: spacing['6'],
+    paddingHorizontal: spacing['5'],
+    alignItems: 'center',
+    ...shadows.lg,
+  },
+  goalThinkingIconWrap: {
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: spacing['3'],
+  },
+  goalThinkingTitle: {
+    fontSize: 18,
+    fontWeight: '700',
+    textAlign: 'center',
+    marginBottom: spacing['2'],
+  },
+  goalThinkingSubtitle: {
+    fontSize: 14,
+    textAlign: 'center',
+    lineHeight: 20,
+  },
+  goalThinkingSpinner: {
+    marginTop: spacing['4'],
   },
 
   // Achievement Popup

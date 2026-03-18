@@ -62,7 +62,7 @@ const AIAssistantScreen = ({ navigation }: { navigation?: any }) => {
       id: 'welcome',
       text: aiAvailable 
         ? "Hey there! 👋 I'm your AI assistant. I can help you find goals, give you motivation, suggest things to learn, places to visit, and more. What would you like to explore today?"
-        : "👋 AI features require a Gemini API key. Add GEMINI_API_KEY to your .env file to unlock AI-powered suggestions! Visit https://aistudio.google.com/apikey to get a free key.",
+        : "👋 AI is temporarily unavailable right now. Please check your internet connection and try again shortly.",
       isUser: false,
       timestamp: new Date(),
     };
@@ -168,7 +168,7 @@ const AIAssistantScreen = ({ navigation }: { navigation?: any }) => {
         </TouchableOpacity>
         <View style={styles.headerCenter}>
           <Text style={styles.headerTitle}>✨ AI Assistant</Text>
-          <Text style={styles.headerSubtitle}>Powered by Gemini</Text>
+          <Text style={styles.headerSubtitle}>Your goal coach</Text>
         </View>
         <View style={{ width: 24 }} />
       </LinearGradient>
@@ -267,7 +267,7 @@ const AIAssistantScreen = ({ navigation }: { navigation?: any }) => {
         <View style={[styles.inputContainer, { backgroundColor: theme.card, borderTopColor: theme.border }]}>
           <TextInput
             style={[styles.input, { color: theme.text, backgroundColor: theme.surfaceSubtle }]}
-            placeholder={aiAvailable ? "Ask me anything..." : "Add GEMINI_API_KEY to .env"}
+            placeholder={aiAvailable ? "Ask me anything..." : "AI service unavailable"}
             placeholderTextColor={theme.textTertiary}
             value={inputText}
             onChangeText={setInputText}

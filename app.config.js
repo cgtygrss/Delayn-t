@@ -60,8 +60,7 @@ export default {
       firebaseMessagingSenderId: process.env.FIREBASE_MESSAGING_SENDER_ID,
       firebaseAppId: process.env.FIREBASE_APP_ID,
       firebaseMeasurementId: process.env.FIREBASE_MEASUREMENT_ID,
-      // Gemini AI (Free tier) - Get your key at https://aistudio.google.com/apikey
-      geminiApiKey: process.env.GEMINI_API_KEY || process.env.EXPO_PUBLIC_GEMINI_API_KEY,
+      // AI provider keys stay server-side in Firebase Functions secrets.
       eas: {
         projectId: "f3b77929-f21f-47ee-891c-6a586c70044d"
       }
