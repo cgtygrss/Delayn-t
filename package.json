@@ -11,6 +11,9 @@
     "build:ios": "eas build --platform ios",
     "build:android": "eas build --platform android",
     "submit:ios": "eas submit --platform ios",
+    "mcp:firebase:setup": "npm --prefix mcp/firebase-server install",
+    "mcp:firebase:check": "npm --prefix mcp/firebase-server run check",
+    "mcp:firebase": "npm --prefix mcp/firebase-server start",
     "postinstall": "patch-package"
   },
   "dependencies": {

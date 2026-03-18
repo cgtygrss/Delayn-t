@@ -34,18 +34,66 @@ import { Ionicons } from '@expo/vector-icons';
 import { StorageService, Goal } from '../services/storage';
 import { useTheme } from '../context/ThemeContext';
 import { categoryColors } from '../theme/colors';
-import { spacing, borderRadius, shadows } from '../theme/spacing';
+import { spacing, borderRadius } from '../theme/spacing';
 import { Button, TextInput } from '../components';
 
 const categories = [
-  { id: 'health', label: 'Health', icon: 'fitness', color: categoryColors.health },
-  { id: 'career', label: 'Career', icon: 'briefcase', color: categoryColors.career },
-  { id: 'education', label: 'Learning', icon: 'book', color: categoryColors.education },
-  { id: 'finance', label: 'Finance', icon: 'wallet', color: categoryColors.finance },
-  { id: 'relationships', label: 'Relationships', icon: 'heart', color: categoryColors.relationships },
-  { id: 'creativity', label: 'Creative', icon: 'color-palette', color: categoryColors.creativity },
-  { id: 'travel', label: 'Travel', icon: 'airplane', color: categoryColors.travel },
-  { id: 'personal', label: 'Personal', icon: 'sparkles', color: categoryColors.personal },
+  {
+    id: 'health',
+    label: 'Health',
+    icon: 'fitness',
+    hint: 'Body and energy',
+    color: categoryColors.health,
+  },
+  {
+    id: 'career',
+    label: 'Career',
+    icon: 'briefcase',
+    hint: 'Work and growth',
+    color: categoryColors.career,
+  },
+  {
+    id: 'education',
+    label: 'Learning',
+    icon: 'book',
+    hint: 'Skills and study',
+    color: categoryColors.education,
+  },
+  {
+    id: 'finance',
+    label: 'Finance',
+    icon: 'wallet',
+    hint: 'Money and savings',
+    color: categoryColors.finance,
+  },
+  {
+    id: 'relationships',
+    label: 'Relationships',
+    icon: 'heart',
+    hint: 'Family and friends',
+    color: categoryColors.relationships,
+  },
+  {
+    id: 'creativity',
+    label: 'Creative',
+    icon: 'color-palette',
+    hint: 'Art and ideas',
+    color: categoryColors.creativity,
+  },
+  {
+    id: 'travel',
+    label: 'Travel',
+    icon: 'airplane',
+    hint: 'Trips and places',
+    color: categoryColors.travel,
+  },
+  {
+    id: 'personal',
+    label: 'Personal',
+    icon: 'sparkles',
+    hint: 'Mindset and habits',
+    color: categoryColors.personal,
+  },
 ];
 
 const priorities = [
@@ -189,41 +237,72 @@ const AddGoalScreen = ({ navigation }: { navigation?: any }) => {
             {/* Category Selection */}
             <Animated.View entering={FadeInDown.delay(200).springify()} style={styles.section}>
               <Text style={[styles.sectionLabel, { color: theme.text }]}>
-                Select a Category
+                Pick Your Goal Arena
               </Text>
+              <Text style={[styles.sectionHint, { color: theme.textTertiary }]}> 
+                Choose the area this goal belongs to. You can change it later.
+              </Text>
+
               <View style={styles.categoryGrid}>
-                {categories.map((category) => (
-                  <TouchableOpacity
+                {categories.map((category, index) => (
+                  <Animated.View
                     key={category.id}
-                    style={[
-                      styles.categoryItem,
-                      { 
-                        backgroundColor: selectedCategory === category.id 
-                          ? category.color.bg 
-                          : theme.card,
-                        borderColor: selectedCategory === category.id 
-                          ? category.color.icon 
-                          : theme.border,
-                      }
-                    ]}
-                    onPress={() => {
-                      setSelectedCategory(category.id);
-                      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-                    }}
-                    activeOpacity={0.7}
+                    entering={FadeInDown.delay(220 + index * 35).springify()}
+                    style={styles.categoryCardWrap}
                   >
-                    <Ionicons 
-                      name={category.icon as any} 
-                      size={24} 
-                      color={selectedCategory === category.id ? category.color.icon : theme.textSecondary} 
-                    />
-                    <Text style={[
-                      styles.categoryLabel, 
-                      { color: selectedCategory === category.id ? category.color.icon : theme.textSecondary }
-                    ]}>
-                      {category.label}
-                    </Text>
-                  </TouchableOpacity>
+                    <TouchableOpacity
+                      style={[
+                        styles.categoryCard,
+                        {
+                          backgroundColor:
+                            selectedCategory === category.id
+                              ? isDark
+                                ? category.color.darkBg
+                                : category.color.bg
+                              : theme.card,
+                          borderColor:
+                            selectedCategory === category.id ? category.color.icon : theme.border,
+                          borderWidth: selectedCategory === category.id ? 2.5 : 1.5,
+                          shadowColor: category.color.icon,
+                          shadowOpacity: selectedCategory === category.id ? 0.15 : 0.05,
+                          shadowRadius: selectedCategory === category.id ? 10 : 4,
+                          shadowOffset: { width: 0, height: selectedCategory === category.id ? 6 : 2 },
+                          elevation: selectedCategory === category.id ? 4 : 1,
+                          transform: [{ translateY: selectedCategory === category.id ? -2 : 0 }],
+                        },
+                      ]}
+                      onPress={() => {
+                        setSelectedCategory(category.id);
+                        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                      }}
+                      activeOpacity={0.8}
+                    >
+                      <View style={styles.categoryCardTopRow}>
+                        <View
+                          style={[
+                            styles.categoryIconBadge,
+                            {
+                              backgroundColor:
+                                selectedCategory === category.id ? category.color.icon : theme.surfaceSubtle,
+                            },
+                          ]}
+                        >
+                          <Ionicons
+                            name={category.icon as any}
+                            size={18}
+                            color={selectedCategory === category.id ? '#FFFFFF' : category.color.icon}
+                          />
+                        </View>
+                      </View>
+
+                      <Text style={[styles.categoryTitle, { color: theme.text }]} numberOfLines={1}>
+                        {category.label}
+                      </Text>
+                      <Text style={[styles.categoryHint, { color: theme.textTertiary }]} numberOfLines={2}>
+                        {category.hint}
+                      </Text>
+                    </TouchableOpacity>
+                  </Animated.View>
                 ))}
               </View>
             </Animated.View>
@@ -389,26 +468,60 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     marginBottom: spacing['3'],
   },
+  sectionHint: {
+    fontSize: 13,
+    lineHeight: 20,
+    marginTop: -spacing['1.5'],
+    marginBottom: spacing['3'],
+  },
   
   // Category Grid
   categoryGrid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: spacing['3'],
+    justifyContent: 'space-between',
   },
-  categoryItem: {
-    width: '47%',
+  categoryCardWrap: {
+    width: '48.5%',
+    marginBottom: spacing['3'],
+  },
+  categoryCard: {
     padding: spacing['4'],
+    borderWidth: 1.5,
+    borderRadius: borderRadius.xl,
+    height: 160,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  categoryCardTopRow: {
+    flexDirection: 'row',
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginBottom: spacing['2'],
+    width: '100%',
+  },
+  categoryIconBadge: {
+    width: 38,
+    height: 38,
+    borderRadius: 12,
     alignItems: 'center',
     justifyContent: 'center',
-    borderWidth: 2,
-    borderRadius: borderRadius.lg,
-    gap: spacing['2'],
   },
-  categoryLabel: {
-    fontSize: 14,
-    fontWeight: '600',
+  categoryTitle: {
+    fontSize: 15,
+    fontWeight: '700',
+    lineHeight: 20,
+    minHeight: 20,
+    marginBottom: spacing['0.5'],
     textAlign: 'center',
+    width: '100%',
+  },
+  categoryHint: {
+    fontSize: 12,
+    lineHeight: 18,
+    minHeight: 36,
+    textAlign: 'center',
+    width: '100%',
   },
   
   // Priority Selection
