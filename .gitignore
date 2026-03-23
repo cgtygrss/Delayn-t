@@ -14,6 +14,21 @@ web-build/
 *.key
 *.mobileprovision
 
+# React Native / Expo native generated files
+android/.gradle/
+android/local.properties
+android/**/build/
+android/build*/
+
+ios/Pods/
+ios/Pods*/
+ios/build/
+ios/build*/
+ios/DerivedData/
+ios/.xcode.env*.local
+ios/*.xcodeproj/xcuserdata/
+ios/*.xcworkspace/xcuserdata/
+
 # Metro
 .metro-health-check*
 

@@ -1303,7 +1303,7 @@ export const MINDFULNESS_ITEMS: DiscoverItem[] = [
   { id: 'mind_10', title: 'Stress Relief', emoji: '🧊', subtitle: 'Techniques to manage stress', meta: '15 min' },
 ];
 
-// ===========================================
+// ===========================================  
 // PRODUCTIVITY DATA
 // ===========================================
 

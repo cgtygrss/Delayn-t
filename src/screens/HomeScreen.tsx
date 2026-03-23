@@ -51,6 +51,7 @@ import { usePremium } from '../context/PremiumContext';
 import { useTheme } from '../context/ThemeContext';
 import { useAuth } from '../context/AuthContext';
 import { getRandomGoal, RandomGoalTemplate } from '../data/randomGoals';
+import { motivationalQuotes } from '../data/motivationalData';
 import { generateMotivationalQuote, generateInspireGoal, isAIAvailable, prefetchInspireGoals } from '../services/aiService';
 import {
   QuoteCard,
@@ -68,16 +69,26 @@ import { spacing, borderRadius, shadows } from '../theme/spacing';
 const { width } = Dimensions.get('window');
 
 // Warm, encouraging quotes - like advice from a kind friend
-const defaultQuotes: Quote[] = [
-  { id: '1', text: "Small steps every day lead to big changes.", author: "Your Future Self" },
-  { id: '2', text: "Progress, not perfection. You're doing great.", author: "A Friendly Reminder" },
-  { id: '3', text: "It's never too late to start something wonderful.", author: "Anonymous" },
-  { id: '4', text: "Be gentle with yourself. You're learning and growing.", author: "Self-Compassion" },
-  { id: '5', text: "Every expert was once a beginner. Keep going.", author: "Wise Words" },
-  { id: '6', text: "Your pace is perfect. Trust the process.", author: "Patience" },
-];
+const defaultQuotes: Quote[] = motivationalQuotes.map(quote => ({
+  id: quote.id,
+  text: quote.text,
+  author: quote.author,
+}));
 
-const getRandomQuote = (quoteList: Quote[]) => quoteList[Math.floor(Math.random() * quoteList.length)];
+function getWeekNumber(): number {
+  const now = new Date();
+  const start = new Date(now.getFullYear(), 0, 1);
+  const diff = now.getTime() - start.getTime();
+  return Math.ceil(diff / (7 * 24 * 60 * 60 * 1000));
+}
+
+function getWeeklyQuote(quoteList: Quote[]): Quote {
+  if (!quoteList.length) {
+    return { id: 'fallback_quote', text: 'Small steps every day lead to big changes.', author: 'Your Future Self' };
+  }
+  const weekNum = getWeekNumber();
+  return quoteList[weekNum % quoteList.length];
+}
 
 const THINKING_MESSAGES_PRIMARY = [
   'Finding a goal that fits your momentum...',
@@ -107,7 +118,7 @@ const HomeScreen = ({ navigation }: { navigation?: any }) => {
     weeklyCheckIns: [false, false, false, false, false, false, false]
   });
   const [profile, setProfile] = useState<UserProfile | null>(null);
-  const [quote, setQuote] = useState<Quote>(getRandomQuote(defaultQuotes));
+  const [quote, setQuote] = useState<Quote>(() => getWeeklyQuote(defaultQuotes));
   const [popularGoalIds, setPopularGoalIds] = useState<string[]>([]);
   const [refreshing, setRefreshing] = useState(false);
   const [checkedInToday, setCheckedInToday] = useState(false);
@@ -185,14 +196,14 @@ const HomeScreen = ({ navigation }: { navigation?: any }) => {
             text: q.text,
             author: q.author
           }));
-          setQuote(getRandomQuote(formattedQuotes));
+          setQuote(getWeeklyQuote(formattedQuotes));
         } else {
-          setQuote(getRandomQuote(defaultQuotes));
+          setQuote(getWeeklyQuote(defaultQuotes));
         }
       }
     } catch (error) {
       console.error('Error loading dynamic content:', error);
-      setQuote(getRandomQuote(defaultQuotes));
+      setQuote(getWeeklyQuote(defaultQuotes));
     }
   };
 

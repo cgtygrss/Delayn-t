@@ -9,7 +9,7 @@ const groqApiKey = defineSecret("GROQ_API_KEY");
 const GROQ_MODEL_FAST = "llama3-8b-8192";
 
 const CACHE_COLLECTION = "ai_cache";
-const QUOTE_CACHE_TTL_MS = 30 * 60 * 1000; // 30 min
+const QUOTE_CACHE_TTL_MS = 7 * 24 * 60 * 60 * 1000; // 7 days
 const INSPIRE_BATCH_CACHE_TTL_MS = 4 * 60 * 60 * 1000; // 4 hours
 const DISCOVER_CACHE_TTL_MS = 6 * 60 * 60 * 1000; // 6 hours
 
@@ -537,9 +537,10 @@ export const aiGenerateContent = functions
 
     try {
       if (action === "quote") {
+        const weekId = getWeekId();
         const cached = await readCache<{text: string; author: string}>(
           "quote",
-          "global"
+          weekId
         );
         if (cached) return cached;
 
@@ -562,7 +563,7 @@ export const aiGenerateContent = functions
           author: asString(parsed.author, "Original"),
         };
 
-        await writeCache("quote", "global", quote, QUOTE_CACHE_TTL_MS);
+        await writeCache("quote", weekId, quote, QUOTE_CACHE_TTL_MS);
         return quote;
       }
 

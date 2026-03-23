@@ -16,6 +16,7 @@ type GoalPriority = 'high' | 'medium' | 'low';
 
 const CACHE_PREFIX = '@ai_cache_';
 const CACHE_DURATION_SHORT = 60 * 60 * 1000; // 1 hour
+const CACHE_DURATION_WEEK = 7 * 24 * 60 * 60 * 1000; // 7 days
 const AI_CALL_TIMEOUT_MS = 12_000;
 const GOAL_POOL_MAX_AGE = 45 * 60 * 1000; // 45 min
 const GOAL_POOL_TARGET_SIZE = 6;
@@ -143,6 +144,15 @@ function buildGoalSignature(existingGoals?: InspireGoalContext[]): string {
 
 function poolCacheKey(signature: string): string {
   return `goal_pool_v2_${signature}`;
+}
+
+function getWeekId(date = new Date()): string {
+  const utcDate = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()));
+  const day = utcDate.getUTCDay() || 7;
+  utcDate.setUTCDate(utcDate.getUTCDate() + 4 - day);
+  const yearStart = new Date(Date.UTC(utcDate.getUTCFullYear(), 0, 1));
+  const weekNo = Math.ceil((((utcDate.getTime() - yearStart.getTime()) / 86400000) + 1) / 7);
+  return `${utcDate.getUTCFullYear()}-W${String(weekNo).padStart(2, '0')}`;
 }
 
 function toGoalTemplate(value: unknown, prefix = 'ai'): AIGoalTemplate | null {
@@ -389,7 +399,9 @@ export interface AIQuote {
 }
 
 export async function generateMotivationalQuote(): Promise<AIQuote> {
-  const cached = await getCached<AIQuote>('quote', CACHE_DURATION_SHORT);
+  const weekId = getWeekId();
+  const quoteCacheKey = `quote_${weekId}`;
+  const cached = await getCached<AIQuote>(quoteCacheKey, CACHE_DURATION_WEEK);
   if (cached) return cached;
 
   try {
@@ -399,7 +411,7 @@ export async function generateMotivationalQuote(): Promise<AIQuote> {
       text: asString(record?.text, 'Small steps every day lead to big changes.'),
       author: asString(record?.author, 'Original'),
     };
-    await setCache('quote', quote);
+    await setCache(quoteCacheKey, quote);
     return quote;
   } catch {
     return { text: 'Small steps every day lead to big changes.', author: 'Your Future Self' };
