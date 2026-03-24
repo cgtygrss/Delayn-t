@@ -191,56 +191,57 @@ export const lightTheme = {
 };
 
 // Dark Theme - Like a cozy evening with warm lighting
+// Muted and easy on the eyes — nothing should glow or flash
 export const darkTheme = {
-  // Backgrounds - deep but warm
-  background: '#1C1A18', // Warm dark, not harsh black
-  surface: '#252320',    // Elevated surfaces
-  surfaceElevated: '#2D2A28',
-  surfaceSubtle: '#353230',
-  surfaceLight: '#353230', // Legacy alias
+  // Backgrounds - warm mid-dark, not black
+  background: '#28251F', // Lifted warm brown-gray
+  surface: '#302D27',    // Elevated surfaces
+  surfaceElevated: '#383430',
+  surfaceSubtle: '#403C37',
+  surfaceLight: '#403C37', // Legacy alias
 
   // Cards
-  card: '#2D2A28',
-  cardPressed: '#353230',
+  card: '#332F2A',
+  cardPressed: '#403C37',
 
-  // Text - softer than pure white
-  text: '#F5F5F3',        // Warm white
-  textSecondary: '#A8A39D', // Soft warm gray
-  textTertiary: '#78726C',  // Muted warm gray
-  textMuted: '#78726C',     // Legacy alias
+  // Text - deliberately subdued, never glaring
+  text: '#D4D0CA',          // Muted warm white — easy on the eyes
+  textSecondary: '#9A958F', // Soft warm gray
+  textTertiary: '#6B665F',  // Muted warm gray
+  textMuted: '#6B665F',     // Legacy alias
   textInverse: '#1A1816',
 
-  // Primary - slightly softer in dark mode
-  primary: '#F78B74',     // Lighter coral for dark
-  primaryLight: 'rgba(247, 139, 116, 0.15)',
-  primaryLighter: 'rgba(247, 139, 116, 0.08)',
+  // Primary - desaturated coral, no glow
+  primary: '#C8796B',
+  primaryLight: 'rgba(200, 121, 107, 0.14)',
+  primaryLighter: 'rgba(200, 121, 107, 0.07)',
 
-  // Accents
-  secondary: '#7ABD8A',   // Lighter sage for dark
-  accent: '#F5BE5C',      // Lighter honey for dark
+  // Accents - muted so they don't compete with content
+  secondary: '#6A9E76',   // Muted sage
+  accent: '#C9A04E',      // Muted honey
 
-  // Status
-  success: '#4ADE9B',
-  warning: '#FCD34D',
-  error: '#FB7185',
+  // Status - softer tones, still distinguishable
+  success: '#5EAE82',
+  warning: '#C9A84A',
+  error: '#C4616C',
 
   // UI Elements
-  border: '#3D3A36',
-  borderSubtle: '#45413D',
-  divider: '#3D3A36',
+  border: '#353230',
+  borderSubtle: '#3D3A36',
+  divider: '#353230',
 
   // Input
-  inputBackground: '#353230',
-  inputBorder: '#45413D',
-  placeholder: '#78726C',
+  inputBackground: '#302D29',
+  inputBorder: '#3D3A36',
+  placeholder: '#6B665F',
 
   // Overlays
   overlay: 'rgba(0, 0, 0, 0.6)',
   overlayStrong: 'rgba(0, 0, 0, 0.85)',
 
   // Tab Bar
-  tabBar: '#252320',
-  tabBarBorder: '#3D3A36',
+  tabBar: '#2C2923',
+  tabBarBorder: '#3A3630',
 
   // Shadows (barely visible in dark)
   shadowColor: 'rgba(0, 0, 0, 0.3)',
@@ -255,8 +256,8 @@ export const gradients = {
   golden: ['#F5BE5C', '#F0A53A', '#F47B64'],
   passion: ['#F47B64', '#F9A570', '#F5BE5C'],
   sunset: ['#F47B64', '#E06550', '#BA4F3D'],
-  darkPremium: ['#2D2A28', '#1C1A18', '#0F0D0C'],
-  cardGlow: ['rgba(244, 123, 100, 0.1)', 'rgba(244, 123, 100, 0.05)', 'rgba(245, 190, 92, 0.1)'],
+  darkPremium: ['#383430', '#28251F', '#1C1A16'],
+  cardGlow: ['rgba(200, 121, 107, 0.08)', 'rgba(200, 121, 107, 0.03)', 'rgba(201, 160, 78, 0.08)'],
 
   // Gentle growth - for progress
   growth: ['#7DBD8C', '#5A9F6C', '#4ADE9B'],
@@ -266,23 +267,23 @@ export const gradients = {
 
   // Calm neutral - for backgrounds
   calm: ['#FAFAF8', '#F5F5F3', '#FFFFFF'],
-  calmDark: ['#1C1A18', '#252320', '#2D2A28'],
+  calmDark: ['#28251F', '#302D27', '#383430'],
 
   // Subtle glow - for cards
   glow: ['rgba(244, 123, 100, 0.08)', 'rgba(244, 123, 100, 0.02)'],
-  glowDark: ['rgba(247, 139, 116, 0.1)', 'rgba(247, 139, 116, 0.03)'],
+  glowDark: ['rgba(200, 121, 107, 0.08)', 'rgba(200, 121, 107, 0.02)'],
 };
 
 // Category colors - soft and friendly
 export const categoryColors = {
-  health: { bg: '#E8F5EB', icon: '#5A9F6C', darkBg: 'rgba(90, 159, 108, 0.2)' },
-  career: { bg: '#FFF0EB', icon: '#F47B64', darkBg: 'rgba(244, 123, 100, 0.2)' },
-  education: { bg: '#FEF5E7', icon: '#F0A53A', darkBg: 'rgba(240, 165, 58, 0.2)' },
-  finance: { bg: '#FFF8E7', icon: '#F5BE5C', darkBg: 'rgba(245, 190, 92, 0.2)' },
-  relationships: { bg: '#FFF1F2', icon: '#FB7185', darkBg: 'rgba(251, 113, 133, 0.2)' },
-  creativity: { bg: '#F3E8FF', icon: '#A855F7', darkBg: 'rgba(168, 85, 247, 0.2)' },
-  travel: { bg: '#ECFEFF', icon: '#06B6D4', darkBg: 'rgba(6, 182, 212, 0.2)' },
-  personal: { bg: '#F0FDF4', icon: '#22C784', darkBg: 'rgba(34, 199, 132, 0.2)' },
+  health: { bg: '#E8F5EB', icon: '#5A9F6C', darkBg: 'rgba(90, 159, 108, 0.12)', darkIcon: '#6A9E76' },
+  career: { bg: '#FFF0EB', icon: '#F47B64', darkBg: 'rgba(200, 121, 107, 0.12)', darkIcon: '#C8796B' },
+  education: { bg: '#FEF5E7', icon: '#F0A53A', darkBg: 'rgba(201, 160, 78, 0.12)', darkIcon: '#C9A04E' },
+  finance: { bg: '#FFF8E7', icon: '#F5BE5C', darkBg: 'rgba(201, 168, 74, 0.12)', darkIcon: '#C9A84A' },
+  relationships: { bg: '#FFF1F2', icon: '#FB7185', darkBg: 'rgba(196, 97, 108, 0.12)', darkIcon: '#C4616C' },
+  creativity: { bg: '#F3E8FF', icon: '#A855F7', darkBg: 'rgba(140, 85, 200, 0.12)', darkIcon: '#9A72C4' },
+  travel: { bg: '#ECFEFF', icon: '#06B6D4', darkBg: 'rgba(60, 150, 170, 0.12)', darkIcon: '#5A9EAE' },
+  personal: { bg: '#F0FDF4', icon: '#22C784', darkBg: 'rgba(94, 174, 130, 0.12)', darkIcon: '#5EAE82' },
 };
 
 // Legacy color object for backward compatibility with components

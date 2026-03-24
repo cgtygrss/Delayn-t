@@ -7,8 +7,6 @@ import {
   ScrollView,
   Dimensions,
   ActivityIndicator,
-  Alert,
-  Platform,
 } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -28,6 +26,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../context/ThemeContext';
 import { usePremium } from '../context/PremiumContext';
 import { useAuth } from '../context/AuthContext';
+import { SubscriptionService } from '../services/subscriptionService';
 
 
 const { width, height } = Dimensions.get('window');
@@ -62,7 +61,7 @@ const PACKAGES = [
 
 const FEATURES = [
   { icon: 'infinite-outline', title: 'Unlimited Goals', free: '3 goals', premium: 'Unlimited' },
-  { icon: 'shuffle-outline', title: 'Surprise Me!', free: '5 uses', premium: 'Unlimited' },
+  { icon: 'shuffle-outline', title: 'Surprise Me!', free: '5/day', premium: '20/day' },
   { icon: 'stats-chart-outline', title: 'Advanced Analytics', free: 'Basic', premium: 'Full' },
   { icon: 'color-palette-outline', title: 'Custom Themes', free: '2 themes', premium: 'All' },
   { icon: 'people-outline', title: 'Friends & Social', free: 'Limited', premium: 'Unlimited' },
@@ -88,6 +87,8 @@ export default function PremiumScreen({ navigation }: Props) {
   const [selectedPackage, setSelectedPackage] = useState('yearly');
   const [showAuthModal, setShowAuthModal] = useState(false);
   const [currentTestimonial, setCurrentTestimonial] = useState(0);
+  const [processingPurchase, setProcessingPurchase] = useState(false);
+  const [statusMessage, setStatusMessage] = useState<string | null>(null);
 
   const glowAnim = useSharedValue(0);
   const floatAnim = useSharedValue(0);
@@ -135,31 +136,52 @@ export default function PremiumScreen({ navigation }: Props) {
   }));
 
   const handlePurchase = async () => {
+    if (processingPurchase || isLoading) {
+      return;
+    }
+
     if (!user) {
       setShowAuthModal(true);
       return;
     }
+
     try {
+      setProcessingPurchase(true);
+      setStatusMessage(null);
       // In a real app, integrate with IAP here
       await setPremium(true);
-      Alert.alert('Success! 🎉', 'Welcome to Premium!');
-      navigation.goBack();
+      setStatusMessage('Premium activated successfully.');
     } catch (error: any) {
-      Alert.alert('Error', error.message || 'Purchase failed');
+      setStatusMessage(error?.message || 'Purchase failed. Please try again.');
+    } finally {
+      setProcessingPurchase(false);
     }
   };
 
   const handleRestore = async () => {
+    if (processingPurchase || isLoading) {
+      return;
+    }
+
+    if (!user) {
+      setShowAuthModal(true);
+      return;
+    }
+
     try {
+      setProcessingPurchase(true);
+      setStatusMessage(null);
       await refresh();
-      if (isPremium) {
-        Alert.alert('Restored!', 'Your premium access has been restored.');
-        navigation.goBack();
+      const restored = await SubscriptionService.checkPremiumStatus(user.uid);
+      if (restored) {
+        setStatusMessage('Your premium access has been restored.');
       } else {
-        Alert.alert('No Purchase Found', 'No previous purchase was found.');
+        setStatusMessage('No previous purchase was found.');
       }
     } catch (error: any) {
-      Alert.alert('Error', error.message || 'Restore failed');
+      setStatusMessage(error?.message || 'Restore failed. Please try again.');
+    } finally {
+      setProcessingPurchase(false);
     }
   };
 
@@ -217,10 +239,16 @@ export default function PremiumScreen({ navigation }: Props) {
           >
             <Ionicons name="close" size={24} color={theme.text} />
           </TouchableOpacity>
-          <TouchableOpacity onPress={handleRestore}>
+          <TouchableOpacity onPress={handleRestore} disabled={isLoading || processingPurchase}>
             <Text style={[styles.restoreText, { color: theme.primary }]}>Restore</Text>
           </TouchableOpacity>
         </View>
+
+        {statusMessage ? (
+          <View style={[styles.statusBanner, { backgroundColor: theme.primary + '1A' }]}> 
+            <Text style={[styles.statusBannerText, { color: theme.text }]}>{statusMessage}</Text>
+          </View>
+        ) : null}
 
         <ScrollView style={styles.scrollView} showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
           <Animated.View entering={FadeInDown.delay(100)} style={styles.heroSection}>
@@ -350,9 +378,14 @@ export default function PremiumScreen({ navigation }: Props) {
 
         <Animated.View style={[styles.ctaContainer, pulseStyle]}>
           <View style={[styles.ctaBlur, { backgroundColor: isDark ? 'rgba(10,10,20,0.95)' : 'rgba(255,255,255,0.95)', paddingBottom: Math.max(insets.bottom, 16) }]}>
-            <TouchableOpacity style={styles.ctaButton} onPress={handlePurchase} disabled={isLoading} activeOpacity={0.9}>
+            <TouchableOpacity
+              style={styles.ctaButton}
+              onPress={handlePurchase}
+              disabled={isLoading || processingPurchase}
+              activeOpacity={0.9}
+            >
               <View style={[styles.ctaGradient, { backgroundColor: theme.primary }]}>
-                {isLoading ? <ActivityIndicator color="#fff" /> : (
+                {(isLoading || processingPurchase) ? <ActivityIndicator color="#fff" /> : (
                   <>
                     <Text style={styles.ctaText}>Join Premium — {selectedPkg.price}{selectedPkg.period !== 'once' ? selectedPkg.period : ''}</Text>
                     <Ionicons name="heart" size={20} color="#fff" />
@@ -397,6 +430,19 @@ const styles = StyleSheet.create({
   header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 20, paddingTop: 10, paddingBottom: 10 },
   closeButton: { width: 44, height: 44, borderRadius: 22, justifyContent: 'center', alignItems: 'center' },
   restoreText: { fontSize: 16, fontWeight: '600' },
+  statusBanner: {
+    marginHorizontal: 20,
+    marginTop: 4,
+    marginBottom: 8,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    borderRadius: 12,
+  },
+  statusBannerText: {
+    fontSize: 13,
+    textAlign: 'center',
+    fontWeight: '500',
+  },
   scrollView: { flex: 1 },
   scrollContent: { paddingHorizontal: 20 },
   heroSection: { alignItems: 'center', marginTop: 20, marginBottom: 30 },

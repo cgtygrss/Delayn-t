@@ -16,6 +16,8 @@ export const CLOUD_SYNC_ENABLED = true; // ✅ Cloud sync is ON!
 
 // Free user limits
 export const FREE_SURPRISE_ME_LIMIT = 5;
+export const PREMIUM_SURPRISE_ME_LIMIT = 20;
+export const FREE_ACTIVE_GOALS_LIMIT = 3;
 
 // Storage Keys
 const KEYS = {
@@ -27,7 +29,16 @@ const KEYS = {
   DAILY_CHECKINS: '@delaynnt_checkins',
   NOTIFICATIONS_ENABLED: '@delaynnt_notifications_enabled',
   SURPRISE_ME_USES: '@delaynnt_surprise_me_uses',
+  SURPRISE_ME_LAST_RESET: '@delaynnt_surprise_me_last_reset',
   ADDED_DISCOVER_ITEMS: '@delaynnt_added_discover_items',
+};
+
+const getTodayStorageKey = (): string => {
+  const today = new Date();
+  const y = today.getFullYear();
+  const m = `${today.getMonth() + 1}`.padStart(2, '0');
+  const d = `${today.getDate()}`.padStart(2, '0');
+  return `${y}-${m}-${d}`;
 };
 
 // Types
@@ -128,7 +139,7 @@ export interface DailyCheckIn {
 const DEFAULT_ACHIEVEMENTS: Achievement[] = [
   { id: 'first_goal', title: 'First Step', description: 'Create your first goal', emoji: '🎯', unlockedAt: null, requirement: 1, type: 'goals_completed' },
   { id: 'goal_crusher', title: 'Goal Crusher', description: 'Complete 5 goals', emoji: '💪', unlockedAt: null, requirement: 5, type: 'goals_completed' },
-  { id: 'unstoppable', title: 'Unstoppable', description: 'Complete 10 goals', emoji: '🚀', unlockedAt: null, requirement: 10, type: 'goals_completed' },
+  { id: 'unstoppable', title: 'Unstoppable', description: 'Complete 10 goals', emoji: '🪄', unlockedAt: null, requirement: 10, type: 'goals_completed' },
   { id: 'legend', title: 'Living Legend', description: 'Complete 25 goals', emoji: '👑', unlockedAt: null, requirement: 25, type: 'goals_completed' },
   { id: 'streak_3', title: 'Getting Started', description: '3 day streak', emoji: '🔥', unlockedAt: null, requirement: 3, type: 'streak' },
   { id: 'streak_7', title: 'Week Warrior', description: '7 day streak', emoji: '⚡', unlockedAt: null, requirement: 7, type: 'streak' },
@@ -157,11 +168,44 @@ const DEFAULT_PROFILE: UserProfile = {
   totalGoalsCompleted: 0,
   totalGoalsCreated: 0,
   joinedAt: new Date().toISOString(),
-  avatarEmoji: '🚀',
+  avatarEmoji: '🪄',
 };
+
+let goalMutationLock: Promise<void> = Promise.resolve();
+
+async function withGoalMutationLock<T>(operation: () => Promise<T>): Promise<T> {
+  const previousLock = goalMutationLock;
+  let releaseCurrentLock: () => void = () => {};
+  goalMutationLock = new Promise<void>(resolve => {
+    releaseCurrentLock = resolve;
+  });
+
+  await previousLock;
+
+  try {
+    return await operation();
+  } finally {
+    releaseCurrentLock();
+  }
+}
 
 // Storage Functions
 export const StorageService = {
+  async getActiveGoalsCount(): Promise<number> {
+    const goals = await this.getGoals();
+    return goals.filter(g => !g.isCompleted).length;
+  },
+
+  async canAddGoal(isPremium: boolean): Promise<{ allowed: boolean; remaining: number }> {
+    if (isPremium) {
+      return { allowed: true, remaining: -1 };
+    }
+
+    const activeCount = await this.getActiveGoalsCount();
+    const remaining = FREE_ACTIVE_GOALS_LIMIT - activeCount;
+    return { allowed: remaining > 0, remaining: Math.max(0, remaining) };
+  },
+
   // Goals
   async getGoals(): Promise<Goal[]> {
     try {
@@ -185,16 +229,23 @@ export const StorageService = {
     }
   },
 
-  async addGoal(goal: Goal): Promise<void> {
-    const goals = await this.getGoals();
-    goals.push(goal);
-    await this.saveGoals(goals);
+  async addGoal(goal: Goal, isPremium: boolean): Promise<void> {
+    await withGoalMutationLock(async () => {
+      const canAdd = await this.canAddGoal(isPremium);
+      if (!canAdd.allowed) {
+        throw new Error(`FREE_ACTIVE_GOAL_LIMIT:${FREE_ACTIVE_GOALS_LIMIT}`);
+      }
 
-    // Update profile
-    const profile = await this.getProfile();
-    profile.totalGoalsCreated += 1;
-    profile.xp += 10;
-    await this.saveProfile(profile);
+      const goals = await this.getGoals();
+      goals.push(goal);
+      await this.saveGoals(goals);
+
+      // Update profile
+      const profile = await this.getProfile();
+      profile.totalGoalsCreated += 1;
+      profile.xp += 10;
+      await this.saveProfile(profile);
+    });
   },
 
   async updateGoal(updatedGoal: Goal): Promise<void> {
@@ -212,7 +263,10 @@ export const StorageService = {
     await this.saveGoals(filtered);
   },
 
-  async createRandomGoal(providedTemplate?: { id?: string; title: string; description: string; category: string; priority: 'high' | 'medium' | 'low'; subtasks: string[]; aiPlan?: AIGoalPlan }): Promise<Goal> {
+  async createRandomGoal(
+    providedTemplate: { id?: string; title: string; description: string; category: string; priority: 'high' | 'medium' | 'low'; subtasks: string[]; aiPlan?: AIGoalPlan } | undefined,
+    isPremium: boolean
+  ): Promise<Goal> {
     // Use provided template or generate random one
     let template;
     if (providedTemplate) {
@@ -253,7 +307,7 @@ export const StorageService = {
       aiPlan: planData,
     };
 
-    await this.addGoal(newGoal);
+    await this.addGoal(newGoal, isPremium);
     return newGoal;
   },
 
@@ -473,7 +527,7 @@ export const StorageService = {
       await AsyncStorage.setItem(KEYS.USER_PROFILE, JSON.stringify(profile));
       // ☁️ Sync to cloud if enabled
       if (CLOUD_SYNC_ENABLED) {
-        FirestoreService.syncProfile(profile);
+        await FirestoreService.syncProfile(profile);
       }
     } catch (error) {
       console.error('Error saving profile:', error);
@@ -705,8 +759,25 @@ export const StorageService = {
   },
 
   // Surprise Me! Usage Tracking
+  async ensureSurpriseMeDailyReset(): Promise<void> {
+    try {
+      const todayKey = getTodayStorageKey();
+      const lastReset = await AsyncStorage.getItem(KEYS.SURPRISE_ME_LAST_RESET);
+
+      if (lastReset !== todayKey) {
+        await AsyncStorage.multiSet([
+          [KEYS.SURPRISE_ME_USES, '0'],
+          [KEYS.SURPRISE_ME_LAST_RESET, todayKey],
+        ]);
+      }
+    } catch (error) {
+      console.error('Error resetting daily surprise me uses:', error);
+    }
+  },
+
   async getSurpriseMeUses(): Promise<number> {
     try {
+      await this.ensureSurpriseMeDailyReset();
       const value = await AsyncStorage.getItem(KEYS.SURPRISE_ME_USES);
       return value ? parseInt(value, 10) : 0;
     } catch (error) {
@@ -717,6 +788,7 @@ export const StorageService = {
 
   async incrementSurpriseMeUses(): Promise<number> {
     try {
+      await this.ensureSurpriseMeDailyReset();
       const current = await this.getSurpriseMeUses();
       const newCount = current + 1;
       await AsyncStorage.setItem(KEYS.SURPRISE_ME_USES, newCount.toString());
@@ -728,11 +800,9 @@ export const StorageService = {
   },
 
   async canUseSurpriseMe(isPremium: boolean): Promise<{ allowed: boolean; remaining: number }> {
-    if (isPremium) {
-      return { allowed: true, remaining: -1 }; // -1 means unlimited
-    }
     const uses = await this.getSurpriseMeUses();
-    const remaining = FREE_SURPRISE_ME_LIMIT - uses;
+    const dailyLimit = isPremium ? PREMIUM_SURPRISE_ME_LIMIT : FREE_SURPRISE_ME_LIMIT;
+    const remaining = dailyLimit - uses;
     return { allowed: remaining > 0, remaining: Math.max(0, remaining) };
   },
 

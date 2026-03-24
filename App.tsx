@@ -21,6 +21,7 @@ import AuthScreen from './src/screens/AuthScreen';
 import FriendsScreen from './src/screens/FriendsScreen';
 import ChatScreen from './src/screens/ChatScreen';
 import ChatListScreen from './src/screens/ChatListScreen';
+import UserProfileScreen from './src/screens/UserProfileScreen';
 import PremiumScreen from './src/screens/PremiumScreen';
 import AIAssistantScreen from './src/screens/AIAssistantScreen';
 import { StorageService } from './src/services/storage';
@@ -131,6 +132,7 @@ function MainNavigator({ navigationRef }: { navigationRef?: React.RefObject<Navi
           <Stack.Screen name="AllGoals" component={AllGoalsScreen} />
           <Stack.Screen name="Chat" component={ChatScreen} />
           <Stack.Screen name="ChatList" component={ChatListScreen} />
+          <Stack.Screen name="UserProfile" component={UserProfileScreen} />
           <Stack.Screen name="Friends" component={FriendsScreen} />
           <Stack.Screen name="Auth" component={AuthScreen} options={{ presentation: 'modal' }} />
           <Stack.Screen name="Premium" component={PremiumScreen} />
@@ -145,7 +147,7 @@ function LoadingScreen() {
   const { theme } = useTheme();
   return (
     <View style={[styles.loadingContainer, { backgroundColor: theme.background }]}>
-      <Text style={styles.loadingEmoji}>🚀</Text>
+      <Text style={styles.loadingEmoji}>🪄</Text>
       <Text style={[styles.loadingText, { color: theme.primary }]}>Delayn't</Text>
       <ActivityIndicator size="large" color={theme.primary} style={{ marginTop: 20 }} />
     </View>

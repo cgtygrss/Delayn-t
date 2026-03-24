@@ -21,6 +21,7 @@ interface RandomGoalPreviewProps {
     theme: any;
     isPopular?: boolean;
     isRetrying?: boolean;
+    isDark?: boolean;
 }
 
 export const RandomGoalPreview = React.memo(({
@@ -32,9 +33,8 @@ export const RandomGoalPreview = React.memo(({
     theme,
     isPopular,
     isRetrying = false,
+    isDark = false,
 }: RandomGoalPreviewProps) => {
-    if (!goalTemplate) return null;
-    const categoryColor = categoryColors[goalTemplate.category as keyof typeof categoryColors] || categoryColors.personal;
     const thinkingPulse = useSharedValue(1);
 
     useEffect(() => {
@@ -49,6 +49,13 @@ export const RandomGoalPreview = React.memo(({
     const thinkingStyle = useAnimatedStyle(() => ({
         transform: [{ scale: thinkingPulse.value }],
     }));
+
+    if (!goalTemplate) return null;
+    const rawCategoryColor = categoryColors[goalTemplate.category as keyof typeof categoryColors] || categoryColors.personal;
+    const categoryColor = {
+        bg: isDark ? rawCategoryColor.darkBg : rawCategoryColor.bg,
+        icon: isDark ? (rawCategoryColor as any).darkIcon || rawCategoryColor.icon : rawCategoryColor.icon,
+    };
 
     return (
         <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
@@ -136,8 +143,13 @@ export const RandomGoalPreview = React.memo(({
                             ) : (
                                 <Ionicons name="refresh" size={16} color={theme.textSecondary} />
                             )}
-                            <Text style={[styles.previewSecondaryButtonText, { color: theme.textSecondary }]}>
-                                {isRetrying ? 'Thinking...' : 'Try another'}
+                            <Text
+                                style={[styles.previewSecondaryButtonText, { color: theme.textSecondary }]}
+                                numberOfLines={1}
+                                adjustsFontSizeToFit
+                                minimumFontScale={0.82}
+                            >
+                                {isRetrying ? 'Thinking...' : 'Try Another'}
                             </Text>
                         </TouchableOpacity>
 
@@ -285,7 +297,7 @@ const styles = StyleSheet.create({
         gap: 12,
     },
     previewPrimaryButton: {
-        flex: 2,
+        flex: 1.85,
         flexDirection: 'row',
         paddingVertical: 16,
         borderRadius: 16,
@@ -299,8 +311,9 @@ const styles = StyleSheet.create({
         fontWeight: '700',
     },
     previewSecondaryButton: {
-        flex: 1,
+        flex: 1.15,
         flexDirection: 'row',
+        paddingHorizontal: 10,
         paddingVertical: 16,
         borderRadius: 16,
         alignItems: 'center',
@@ -308,8 +321,9 @@ const styles = StyleSheet.create({
         gap: 8,
     },
     previewSecondaryButtonText: {
-        fontSize: 16,
+        fontSize: 14,
         fontWeight: '600',
+        flexShrink: 1,
     },
     buttonDisabled: {
         opacity: 0.6,

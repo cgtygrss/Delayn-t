@@ -18,12 +18,17 @@ interface GoalCardProps {
     theme: any;
     index: number;
     isPopular?: boolean;
+    isDark?: boolean;
 }
 
-export const GoalCard = React.memo(({ goal, onPress, theme, index, isPopular }: GoalCardProps) => {
+export const GoalCard = React.memo(({ goal, onPress, theme, index, isPopular, isDark = false }: GoalCardProps) => {
     const daysDelayed = calculateDaysDelayed(goal.lastProgressUpdate);
     const isOnTrack = daysDelayed === 0;
-    const categoryColor = categoryColors[goal.category as keyof typeof categoryColors] || categoryColors.personal;
+    const rawCategoryColor = categoryColors[goal.category as keyof typeof categoryColors] || categoryColors.personal;
+    const categoryColor = {
+        bg: isDark ? rawCategoryColor.darkBg : rawCategoryColor.bg,
+        icon: isDark ? (rawCategoryColor as any).darkIcon || rawCategoryColor.icon : rawCategoryColor.icon,
+    };
     const scale = useSharedValue(1);
 
     const handlePressIn = () => {
@@ -40,9 +45,9 @@ export const GoalCard = React.memo(({ goal, onPress, theme, index, isPopular }: 
 
     // Encouraging status messages
     const getStatusMessage = () => {
-        if (goal.progress >= 90) return { text: 'Almost there!', color: '#22C784', icon: 'rocket' };
-        if (goal.progress >= 70) return { text: 'Great progress!', color: '#5A9F6C', icon: 'trending-up' };
-        if (goal.progress >= 50) return { text: 'Halfway there', color: '#F0A53A', icon: 'star' };
+        if (goal.progress >= 90) return { text: 'Almost there!', color: theme.success, icon: 'sparkles' };
+        if (goal.progress >= 70) return { text: 'Great progress!', color: theme.secondary, icon: 'trending-up' };
+        if (goal.progress >= 50) return { text: 'Halfway there', color: theme.accent, icon: 'star' };
         if (daysDelayed > 5) return { text: 'Ready when you are', color: theme.textTertiary, icon: 'time' };
         return null;
     };
@@ -109,13 +114,13 @@ export const GoalCard = React.memo(({ goal, onPress, theme, index, isPopular }: 
                         <View style={[
                             styles.progressRing,
                             {
-                                borderColor: goal.progress >= 70 ? '#22C78440' : `${getPriorityColor(goal.priority)}30`,
-                                backgroundColor: goal.progress >= 90 ? '#22C78410' : 'transparent'
+                                borderColor: goal.progress >= 70 ? `${theme.success}40` : `${getPriorityColor(goal.priority)}30`,
+                                backgroundColor: goal.progress >= 90 ? `${theme.success}10` : 'transparent'
                             }
                         ]}>
                             <Text style={[
                                 styles.progressText,
-                                { color: goal.progress >= 70 ? '#22C784' : theme.text }
+                                { color: goal.progress >= 70 ? theme.success : theme.text }
                             ]}>
                                 {goal.progress}%
                             </Text>
@@ -131,7 +136,7 @@ export const GoalCard = React.memo(({ goal, onPress, theme, index, isPopular }: 
                                 styles.progressFill,
                                 {
                                     width: `${goal.progress}%`,
-                                    backgroundColor: goal.progress >= 70 ? '#22C784' : getPriorityColor(goal.priority)
+                                    backgroundColor: goal.progress >= 70 ? theme.success : getPriorityColor(goal.priority)
                                 }
                             ]}
                         />

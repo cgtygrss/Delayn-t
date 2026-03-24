@@ -13,6 +13,12 @@ const CACHE_COLLECTION = "ai_cache";
 const QUOTE_CACHE_TTL_MS = 7 * 24 * 60 * 60 * 1000; // 7 days
 const INSPIRE_BATCH_CACHE_TTL_MS = 4 * 60 * 60 * 1000; // 4 hours
 const DISCOVER_CACHE_TTL_MS = 6 * 60 * 60 * 1000; // 6 hours
+const USERS_COLLECTION = "users";
+const CHAT_USAGE_COLLECTION = "ai_chat_daily_usage";
+const FREE_CHAT_DAILY_LIMIT = 10;
+const FREE_CHAT_LIMIT_MESSAGE =
+  "Free plan daily limit reached (10 messages). " +
+  "Upgrade to Premium for unlimited access.";
 
 const ALLOWED_CATEGORIES = [
   "health",
@@ -115,6 +121,29 @@ function normalizeCategory(value: unknown): string {
 }
 
 /**
+ * Detects whether the user explicitly wants goal creation/support.
+ * @param {string} message incoming user message
+ * @return {boolean} true when goal suggestion is appropriate
+ */
+function shouldSuggestGoal(message: string): boolean {
+  const lower = message.toLowerCase();
+  const goalKeywords = [
+    "goal",
+    "goals",
+    "set a goal",
+    "create a goal",
+    "add goal",
+    "target",
+    "milestone",
+    "habit",
+    "track progress",
+    "action plan",
+  ];
+
+  return goalKeywords.some((keyword) => lower.includes(keyword));
+}
+
+/**
  * Removes optional fenced markdown wrappers from JSON payloads.
  * @param {string} text raw model response
  * @return {string} unfenced JSON text
@@ -138,6 +167,13 @@ function toAIFunctionError(error: unknown): functions.https.HttpsError {
 
   const message = error instanceof Error ? error.message : String(error);
   const lower = message.toLowerCase();
+
+  if (lower.includes("daily limit") || lower.includes("free plan limit")) {
+    return new functions.https.HttpsError(
+      "resource-exhausted",
+      FREE_CHAT_LIMIT_MESSAGE
+    );
+  }
 
   if (
     lower.includes("rate") ||
@@ -191,12 +227,31 @@ function toAIFunctionError(error: unknown): functions.https.HttpsError {
  * @param {string} model Groq model identifier
  * @return {Promise<Record<string, unknown>>} parsed JSON object
  */
+/**
+ * A single message in a multi-turn conversation history.
+ */
+interface GroqHistoryMessage {
+  role: "user" | "assistant";
+  content: string;
+}
+
+/**
+ * Calls Groq API and returns parsed JSON response.
+ * @param {string} systemPrompt system prompt
+ * @param {string} userPrompt user prompt
+ * @param {number} maxTokens max tokens
+ * @param {number} temperature temperature
+ * @param {string} model model name
+ * @param {GroqHistoryMessage[]} historyMessages prior turns
+ * @return {Promise<Record<string, unknown>>} parsed JSON
+ */
 async function callGroqJson(
   systemPrompt: string,
   userPrompt: string,
   maxTokens: number,
   temperature: number,
-  model = GROQ_MODEL_FAST
+  model = GROQ_MODEL_FAST,
+  historyMessages: GroqHistoryMessage[] = []
 ): Promise<Record<string, unknown>> {
   const apiKey = asString(groqApiKey.value());
   if (!apiKey) {
@@ -212,6 +267,7 @@ async function callGroqJson(
     model,
     messages: [
       {role: "system", content: systemPrompt},
+      ...historyMessages,
       {role: "user", content: userPrompt},
     ],
     max_tokens: maxTokens,
@@ -409,6 +465,65 @@ function uniqueGoalsByTitle(
 }
 
 /**
+ * Returns a stable UTC day key for quota tracking.
+ * @param {Date} date date to convert
+ * @return {string} key in YYYY-MM-DD format
+ */
+function getUtcDayKey(date = new Date()): string {
+  const year = date.getUTCFullYear();
+  const month = String(date.getUTCMonth() + 1).padStart(2, "0");
+  const day = String(date.getUTCDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+}
+
+/**
+ * Checks whether a user has server-validated premium access.
+ * @param {string} uid user id
+ * @return {Promise<boolean>} true when premium is active
+ */
+async function isPremiumUser(uid: string): Promise<boolean> {
+  const db = admin.firestore();
+  const userSnap = await db.collection(USERS_COLLECTION).doc(uid).get();
+  if (!userSnap.exists) return false;
+
+  const userData = userSnap.data() || {};
+  return Boolean(userData.isPremium && userData.premiumValidatedAt);
+}
+
+/**
+ * Reserves one chat request against free-tier daily quota.
+ * Premium users are unlimited.
+ * @param {string} uid user id
+ */
+async function reserveChatQuota(uid: string): Promise<void> {
+  const premium = await isPremiumUser(uid);
+  if (premium) return;
+
+  const db = admin.firestore();
+  const dayKey = getUtcDayKey();
+  const usageRef = db.collection(CHAT_USAGE_COLLECTION).doc(`${uid}_${dayKey}`);
+
+  await db.runTransaction(async (tx) => {
+    const snap = await tx.get(usageRef);
+    const current = snap.exists ? Number(snap.data()?.count || 0) : 0;
+
+    if (current >= FREE_CHAT_DAILY_LIMIT) {
+      throw new functions.https.HttpsError(
+        "resource-exhausted",
+        FREE_CHAT_LIMIT_MESSAGE
+      );
+    }
+
+    tx.set(usageRef, {
+      uid,
+      dayKey,
+      count: current + 1,
+      updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+    }, {merge: true});
+  });
+}
+
+/**
  * Generates multiple personalized goals, optionally from cache.
  * @param {unknown} existingGoals goal context from caller
  * @param {number} requestedBatchSize number of goals to generate
@@ -542,7 +657,10 @@ export const generateRandomGoal = functions
 
 export const aiGenerateContent = functions
   .runWith({secrets: [groqApiKey], timeoutSeconds: 90, memory: "256MB"})
-  .https.onCall(async (data: unknown) => {
+  .https.onCall(async (
+    data: unknown,
+    context: functions.https.CallableContext
+  ) => {
     const requestData = asRecord(data) ?? {};
     const action = asString(requestData.action);
     if (!action) {
@@ -654,8 +772,40 @@ export const aiGenerateContent = functions
         );
       }
 
+      if (!context.auth?.uid) {
+        throw new functions.https.HttpsError(
+          "unauthenticated",
+          "Users must be logged in to use AI chat."
+        );
+      }
+
+      await reserveChatQuota(context.auth.uid);
+
       const contextText = asString(requestData.context);
+
+      // Build conversation history for multi-turn context
+      const rawHistory = Array.isArray(requestData.history) ?
+        requestData.history :
+        [];
+      const historyMessages: GroqHistoryMessage[] = rawHistory
+        .slice(-10)
+        .flatMap((m: unknown) => {
+          const rec = asRecord(m);
+          if (!rec) return [];
+          const role = asString(rec.role);
+          const text = asString(rec.text);
+          if (
+            (role !== "user" && role !== "assistant") ||
+            !text
+          ) return [];
+          return [{
+            role: role as "user" | "assistant",
+            content: text.slice(0, 500),
+          }];
+        });
+
       const lowerMessage = userMessage.toLowerCase();
+      const allowGoalSuggestion = shouldSuggestGoal(userMessage);
 
       // Detect if user is asking for a plan/trip/detailed guidance
       const isPlanRequest = [
@@ -753,14 +903,17 @@ export const aiGenerateContent = functions
           "real airlines, Coursera/Udemy courses, Nike/Adidas gear, etc.)\n" +
           "8. meta field must include price OR rating OR key detail\n" +
           "9. estimatedBudget and bestTimeToGo: fill when applicable, " +
-          "empty string otherwise";
+          "empty string otherwise\n" +
+          "10. goalSuggestion must be null unless the user explicitly asks " +
+          "to create/set a goal or asks for goal tracking.";
 
         const parsed = await callGroqJson(
           planSystemPrompt,
           planUserPrompt,
           4096,
           0.7,
-          GROQ_MODEL_SMART
+          GROQ_MODEL_SMART,
+          historyMessages
         );
 
         const goalSuggestionRaw = asRecord(parsed.goalSuggestion);
@@ -775,7 +928,7 @@ export const aiGenerateContent = functions
           detailedPlan: null,
         };
 
-        if (goalSuggestionRaw) {
+        if (allowGoalSuggestion && goalSuggestionRaw) {
           result.goalSuggestion = {
             title: asString(
               goalSuggestionRaw.title,
@@ -813,18 +966,22 @@ export const aiGenerateContent = functions
         "\"health|career|education|finance|relationships|" +
         "creativity|travel|personal\", " +
         "\"priority\":\"high|medium|low\",\"subtasks\":[\"Step 1\", " +
-        "\"Step 2\",\"Step 3\",\"Step 4\"]}}.";
+        "\"Step 2\",\"Step 3\",\"Step 4\"]}}. " +
+        "Set goalSuggestion to null unless the user explicitly asks to " +
+        "create/set a goal or asks for goal tracking support.";
 
       const parsed = await callGroqJson(
         "You are a friendly, concise, non-judgmental AI coach in Delayn't. " +
           "Always respond in warm, practical language. Return only JSON.",
         userPrompt,
         1200,
-        0.7
+        0.7,
+        GROQ_MODEL_FAST,
+        historyMessages
       );
 
       const goalSuggestionRaw = asRecord(parsed.goalSuggestion);
-      if (!goalSuggestionRaw) {
+      if (!allowGoalSuggestion || !goalSuggestionRaw) {
         return {
           text: asString(
             parsed.text,

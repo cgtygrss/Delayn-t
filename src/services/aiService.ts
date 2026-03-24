@@ -246,6 +246,10 @@ function toChatErrorMessage(error: unknown): string {
   const code = getErrorCode(error);
   const message = getErrorMessage(error).toLowerCase();
 
+  if (message.includes('daily limit') || message.includes('free plan limit')) {
+    return 'You reached your free daily AI limit (10 messages). Upgrade to Premium for unlimited access.';
+  }
+
   if (
     code.includes('resource-exhausted') ||
     message.includes('resource-exhausted') ||
@@ -556,16 +560,52 @@ export interface ChatResponse {
   detailedPlan?: DetailedPlan;
 }
 
-export async function chatWithAI(userMessage: string, context?: string): Promise<ChatResponse> {
+export interface ChatHistoryMessage {
+  role: 'user' | 'assistant';
+  text: string;
+}
+
+const MAX_HISTORY_MESSAGES = 20;
+const GOAL_INTENT_KEYWORDS = [
+  'goal',
+  'goals',
+  'set a goal',
+  'create a goal',
+  'add goal',
+  'target',
+  'milestone',
+  'habit',
+  'track progress',
+  'action plan',
+];
+
+function shouldSuggestGoalForMessage(message: string): boolean {
+  const normalized = message.toLowerCase();
+  return GOAL_INTENT_KEYWORDS.some(keyword => normalized.includes(keyword));
+}
+
+export async function chatWithAI(
+  userMessage: string,
+  context?: string,
+  history?: ChatHistoryMessage[]
+): Promise<ChatResponse> {
   const normalizedMessage = userMessage.trim();
   if (!normalizedMessage) {
     return { text: "I'm here to help! What would you like to work on today?" };
   }
 
+  const trimmedHistory = history
+    ? history.slice(-MAX_HISTORY_MESSAGES).map(m => ({
+        role: m.role,
+        text: m.text.slice(0, 500), // cap each message to avoid huge payloads
+      }))
+    : [];
+
   try {
     const payload = await callAIEndpoint<unknown>('chat', {
       userMessage: normalizedMessage,
       context: context || '',
+      history: trimmedHistory,
     }, 30_000); // plan requests can take up to 30s with the smart model
 
     const record = toRecord(payload);
@@ -574,12 +614,13 @@ export async function chatWithAI(userMessage: string, context?: string): Promise
     }
 
     const text = asString(record.text, "I'm here to help! What would you like to work on today?");
-    const suggestionRecord = toRecord(record.goalSuggestion);
+  const suggestionRecord = toRecord(record.goalSuggestion);
+  const allowGoalSuggestion = shouldSuggestGoalForMessage(normalizedMessage);
     const planRecord = toRecord(record.detailedPlan);
 
     const result: ChatResponse = { text };
 
-    if (suggestionRecord) {
+    if (allowGoalSuggestion && suggestionRecord) {
       result.goalSuggestion = {
         title: asString(suggestionRecord.title, 'Take one small action today').slice(0, 50),
         description: asString(suggestionRecord.description, 'Tiny actions create momentum.').slice(0, 200),
@@ -642,6 +683,45 @@ export async function chatWithAI(userMessage: string, context?: string): Promise
     return { text: toChatErrorMessage(error) };
   }
 }
+
+// ============================================
+// DAILY LIMIT (free users)
+// ============================================
+
+const FREE_DAILY_LIMIT = 10;
+
+function dailyLimitKey(): string {
+  const d = new Date();
+  return `@ai_daily_${d.getFullYear()}_${d.getMonth() + 1}_${d.getDate()}`;
+}
+
+export async function getDailyUsage(): Promise<number> {
+  try {
+    const raw = await AsyncStorage.getItem(dailyLimitKey());
+    const parsed = Number.parseInt(raw ?? '', 10);
+    return Number.isFinite(parsed) ? parsed : 0;
+  } catch {
+    return 0;
+  }
+}
+
+export async function incrementDailyUsage(): Promise<number> {
+  try {
+    const current = await getDailyUsage();
+    const next = current + 1;
+    await AsyncStorage.setItem(dailyLimitKey(), String(next));
+    return next;
+  } catch {
+    return 0;
+  }
+}
+
+export async function isFreeLimitReached(): Promise<boolean> {
+  const usage = await getDailyUsage();
+  return usage >= FREE_DAILY_LIMIT;
+}
+
+export { FREE_DAILY_LIMIT };
 
 // ============================================
 // UTILITY: Check if AI is available

@@ -32,6 +32,32 @@ export interface UserProfile {
   createdAt: string;
 }
 
+export interface PublicGoalSummary {
+  id: string;
+  title: string;
+  category: string;
+  progress: number;
+  isCompleted: boolean;
+  createdAt?: string;
+  completedAt?: string;
+}
+
+export interface PublicAchievementSummary {
+  id: string;
+  title: string;
+  emoji: string;
+  unlockedAt: string;
+}
+
+export interface UserProfileDetails extends UserProfile {
+  xp: number;
+  totalGoalsCompleted: number;
+  totalGoalsCreated: number;
+  goalFeedMode: 'active' | 'completed';
+  goals: PublicGoalSummary[];
+  achievements: PublicAchievementSummary[];
+}
+
 export interface FriendRequest {
   id: string;
   fromUserId: string;
@@ -53,6 +79,143 @@ export interface Friend {
   level: number;
   friendSince: Timestamp;
 }
+
+const resolvePhotoUrl = (
+  data?: any,
+  authPhotoUrl?: string | null
+): string | null => {
+  if (!data) {
+    return authPhotoUrl ?? null;
+  }
+
+  return (
+    data.photoUrl ??
+    data.photoURL ??
+    data.profile?.photoUrl ??
+    data.profile?.photoURL ??
+    authPhotoUrl ??
+    null
+  );
+};
+
+export const getUserProfileById = async (userId: string): Promise<UserProfile | null> => {
+  const db = getDb();
+
+  try {
+    const userRef = doc(db, 'users', userId);
+    const userSnapshot = await getDoc(userRef);
+
+    if (!userSnapshot.exists()) {
+      return null;
+    }
+
+    const data = userSnapshot.data();
+    return {
+      id: userId,
+      email: data.email || '',
+      displayName: data.displayName || data.profile?.name || 'User',
+      avatarEmoji: data.avatarEmoji || data.profile?.avatarEmoji || '👤',
+      photoUrl: resolvePhotoUrl(data) || undefined,
+      bannerUrl: data.bannerUrl || data.profile?.bannerUrl,
+      level: data.level || data.profile?.level || 1,
+      createdAt: data.createdAt || '',
+    };
+  } catch (error) {
+    console.error('Error getting user profile by id:', error);
+    return null;
+  }
+};
+
+export const getUserProfileDetailsById = async (
+  userId: string
+): Promise<UserProfileDetails | null> => {
+  const db = getDb();
+
+  const toMillis = (value?: string): number => {
+    if (!value) return 0;
+    const ms = new Date(value).getTime();
+    return Number.isFinite(ms) ? ms : 0;
+  };
+
+  try {
+    const userRef = doc(db, 'users', userId);
+    const userSnapshot = await getDoc(userRef);
+
+    if (!userSnapshot.exists()) {
+      return null;
+    }
+
+    const data = userSnapshot.data();
+    const profileData = data.profile || {};
+
+    const goalsRaw = Array.isArray(data.goals) ? data.goals : [];
+    const goalSummaries: PublicGoalSummary[] = goalsRaw
+      .filter((goal: any) => goal && typeof goal === 'object')
+      .map((goal: any) => ({
+        id: goal.id || '',
+        title: goal.title || 'Untitled Goal',
+        category: goal.category || 'General',
+        progress: Number(goal.progress) || 0,
+        isCompleted: Boolean(goal.isCompleted),
+        createdAt: goal.createdAt,
+        completedAt: goal.completedAt,
+      }))
+      .filter((goal: PublicGoalSummary) => Boolean(goal.id));
+
+    const activeGoals = goalSummaries
+      .filter((goal) => !goal.isCompleted)
+      .sort((a, b) => toMillis(b.createdAt) - toMillis(a.createdAt));
+
+    const completedGoals = goalSummaries
+      .filter((goal) => goal.isCompleted)
+      .sort(
+        (a, b) =>
+          toMillis(b.completedAt || b.createdAt) - toMillis(a.completedAt || a.createdAt)
+      );
+
+    const selectedGoals = (activeGoals.length > 0 ? activeGoals : completedGoals).slice(0, 3);
+    const goalFeedMode: 'active' | 'completed' = activeGoals.length > 0 ? 'active' : 'completed';
+
+    const achievementsRaw = Array.isArray(data.achievements)
+      ? data.achievements
+      : [];
+    const unlockedAchievements: PublicAchievementSummary[] = achievementsRaw
+      .filter((achievement: any) => achievement && typeof achievement === 'object')
+      .filter((achievement: any) => Boolean(achievement.unlockedAt))
+      .map((achievement: any) => ({
+        id: achievement.id || '',
+        title: achievement.title || 'Achievement',
+        emoji: achievement.emoji || '🏅',
+        unlockedAt: achievement.unlockedAt,
+      }))
+      .filter((achievement: PublicAchievementSummary) => Boolean(achievement.id))
+      .sort((a, b) => toMillis(b.unlockedAt) - toMillis(a.unlockedAt))
+      .slice(0, 3);
+
+    return {
+      id: userId,
+      email: data.email || '',
+      displayName: data.displayName || profileData.name || 'User',
+      avatarEmoji: data.avatarEmoji || profileData.avatarEmoji || '👤',
+      photoUrl: resolvePhotoUrl(data) || undefined,
+      bannerUrl: data.bannerUrl || profileData.bannerUrl,
+      level: data.level || profileData.level || 1,
+      createdAt: data.createdAt || '',
+      xp: Number(profileData.xp) || 0,
+      totalGoalsCompleted:
+        Number(profileData.totalGoalsCompleted) ||
+        goalSummaries.filter((goal) => goal.isCompleted).length,
+      totalGoalsCreated:
+        Number(profileData.totalGoalsCreated) || goalSummaries.length,
+      goalFeedMode: goalFeedMode,
+      goals: selectedGoals,
+      achievements: unlockedAchievements,
+    };
+  } catch (error) {
+    console.error('Error getting user profile details by id:', error);
+    return null;
+  }
+};
 
 // Get current user ID
 const getCurrentUserId = (): string | null => {
@@ -87,7 +250,7 @@ export const searchUsers = async (searchQuery: string): Promise<UserProfile[]> =
             email: data.email || '',
             displayName: data.displayName || data.profile?.name || 'User',
             avatarEmoji: data.avatarEmoji || data.profile?.avatarEmoji || '👤',
-            photoUrl: data.photoUrl || data.profile?.photoUrl,
+            photoUrl: resolvePhotoUrl(data) || undefined,
             bannerUrl: data.bannerUrl || data.profile?.bannerUrl,
             level: data.level || data.profile?.level || 1,
             createdAt: data.createdAt || '',
@@ -110,6 +273,7 @@ export const sendFriendRequest = async (toUserId: string, toUserName: string): P
   const currentUser = auth.currentUser;
 
   if (!currentUser) return false;
+  if (currentUser.uid === toUserId) return false;
 
   try {
     // Check if request already exists
@@ -121,6 +285,19 @@ export const sendFriendRequest = async (toUserId: string, toUserName: string): P
     const existing = await getDocs(existingQuery);
     if (!existing.empty) {
       console.log('Friend request already sent');
+      return false;
+    }
+
+    // Check if a reverse pending request already exists
+    const reverseQuery = query(
+      collection(db, 'friendRequests'),
+      where('fromUserId', '==', toUserId),
+      where('toUserId', '==', currentUser.uid),
+      where('status', '==', 'pending')
+    );
+    const reverseExisting = await getDocs(reverseQuery);
+    if (!reverseExisting.empty) {
+      console.log('Reverse pending request already exists');
       return false;
     }
 
@@ -141,7 +318,7 @@ export const sendFriendRequest = async (toUserId: string, toUserName: string): P
       fromUserId: currentUser.uid,
       fromUserName: userData?.displayName || currentUser.displayName || 'User',
       fromUserEmoji: userData?.avatarEmoji || '👤',
-      fromUserPhotoUrl: userData?.photoUrl || null,
+      fromUserPhotoUrl: resolvePhotoUrl(userData, currentUser.photoURL),
       toUserId: toUserId,
       toUserName: toUserName,
       status: 'pending',
@@ -158,6 +335,7 @@ export const sendFriendRequest = async (toUserId: string, toUserName: string): P
 // Accept friend request
 export const acceptFriendRequest = async (requestId: string, fromUserId: string, fromUserName: string, fromUserEmoji: string, fromUserPhotoUrl?: string): Promise<boolean> => {
   const db = getDb();
+  const auth = getAuthInstance();
   const currentUserId = getCurrentUserId();
 
   if (!currentUserId) return false;
@@ -171,6 +349,9 @@ export const acceptFriendRequest = async (requestId: string, fromUserId: string,
     // Get current user data
     const currentUserDoc = await getDoc(doc(db, 'users', currentUserId));
     const currentUserData = currentUserDoc.data();
+    const fromUserDoc = await getDoc(doc(db, 'users', fromUserId));
+    const fromUserData = fromUserDoc.data();
+    const resolvedFromUserPhotoUrl = resolvePhotoUrl(fromUserData, fromUserPhotoUrl ?? null);
 
     // Add to both users' friends list
     const friendSince = serverTimestamp();
@@ -179,7 +360,7 @@ export const acceptFriendRequest = async (requestId: string, fromUserId: string,
     await setDoc(doc(db, 'users', currentUserId, 'friends', fromUserId), {
       displayName: fromUserName,
       avatarEmoji: fromUserEmoji,
-      photoUrl: fromUserPhotoUrl || null,
+      photoUrl: resolvedFromUserPhotoUrl,
       friendSince: friendSince,
     });
 
@@ -187,7 +368,7 @@ export const acceptFriendRequest = async (requestId: string, fromUserId: string,
     await setDoc(doc(db, 'users', fromUserId, 'friends', currentUserId), {
       displayName: currentUserData?.displayName || 'User',
       avatarEmoji: currentUserData?.avatarEmoji || '👤',
-      photoUrl: currentUserData?.photoUrl || null,
+      photoUrl: resolvePhotoUrl(currentUserData, auth.currentUser?.photoURL),
       friendSince: friendSince,
     });
 
@@ -254,6 +435,9 @@ export const subscribeToFriends = (
 ): (() => void) => {
   const db = getDb();
   const currentUserId = getCurrentUserId();
+  const profileCache = new Map<string, { data: any; ts: number }>();
+  const PROFILE_CACHE_TTL_MS = 60 * 1000;
+  let latestSnapshotToken = 0;
 
   if (!currentUserId) {
     callback([]);
@@ -262,21 +446,72 @@ export const subscribeToFriends = (
 
   const friendsRef = collection(db, 'users', currentUserId, 'friends');
 
-  return onSnapshot(friendsRef, (snapshot) => {
-    const friends: Friend[] = [];
-    snapshot.forEach((doc) => {
-      const data = doc.data();
-      friends.push({
-        id: doc.id,
+  return onSnapshot(friendsRef, async (snapshot) => {
+    const snapshotToken = ++latestSnapshotToken;
+    const baseFriends: Friend[] = snapshot.docs.map((snapshotDoc) => {
+      const data = snapshotDoc.data();
+      return {
+        id: snapshotDoc.id,
         displayName: data.displayName || 'Friend',
         email: data.email || '',
         avatarEmoji: data.avatarEmoji || '👤',
-        photoUrl: data.photoUrl,
+        photoUrl: resolvePhotoUrl(data) || undefined,
         level: data.level || 1,
         friendSince: data.friendSince,
-      } as Friend);
+      } as Friend;
     });
-    callback(friends);
+
+    const enrichedFriends = await Promise.all(baseFriends.map(async (friend) => {
+      const hasEnoughData = Boolean(
+        friend.photoUrl &&
+        friend.avatarEmoji &&
+        friend.avatarEmoji !== '👤' &&
+        friend.displayName &&
+        friend.displayName !== 'Friend'
+      );
+
+      try {
+        const now = Date.now();
+        const cached = profileCache.get(friend.id);
+        const isCached = Boolean(cached && now - cached.ts < PROFILE_CACHE_TTL_MS);
+        const userData = isCached
+          ? cached?.data
+          : (await getDoc(doc(db, 'users', friend.id))).data();
+
+        if (!userData) {
+          return friend;
+        }
+
+        if (!isCached) {
+          profileCache.set(friend.id, { data: userData, ts: now });
+        }
+
+        return {
+          ...friend,
+          displayName: friend.displayName === 'Friend'
+            ? (userData.displayName || userData.profile?.name || friend.displayName)
+            : friend.displayName,
+          email: friend.email || userData.email || '',
+          avatarEmoji: friend.avatarEmoji === '👤'
+            ? (userData.avatarEmoji || userData.profile?.avatarEmoji || friend.avatarEmoji)
+            : friend.avatarEmoji,
+          photoUrl: friend.photoUrl || resolvePhotoUrl(userData) || undefined,
+          level: Number(userData.level || userData.profile?.level || friend.level || 1),
+        } as Friend;
+      } catch (lookupError) {
+        console.error('Error enriching friend data:', lookupError);
+        return {
+          ...friend,
+          level: Number(friend.level || 1),
+        } as Friend;
+      }
+    }));
+
+    if (snapshotToken !== latestSnapshotToken) {
+      return;
+    }
+
+    callback(enrichedFriends);
   }, (error) => {
     console.error('Error subscribing to friends:', error);
     callback([]);
@@ -318,8 +553,8 @@ export const saveUserProfile = async (): Promise<void> => {
       await setDoc(userRef, {
         email: currentUser.email,
         displayName: currentUser.displayName || 'User',
-        avatarEmoji: '🚀',
-        photoUrl: null,
+        avatarEmoji: '🪄',
+        photoUrl: currentUser.photoURL || null,
         bannerUrl: null,
         level: 1,
         createdAt: serverTimestamp(),
@@ -330,9 +565,9 @@ export const saveUserProfile = async (): Promise<void> => {
       await updateDoc(userRef, {
         email: currentUser.email,
         displayName: currentUser.displayName || existing.displayName || existing.profile?.name || 'User',
-        avatarEmoji: existing.avatarEmoji || existing.profile?.avatarEmoji || '🚀',
+        avatarEmoji: existing.avatarEmoji || existing.profile?.avatarEmoji || '🪄',
         level: existing.level || existing.profile?.level || 1,
-        photoUrl: existing.photoUrl ?? existing.profile?.photoUrl ?? null,
+        photoUrl: resolvePhotoUrl(existing, currentUser.photoURL),
         bannerUrl: existing.bannerUrl ?? existing.profile?.bannerUrl ?? null,
       });
     }

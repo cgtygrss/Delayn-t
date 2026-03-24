@@ -44,7 +44,16 @@ import Animated, {
 } from 'react-native-reanimated';
 import { Ionicons } from '@expo/vector-icons';
 
-import { StorageService, Goal, StreakData, UserProfile, Achievement, calculateDaysDelayed, FREE_SURPRISE_ME_LIMIT } from '../services/storage';
+import {
+  StorageService,
+  Goal,
+  StreakData,
+  UserProfile,
+  Achievement,
+  calculateDaysDelayed,
+  FREE_SURPRISE_ME_LIMIT,
+  PREMIUM_SURPRISE_ME_LIMIT,
+} from '../services/storage';
 import { FirestoreService } from '../services/firestoreService';
 import { ADMOB_BANNER_UNIT_ID, BannerAd, BannerAdSize } from '../services/admobService';
 import { usePremium } from '../context/PremiumContext';
@@ -244,27 +253,43 @@ const HomeScreen = ({ navigation }: { navigation?: any }) => {
   };
 
   const handleRandomGoal = async () => {
-    if (!isPremium) {
-      const uses = await StorageService.getSurpriseMeUses();
-      if (uses >= FREE_SURPRISE_ME_LIMIT) {
-        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
-        Alert.alert(
-          'Limit reached',
-          `You've used all ${FREE_SURPRISE_ME_LIMIT} free suggestions. Upgrade for unlimited inspiration!`,
-          [
-            { text: 'Maybe later', style: 'cancel' },
-            { text: 'Go Premium', onPress: () => navigation?.navigate('Premium') },
-          ]
-        );
-        return;
-      }
-      await StorageService.incrementSurpriseMeUses();
+    const canAddGoal = await StorageService.canAddGoal(isPremium);
+    if (!canAddGoal.allowed) {
+      Alert.alert(
+        'Goal limit reached',
+        'Free users can keep up to 3 active goals. Complete one goal or upgrade to Premium for unlimited goals.',
+        [
+          { text: 'Maybe later', style: 'cancel' },
+          { text: 'Go Premium', onPress: () => navigation?.navigate('Premium') },
+        ]
+      );
+      return;
     }
+
+    const surpriseQuota = await StorageService.canUseSurpriseMe(isPremium);
+    if (!surpriseQuota.allowed) {
+      const dailyLimit = isPremium ? PREMIUM_SURPRISE_ME_LIMIT : FREE_SURPRISE_ME_LIMIT;
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
+      Alert.alert(
+        'Daily limit reached',
+        isPremium
+          ? `You've used all ${dailyLimit} Inspire Me suggestions for today. Come back tomorrow for more.`
+          : `You've used all ${dailyLimit} free Inspire Me suggestions for today. Upgrade for ${PREMIUM_SURPRISE_ME_LIMIT} daily suggestions.`,
+        [
+          { text: 'Maybe later', style: 'cancel' },
+          ...(!isPremium ? [{ text: 'Go Premium', onPress: () => navigation?.navigate('Premium') }] : []),
+        ]
+      );
+      return;
+    }
+
+    await StorageService.incrementSurpriseMeUses();
 
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     const startedAt = Date.now();
     startThinkingAnimation(THINKING_MESSAGES_PRIMARY);
     setIsGeneratingGoal(true);
+    let nextTemplate: RandomGoalTemplate | null = null;
 
     try {
       // Try AI first, fall back to static random goals
@@ -273,37 +298,75 @@ const HomeScreen = ({ navigation }: { navigation?: any }) => {
           const allGoals = await StorageService.getGoals();
           const recentGoals = allGoals.slice(-5).map(g => ({ title: g.title, category: g.category, priority: g.priority }));
           const aiGoal = await generateInspireGoal(recentGoals);
-          setRandomGoalTemplate(aiGoal);
-          setShowRandomGoalPreview(true);
+          nextTemplate = aiGoal;
         } catch {
           const template = getRandomGoal();
-          setRandomGoalTemplate(template);
-          setShowRandomGoalPreview(true);
+          nextTemplate = template;
         }
       } else {
         const template = getRandomGoal();
-        setRandomGoalTemplate(template);
-        setShowRandomGoalPreview(true);
+        nextTemplate = template;
       }
     } finally {
       await ensureMinimumThinkingTime(startedAt);
       setIsGeneratingGoal(false);
       stopThinkingAnimation();
+
+      if (nextTemplate) {
+        setRandomGoalTemplate(nextTemplate);
+        setShowRandomGoalPreview(true);
+      }
     }
   };
 
   const handleApproveRandomGoal = async () => {
     if (!randomGoalTemplate) return;
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-    const newGoal = await StorageService.createRandomGoal(randomGoalTemplate);
-    setShowRandomGoalPreview(false);
-    setRandomGoalTemplate(null);
-    await loadData();
-    navigation?.navigate('GoalDetail', { goal: newGoal });
+    try {
+      const newGoal = await StorageService.createRandomGoal(randomGoalTemplate, isPremium);
+
+      setShowRandomGoalPreview(false);
+      setRandomGoalTemplate(null);
+      await loadData();
+      navigation?.navigate('GoalDetail', { goal: newGoal });
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      if (message.includes('FREE_ACTIVE_GOAL_LIMIT')) {
+        Alert.alert(
+          'Goal limit reached',
+          'Free users can keep up to 3 active goals. Complete one goal or upgrade to Premium for unlimited goals.',
+          [
+            { text: 'Maybe later', style: 'cancel' },
+            { text: 'Go Premium', onPress: () => navigation?.navigate('Premium') },
+          ]
+        );
+        return;
+      }
+      Alert.alert('Error', 'Could not add this goal right now. Please try again.');
+    }
   };
 
   const handleRetryRandomGoal = async () => {
     if (isRetryingGoal) return;
+
+    const surpriseQuota = await StorageService.canUseSurpriseMe(isPremium);
+    if (!surpriseQuota.allowed) {
+      const dailyLimit = isPremium ? PREMIUM_SURPRISE_ME_LIMIT : FREE_SURPRISE_ME_LIMIT;
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
+      Alert.alert(
+        'Daily limit reached',
+        isPremium
+          ? `You've used all ${dailyLimit} Inspire Me suggestions for today. Come back tomorrow for more.`
+          : `You've used all ${dailyLimit} free Inspire Me suggestions for today. Upgrade for ${PREMIUM_SURPRISE_ME_LIMIT} daily suggestions.`,
+        [
+          { text: 'Maybe later', style: 'cancel' },
+          ...(!isPremium ? [{ text: 'Go Premium', onPress: () => navigation?.navigate('Premium') }] : []),
+        ]
+      );
+      return;
+    }
+
+    await StorageService.incrementSurpriseMeUses();
 
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     const startedAt = Date.now();
@@ -440,6 +503,7 @@ const HomeScreen = ({ navigation }: { navigation?: any }) => {
                 theme={theme}
                 index={index}
                 isPopular={goal.templateId ? popularGoalIds.includes(goal.templateId) : false}
+                isDark={isDark}
               />
             ))}
           </View>
@@ -469,6 +533,7 @@ const HomeScreen = ({ navigation }: { navigation?: any }) => {
                 theme={theme}
                 index={index}
                 isPopular={goal.templateId ? popularGoalIds.includes(goal.templateId) : false}
+                isDark={isDark}
               />
             ))
           ) : (
@@ -509,10 +574,11 @@ const HomeScreen = ({ navigation }: { navigation?: any }) => {
         theme={theme}
         isPopular={randomGoalTemplate?.id ? popularGoalIds.includes(randomGoalTemplate.id) : false}
         isRetrying={isRetryingGoal}
+        isDark={isDark}
       />
 
       <Modal
-        visible={isGeneratingGoal || isRetryingGoal}
+        visible={isGeneratingGoal}
         transparent
         animationType="fade"
         onRequestClose={() => {}}

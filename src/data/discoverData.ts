@@ -909,7 +909,7 @@ export const CAREER_PATHS: CareerPath[] = [
     id: 'product-manager',
     title: 'Product Manager',
     description: 'Lead product strategy and bring ideas to life.',
-    emoji: '🚀',
+    emoji: '🪄',
     salaryRange: '$80,000 - $160,000+',
     demandLevel: 'growing',
     skills: ['Strategic thinking', 'Communication', 'Data analysis', 'User empathy', 'Prioritization', 'Technical understanding'],

@@ -67,10 +67,16 @@ export default function ChatListScreen({ navigation }: any) {
   // Get friend info from chat
   const getFriendInfo = (chat: Chat) => {
     const friendId = chat.participants.find(id => id !== user?.uid) || '';
+    const rawLevel = chat.participantLevels?.[friendId];
+    const normalizedLevel = Number.isFinite(rawLevel) && (rawLevel as number) > 0
+      ? Math.floor(rawLevel as number)
+      : 1;
+
     return {
       id: friendId,
       name: chat.participantNames?.[friendId] || 'Friend',
       emoji: chat.participantEmojis?.[friendId] || '👤',
+      level: normalizedLevel,
     };
   };
 
@@ -92,6 +98,7 @@ export default function ChatListScreen({ navigation }: any) {
           chatId: item.id,
           friendName: friend.name,
           friendEmoji: friend.emoji,
+          friendLevel: friend.level,
         })}
         activeOpacity={0.7}
       >
@@ -125,6 +132,7 @@ export default function ChatListScreen({ navigation }: any) {
             ]}
             numberOfLines={1}
           >
+            {`Level ${friend.level} • `}
             {item.lastMessageSenderId === user?.uid ? 'You: ' : ''}
             {item.lastMessage || 'No messages yet'}
           </Text>

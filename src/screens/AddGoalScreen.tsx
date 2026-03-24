@@ -33,6 +33,7 @@ import { Ionicons } from '@expo/vector-icons';
 
 import { StorageService, Goal } from '../services/storage';
 import { useTheme } from '../context/ThemeContext';
+import { usePremium } from '../context/PremiumContext';
 import { categoryColors } from '../theme/colors';
 import { spacing, borderRadius } from '../theme/spacing';
 import { Button, TextInput } from '../components';
@@ -119,6 +120,7 @@ const priorities = [
 
 const AddGoalScreen = ({ navigation }: { navigation?: any }) => {
   const { theme, isDark } = useTheme();
+  const { isPremium } = usePremium();
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
@@ -138,31 +140,62 @@ const AddGoalScreen = ({ navigation }: { navigation?: any }) => {
     setIsSaving(true);
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
 
-    const now = new Date().toISOString();
-    const newGoal: Goal = {
-      id: Date.now().toString(),
-      title: title.trim(),
-      description: description.trim(),
-      category: selectedCategory,
-      priority: selectedPriority as 'high' | 'medium' | 'low',
-      lastProgressUpdate: now,
-      progress: 0,
-      createdAt: now,
-      isCompleted: false,
-      milestones: [],
-    };
+    const canAdd = await StorageService.canAddGoal(isPremium);
+    if (!canAdd.allowed) {
+      setIsSaving(false);
+      Alert.alert(
+        'Goal limit reached',
+        'Free users can keep up to 3 active goals. Complete one goal or upgrade to Premium for unlimited goals.',
+        [
+          { text: 'Maybe later', style: 'cancel' },
+          { text: 'Go Premium', onPress: () => navigation?.navigate('Premium') },
+        ]
+      );
+      return;
+    }
 
-    await StorageService.addGoal(newGoal);
-    setIsSaving(false);
-    Alert.alert('Goal added!', 'You\'ve taken the first step. That\'s something to be proud of.', [
-      { text: 'Create another', onPress: () => {
-        setTitle('');
-        setDescription('');
-        setSelectedCategory(null);
-        setSelectedPriority('medium');
-      }},
-      { text: 'Great!', onPress: () => navigation?.goBack() }
-    ]);
+    try {
+      const now = new Date().toISOString();
+      const newGoal: Goal = {
+        id: Date.now().toString(),
+        title: title.trim(),
+        description: description.trim(),
+        category: selectedCategory,
+        priority: selectedPriority as 'high' | 'medium' | 'low',
+        lastProgressUpdate: now,
+        progress: 0,
+        createdAt: now,
+        isCompleted: false,
+        milestones: [],
+      };
+
+      await StorageService.addGoal(newGoal, isPremium);
+      Alert.alert('Goal added!', 'You\'ve taken the first step. That\'s something to be proud of.', [
+        { text: 'Create another', onPress: () => {
+          setTitle('');
+          setDescription('');
+          setSelectedCategory(null);
+          setSelectedPriority('medium');
+        }},
+        { text: 'Great!', onPress: () => navigation?.goBack() }
+      ]);
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      if (message.includes('FREE_ACTIVE_GOAL_LIMIT')) {
+        Alert.alert(
+          'Goal limit reached',
+          'Free users can keep up to 3 active goals. Complete one goal or upgrade to Premium for unlimited goals.',
+          [
+            { text: 'Maybe later', style: 'cancel' },
+            { text: 'Go Premium', onPress: () => navigation?.navigate('Premium') },
+          ]
+        );
+      } else {
+        Alert.alert('Error', 'Could not save your goal right now. Please try again.');
+      }
+    } finally {
+      setIsSaving(false);
+    }
   };
 
   return (
@@ -368,7 +401,7 @@ const AddGoalScreen = ({ navigation }: { navigation?: any }) => {
                 disabled={!title.trim() || !selectedCategory}
                 variant="primary"
                 size="lg"
-                icon={<Ionicons name="rocket-outline" size={20} color="#FFF" />}
+                icon={<Ionicons name="sparkles-outline" size={20} color="#FFF" />}
                 fullWidth
               />
               <Text style={[styles.saveHint, { color: theme.textTertiary }]}>

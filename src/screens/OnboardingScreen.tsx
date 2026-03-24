@@ -56,7 +56,7 @@ const SLIDES: OnboardingSlide[] = [
   },
   {
     id: '4',
-    emoji: '🚀',
+    emoji: '🪄',
     title: "Start Living",
     subtitle: "Today",
     description: "Join thousands who've stopped procrastinating and started achieving. Your future self will thank you.",
@@ -183,7 +183,7 @@ const OnboardingScreen = ({ onComplete }: OnboardingProps) => {
               style={styles.nextButtonGradient}
             >
               <Text style={[styles.nextButtonText, isLastSlide && styles.getStartedText]}>
-                {isLastSlide ? "🚀 Let's Go!" : "Next"}
+                {isLastSlide ? "🪄 Let's Go!" : "Next"}
               </Text>
             </LinearGradient>
           </TouchableOpacity>

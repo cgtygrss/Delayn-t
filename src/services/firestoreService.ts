@@ -293,7 +293,7 @@ export const FirestoreService = {
             totalGoalsCompleted: 0,
             totalGoalsCreated: 0,
             joinedAt: new Date().toISOString(),
-            avatarEmoji: data.avatarEmoji || '🚀',
+            avatarEmoji: data.avatarEmoji || '🪄',
             photoUrl: data.photoUrl || undefined,
             bannerUrl: data.bannerUrl || undefined,
           } as UserProfile;

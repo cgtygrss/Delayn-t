@@ -71,16 +71,20 @@ export const PremiumProvider: React.FC<{ children: ReactNode }> = ({ children })
   }, [user, isAuthenticated]);
 
   const setPremium = async (value: boolean) => {
-    try {
-      setIsPremium(value);
-      await AsyncStorage.setItem(PREMIUM_KEY, value ? 'true' : 'false');
+    setIsPremium(value);
+    await AsyncStorage.setItem(PREMIUM_KEY, value ? 'true' : 'false');
 
-      // If user is signed-in, persist to Firestore so status is available cross-device
-      if (isAuthenticated && user) {
+    // Firestore premium fields are server-protected; ignore permission-denied in client.
+    if (isAuthenticated && user) {
+      try {
         await SubscriptionService.setPremiumStatus(value);
+      } catch (error: any) {
+        const code = typeof error?.code === 'string' ? error.code : '';
+        if (code === 'permission-denied') {
+          return;
+        }
+        console.warn('Could not sync premium status to Firestore:', error);
       }
-    } catch (error) {
-      console.error('Error setting premium flag:', error);
     }
   };
 

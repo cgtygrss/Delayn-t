@@ -24,7 +24,8 @@ import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { useTheme } from '../context/ThemeContext';
-import { chatWithAI, isAIAvailable, ChatGoalSuggestion, DetailedPlan, PlanTask } from '../services/aiService';
+import { usePremium } from '../context/PremiumContext';
+import { chatWithAI, isAIAvailable, ChatGoalSuggestion, ChatHistoryMessage, DetailedPlan, PlanTask, getDailyUsage, incrementDailyUsage, FREE_DAILY_LIMIT } from '../services/aiService';
 import { StorageService } from '../services/storage';
 
 const { width } = Dimensions.get('window');
@@ -45,8 +46,26 @@ const QUICK_PROMPTS = [
   { emoji: '💪', text: 'Create a workout plan' },
   { emoji: '📚', text: 'Plan to learn programming' },
   { emoji: '💰', text: 'Help me build a savings plan' },
-  { emoji: '🚀', text: 'Plan to start a side hustle' },
+  { emoji: '🪄', text: 'Plan to start a side hustle' },
 ];
+
+const GOAL_INTENT_KEYWORDS = [
+  'goal',
+  'goals',
+  'set a goal',
+  'create a goal',
+  'add goal',
+  'target',
+  'milestone',
+  'habit',
+  'track progress',
+  'action plan',
+];
+
+function shouldSuggestGoalForMessage(message: string): boolean {
+  const normalized = message.toLowerCase();
+  return GOAL_INTENT_KEYWORDS.some(keyword => normalized.includes(keyword));
+}
 
 const PlanCardComponent = ({ plan, theme }: { plan: DetailedPlan; theme: any }) => {
   const [expandedTasks, setExpandedTasks] = useState<Set<number>>(new Set());
@@ -164,12 +183,20 @@ const PlanCardComponent = ({ plan, theme }: { plan: DetailedPlan; theme: any }) 
 
 const AIAssistantScreen = ({ navigation }: { navigation?: any }) => {
   const { theme, isDark } = useTheme();
+  const { isPremium } = usePremium();
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [inputText, setInputText] = useState('');
   const [isTyping, setIsTyping] = useState(false);
+  const [dailyUsage, setDailyUsage] = useState(0);
   const scrollViewRef = useRef<ScrollView>(null);
 
   const aiAvailable = isAIAvailable();
+  const dailyLimitReached = !isPremium && dailyUsage >= FREE_DAILY_LIMIT;
+  const dailyRemaining = Math.max(0, FREE_DAILY_LIMIT - dailyUsage);
+
+  useEffect(() => {
+    getDailyUsage().then(setDailyUsage);
+  }, []);
 
   useEffect(() => {
     // Welcome message
@@ -185,7 +212,7 @@ const AIAssistantScreen = ({ navigation }: { navigation?: any }) => {
   }, []);
 
   const sendMessage = async (text: string) => {
-    if (!text.trim() || !aiAvailable) return;
+    if (!text.trim() || !aiAvailable || isTyping || dailyLimitReached) return;
 
     const userMessage: ChatMessage = {
       id: `user_${Date.now()}`,
@@ -208,18 +235,31 @@ const AIAssistantScreen = ({ navigation }: { navigation?: any }) => {
       const profile = await StorageService.getProfile();
       const context = `User has ${goals.length} active goals${goals.length > 0 ? `: ${goals.slice(0, 3).map(g => g.title).join(', ')}` : ''}. Level ${profile.level}, ${profile.xp} XP.`;
 
-      const response = await chatWithAI(text.trim(), context);
+      // Build conversation history (skip the initial welcome message, take last 20)
+      const history: ChatHistoryMessage[] = messages
+        .filter(m => m.id !== messages[0]?.id) // exclude welcome message
+        .slice(-20)
+        .map(m => ({ role: m.isUser ? 'user' : 'assistant', text: m.text }));
+
+      const response = await chatWithAI(text.trim(), context, history);
+      const allowGoalSuggestion = shouldSuggestGoalForMessage(text.trim());
 
       const aiMessage: ChatMessage = {
         id: `ai_${Date.now()}`,
         text: response.text,
         isUser: false,
         timestamp: new Date(),
-        goalSuggestion: response.goalSuggestion,
+        goalSuggestion: allowGoalSuggestion ? response.goalSuggestion : undefined,
         detailedPlan: response.detailedPlan,
       };
 
       setMessages(prev => [...prev, aiMessage]);
+
+      // Count against daily limit for free users
+      if (!isPremium) {
+        const next = await incrementDailyUsage();
+        setDailyUsage(next);
+      }
     } catch {
       const errorMsg: ChatMessage = {
         id: `error_${Date.now()}`,
@@ -255,7 +295,7 @@ const AIAssistantScreen = ({ navigation }: { navigation?: any }) => {
           bestTimeToGo: plan.bestTimeToGo,
           tasks: plan.tasks,
         } : undefined,
-      });
+      }, isPremium);
 
       // Mark this message's goal as added
       setMessages(prev => prev.map(msg => 
@@ -265,7 +305,7 @@ const AIAssistantScreen = ({ navigation }: { navigation?: any }) => {
       // Add confirmation message
       const confirmMsg: ChatMessage = {
         id: `confirm_${Date.now()}`,
-        text: `✅ Great! I've added "${suggestion.title}" to your goals with ${suggestion.subtasks.length} milestones. You're one step closer to making it happen! 🚀`,
+        text: `✅ Great! I've added "${suggestion.title}" to your goals with ${suggestion.subtasks.length} milestones. You're one step closer to making it happen! 🪄`,
         isUser: false,
         timestamp: new Date(),
       };
@@ -276,7 +316,19 @@ const AIAssistantScreen = ({ navigation }: { navigation?: any }) => {
       setTimeout(() => {
         navigation?.navigate('GoalDetail', { goal: newGoal });
       }, 1500);
-    } catch {
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      if (message.includes('FREE_ACTIVE_GOAL_LIMIT')) {
+        Alert.alert(
+          'Goal limit reached',
+          'Free users can keep up to 3 active goals. Complete one goal or upgrade to Premium for unlimited goals.',
+          [
+            { text: 'Maybe later', style: 'cancel' },
+            { text: 'Go Premium', onPress: () => navigation?.navigate('Premium') },
+          ]
+        );
+        return;
+      }
       Alert.alert('Error', 'Failed to create goal. Please try again.');
     }
   };
@@ -382,6 +434,7 @@ const AIAssistantScreen = ({ navigation }: { navigation?: any }) => {
                     key={index}
                     style={[styles.quickPromptChip, { backgroundColor: theme.card, borderColor: theme.border }]}
                     onPress={() => handleQuickPrompt(prompt.text)}
+                    disabled={isTyping || dailyLimitReached}
                     activeOpacity={0.7}
                   >
                     <Text style={styles.quickPromptEmoji}>{prompt.emoji}</Text>
@@ -393,32 +446,68 @@ const AIAssistantScreen = ({ navigation }: { navigation?: any }) => {
           )}
         </ScrollView>
 
+        {/* Daily limit reached — upgrade prompt */}
+        {dailyLimitReached && (
+          <TouchableOpacity
+            style={[styles.upgradeBanner, { backgroundColor: theme.primary + '18', borderColor: theme.primary + '55' }]}
+            onPress={() => navigation?.navigate('Premium')}
+            activeOpacity={0.8}
+          >
+            <Ionicons name="star" size={18} color={theme.primary} />
+            <View style={{ flex: 1 }}>
+              <Text style={[styles.upgradeBannerTitle, { color: theme.primary }]}>Daily limit reached</Text>
+              <Text style={[styles.upgradeBannerSub, { color: theme.textSecondary }]}>Free plan: 10 messages/day. Upgrade for unlimited access.</Text>
+            </View>
+            <Ionicons name="chevron-forward" size={16} color={theme.primary} />
+          </TouchableOpacity>
+        )}
+
+        {/* Free user quota vs premium unlimited */}
+        {!isPremium && !dailyLimitReached && (
+          <View style={[styles.usageBar, { borderTopColor: theme.border }]}>
+            <Text style={[styles.usageText, { color: dailyUsage >= 7 ? theme.warning : theme.textTertiary }]}>
+              {dailyRemaining} / {FREE_DAILY_LIMIT} free messages left today
+            </Text>
+          </View>
+        )}
+        {isPremium && (
+          <View style={[styles.usageBar, { borderTopColor: theme.border }]}> 
+            <Text style={[styles.usageText, { color: theme.primary }]}> 
+              Premium active: unlimited AI messages
+            </Text>
+          </View>
+        )}
+
         {/* Input Bar */}
         <View style={[styles.inputContainer, { backgroundColor: theme.card, borderTopColor: theme.border }]}>
           <TextInput
-            style={[styles.input, { color: theme.text, backgroundColor: theme.surfaceSubtle }]}
-            placeholder={aiAvailable ? "Ask me anything..." : "AI service unavailable"}
+            style={[styles.input, { color: dailyLimitReached ? theme.textTertiary : theme.text, backgroundColor: theme.surfaceSubtle }]}
+            placeholder={
+              dailyLimitReached ? "Upgrade for unlimited messages" :
+              aiAvailable ? "Ask me anything..." :
+              "AI service unavailable"
+            }
             placeholderTextColor={theme.textTertiary}
             value={inputText}
             onChangeText={setInputText}
             multiline
             maxLength={500}
-            editable={aiAvailable}
+            editable={aiAvailable && !dailyLimitReached}
             onSubmitEditing={() => sendMessage(inputText)}
             blurOnSubmit
           />
           <TouchableOpacity
             style={[
               styles.sendButton,
-              { backgroundColor: inputText.trim() && aiAvailable ? theme.primary : theme.surfaceSubtle },
+              { backgroundColor: inputText.trim() && aiAvailable && !dailyLimitReached ? theme.primary : theme.surfaceSubtle },
             ]}
-            onPress={() => sendMessage(inputText)}
-            disabled={!inputText.trim() || !aiAvailable || isTyping}
+            onPress={() => dailyLimitReached ? navigation?.navigate('Premium') : sendMessage(inputText)}
+            disabled={(!inputText.trim() || isTyping) && !dailyLimitReached}
           >
-            <Ionicons 
-              name="send" 
-              size={20} 
-              color={inputText.trim() && aiAvailable ? '#FFFFFF' : theme.textTertiary} 
+            <Ionicons
+              name={dailyLimitReached ? "star" : "send"}
+              size={20}
+              color={inputText.trim() && aiAvailable && !dailyLimitReached ? '#FFFFFF' : theme.textTertiary}
             />
           </TouchableOpacity>
         </View>
@@ -478,6 +567,32 @@ const styles = StyleSheet.create({
   },
   quickPromptEmoji: { fontSize: 16 },
   quickPromptText: { fontSize: 13, fontWeight: '500' },
+  upgradeBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    borderTopWidth: 1,
+  },
+  upgradeBannerTitle: {
+    fontSize: 13,
+    fontWeight: '700',
+  },
+  upgradeBannerSub: {
+    fontSize: 12,
+    marginTop: 1,
+  },
+  usageBar: {
+    paddingHorizontal: 16,
+    paddingVertical: 6,
+    borderTopWidth: 1,
+    alignItems: 'flex-end',
+  },
+  usageText: {
+    fontSize: 11,
+    fontWeight: '500',
+  },
   inputContainer: {
     flexDirection: 'row',
     alignItems: 'flex-end',

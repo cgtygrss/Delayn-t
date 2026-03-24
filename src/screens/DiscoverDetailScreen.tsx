@@ -11,11 +11,13 @@ import { StatusBar } from 'expo-status-bar';
 import * as Haptics from 'expo-haptics';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../context/ThemeContext';
+import { usePremium } from '../context/PremiumContext';
 import { StorageService, Goal, Milestone } from '../services/storage';
 import { spacing, borderRadius, shadows } from '../theme/spacing';
 
 const DiscoverDetailScreen = ({ route, navigation }: { route: any; navigation: any }) => {
     const { theme, isDark } = useTheme();
+    const { isPremium } = usePremium();
 
     // The item could be a DynamicDiscoverItem or DiscoverItem from the static data
     const item = route.params?.item;
@@ -73,7 +75,7 @@ const DiscoverDetailScreen = ({ route, navigation }: { route: any; navigation: a
         };
 
         try {
-            await StorageService.addGoal(newGoal);
+            await StorageService.addGoal(newGoal, isPremium);
             // Also mark the discover item as added so it gets filtered out of Discover
             await StorageService.addDiscoverItem(item.id);
             Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
@@ -84,6 +86,11 @@ const DiscoverDetailScreen = ({ route, navigation }: { route: any; navigation: a
             // Alternatively could navigate to GoalDetail:
             // navigation.navigate('GoalDetail', { goal: newGoal });
         } catch (e) {
+            const message = e instanceof Error ? e.message : String(e);
+            if (message.includes('FREE_ACTIVE_GOAL_LIMIT')) {
+                navigation?.navigate('Premium');
+                return;
+            }
             console.error("Failed to add goal", e);
         }
     };

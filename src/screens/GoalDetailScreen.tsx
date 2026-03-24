@@ -73,16 +73,18 @@ const getPriorityColor = (p: string) => {
 };
 
 // Gentle completion celebration
-const CompletionPopup = ({ 
-  visible, 
-  onClose, 
-  achievement, 
-  theme 
-}: { 
-  visible: boolean; 
-  onClose: () => void; 
-  achievement: Achievement | null; 
+const CompletionPopup = ({
+  visible,
+  onClose,
+  achievement,
+  theme,
+  isDark = false,
+}: {
+  visible: boolean;
+  onClose: () => void;
+  achievement: Achievement | null;
   theme: any;
+  isDark?: boolean;
 }) => (
   <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
     <View style={[styles.celebrationOverlay, { backgroundColor: theme.overlayStrong }]}>
@@ -90,8 +92,8 @@ const CompletionPopup = ({
         entering={FadeInUp.springify()}
         style={[styles.celebrationPopup, { backgroundColor: theme.card }]}
       >
-        <View style={[styles.celebrationIconContainer, { backgroundColor: '#DCFCEE' }]}>
-          <Ionicons name="trophy" size={40} color="#22C784" />
+        <View style={[styles.celebrationIconContainer, { backgroundColor: isDark ? 'rgba(94, 174, 130, 0.15)' : '#DCFCEE' }]}>
+          <Ionicons name="trophy" size={40} color={theme.success} />
         </View>
         <Text style={[styles.celebrationTitle, { color: theme.text }]}>
           You did it!
@@ -211,7 +213,11 @@ const GoalDetailScreen = ({ route, navigation }: { route?: any; navigation?: any
   const [showCompletion, setShowCompletion] = useState(false);
   const [completionAchievement, setCompletionAchievement] = useState<Achievement | null>(null);
 
-  const categoryColor = categoryColors[goal.category as keyof typeof categoryColors] || categoryColors.personal;
+  const rawCategoryColor = categoryColors[goal.category as keyof typeof categoryColors] || categoryColors.personal;
+  const categoryColor = {
+    bg: isDark ? rawCategoryColor.darkBg : rawCategoryColor.bg,
+    icon: isDark ? (rawCategoryColor as any).darkIcon || rawCategoryColor.icon : rawCategoryColor.icon,
+  };
 
   const handleProgressUpdate = async (increment: number) => {
     const newProgress = Math.min(100, Math.max(0, progress + increment));
@@ -347,38 +353,38 @@ const GoalDetailScreen = ({ route, navigation }: { route?: any; navigation?: any
       <StatusBar style={isDark ? "light" : "dark"} />
       
       {/* Gentle Header */}
-      <View style={[styles.header, { backgroundColor: categoryColor.bg }]}>
+      <View style={[styles.header, { backgroundColor: isDark ? theme.surface : categoryColor.bg }]}>
         <SafeAreaView edges={['top']}>
           <View style={styles.headerContent}>
             <View style={styles.headerTop}>
-              <TouchableOpacity 
-                onPress={() => navigation?.goBack()} 
-                style={[styles.headerButton, { backgroundColor: 'rgba(255,255,255,0.5)' }]}
+              <TouchableOpacity
+                onPress={() => navigation?.goBack()}
+                style={[styles.headerButton, { backgroundColor: isDark ? theme.surfaceSubtle : 'rgba(255,255,255,0.5)' }]}
               >
                 <Ionicons name="chevron-back" size={24} color={categoryColor.icon} />
               </TouchableOpacity>
-              <TouchableOpacity 
-                style={[styles.headerButton, { backgroundColor: 'rgba(255,255,255,0.5)' }]} 
+              <TouchableOpacity
+                style={[styles.headerButton, { backgroundColor: isDark ? theme.surfaceSubtle : 'rgba(255,255,255,0.5)' }]}
                 onPress={handleDelete}
               >
                 <Ionicons name="trash-outline" size={20} color={theme.error} />
               </TouchableOpacity>
             </View>
-            
+
             <View style={styles.heroSection}>
-              <View style={[styles.categoryIconContainer, { backgroundColor: 'rgba(255,255,255,0.5)' }]}>
-                <Ionicons 
-                  name={getCategoryIcon(goal.category) as any} 
-                  size={32} 
-                  color={categoryColor.icon} 
+              <View style={[styles.categoryIconContainer, { backgroundColor: isDark ? theme.surfaceSubtle : 'rgba(255,255,255,0.5)' }]}>
+                <Ionicons
+                  name={getCategoryIcon(goal.category) as any}
+                  size={32}
+                  color={categoryColor.icon}
                 />
               </View>
-              <Text style={[styles.goalTitle, { color: categoryColor.icon }]}>
+              <Text style={[styles.goalTitle, { color: isDark ? theme.text : categoryColor.icon }]}>
                 {goal.title}
               </Text>
-              <View style={[styles.priorityBadge, { backgroundColor: 'rgba(255,255,255,0.5)' }]}>
+              <View style={[styles.priorityBadge, { backgroundColor: isDark ? theme.surfaceSubtle : 'rgba(255,255,255,0.5)' }]}>
                 <View style={[styles.priorityDot, { backgroundColor: getPriorityColor(goal.priority) }]} />
-                <Text style={[styles.priorityLabel, { color: categoryColor.icon }]}>
+                <Text style={[styles.priorityLabel, { color: isDark ? theme.textSecondary : categoryColor.icon }]}>
                   {goal.priority.charAt(0).toUpperCase() + goal.priority.slice(1)}
                 </Text>
               </View>
@@ -644,11 +650,12 @@ const GoalDetailScreen = ({ route, navigation }: { route?: any; navigation?: any
       </ScrollView>
       
       {/* Completion Celebration */}
-      <CompletionPopup 
-        visible={showCompletion} 
-        onClose={handleCompletionClose} 
-        achievement={completionAchievement} 
-        theme={theme} 
+      <CompletionPopup
+        visible={showCompletion}
+        onClose={handleCompletionClose}
+        achievement={completionAchievement}
+        theme={theme}
+        isDark={isDark}
       />
     </View>
   );

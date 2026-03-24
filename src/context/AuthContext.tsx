@@ -198,7 +198,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
         totalGoalsCompleted: 0,
         totalGoalsCreated: 0,
         joinedAt: new Date().toISOString(),
-        avatarEmoji: '🚀',
+        avatarEmoji: '🪄',
       };
       await StorageService.saveProfile(freshProfile);
       
@@ -246,7 +246,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
           totalGoalsCompleted: 0,
           totalGoalsCreated: 0,
           joinedAt: new Date().toISOString(),
-          avatarEmoji: '🚀',
+          avatarEmoji: '🪄',
         };
         await StorageService.saveProfile(freshProfile);
       }
@@ -296,7 +296,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
           totalGoalsCompleted: 0,
           totalGoalsCreated: 0,
           joinedAt: new Date().toISOString(),
-          avatarEmoji: '🚀',
+          avatarEmoji: '🪄',
         };
         await StorageService.saveProfile(freshProfile);
       }

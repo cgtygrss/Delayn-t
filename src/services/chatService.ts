@@ -37,6 +37,7 @@ export interface Chat {
   participants: string[];
   participantNames: { [key: string]: string };
   participantEmojis: { [key: string]: string };
+  participantLevels?: { [key: string]: number };
   lastMessage: string;
   lastMessageTime: Timestamp;
   lastMessageSenderId: string;
@@ -49,6 +50,11 @@ const getCurrentUserId = (): string | null => {
   return auth.currentUser?.uid || null;
 };
 
+const toValidLevel = (value: unknown): number => {
+  const numeric = Number(value);
+  return Number.isFinite(numeric) && numeric > 0 ? Math.floor(numeric) : 1;
+};
+
 // Create or get existing chat between two users
 export const getOrCreateChat = async (friendId: string, friendName: string, friendEmoji: string): Promise<string | null> => {
   const db = getDb();
@@ -59,6 +65,12 @@ export const getOrCreateChat = async (friendId: string, friendName: string, frie
   if (!currentUserId || !currentUser) return null;
   
   try {
+    const friendshipDoc = await getDoc(doc(db, 'users', currentUserId, 'friends', friendId));
+    if (!friendshipDoc.exists()) {
+      console.log('Chat blocked: users are not friends');
+      return null;
+    }
+
     // Check if chat already exists
     const chatsRef = collection(db, 'chats');
     const q = query(
@@ -84,6 +96,9 @@ export const getOrCreateChat = async (friendId: string, friendName: string, frie
     const userDoc = await getDoc(doc(db, 'users', currentUserId));
     const userData = userDoc.data();
     
+    const friendDoc = await getDoc(doc(db, 'users', friendId));
+    const friendData = friendDoc.data();
+
     // Create new chat
     const newChatRef = doc(collection(db, 'chats'));
     await setDoc(newChatRef, {
@@ -95,6 +110,10 @@ export const getOrCreateChat = async (friendId: string, friendName: string, frie
       participantEmojis: {
         [currentUserId]: userData?.avatarEmoji || '👤',
         [friendId]: friendEmoji,
+      },
+      participantLevels: {
+        [currentUserId]: toValidLevel(userData?.level ?? userData?.profile?.level),
+        [friendId]: toValidLevel(friendData?.level ?? friendData?.profile?.level),
       },
       lastMessage: '',
       lastMessageTime: serverTimestamp(),
@@ -213,22 +232,76 @@ export const subscribeToChats = (
     collection(db, 'chats'),
     where('participants', 'array-contains', currentUserId)
   );
+
+  const LEVEL_CACHE_TTL_MS = 60 * 1000;
+  const levelCache: Record<string, { level: number; fetchedAt: number }> = {};
+
+  const getFriendLevel = async (friendId: string, fallbackLevel: number): Promise<number> => {
+    const now = Date.now();
+    const cached = levelCache[friendId];
+
+    if (cached && now - cached.fetchedAt < LEVEL_CACHE_TTL_MS) {
+      return cached.level;
+    }
+
+    try {
+      const friendDoc = await getDoc(doc(db, 'users', friendId));
+      const friendData = friendDoc.data();
+      const friendLevel = toValidLevel(
+        friendData?.level ?? friendData?.profile?.level ?? fallbackLevel
+      );
+      levelCache[friendId] = { level: friendLevel, fetchedAt: now };
+      return friendLevel;
+    } catch {
+      return toValidLevel(fallbackLevel);
+    }
+  };
   
-  return onSnapshot(chatsQuery, (snapshot) => {
-    const chats: Chat[] = [];
-    snapshot.forEach((doc) => {
-      chats.push({
-        id: doc.id,
-        ...doc.data(),
-      } as Chat);
-    });
-    // Sort in memory instead
-    chats.sort((a, b) => {
-      const timeA = a.lastMessageTime?.toMillis?.() || 0;
-      const timeB = b.lastMessageTime?.toMillis?.() || 0;
-      return timeB - timeA;
-    });
-    callback(chats);
+  return onSnapshot(chatsQuery, async (snapshot) => {
+    try {
+      const chats = await Promise.all(snapshot.docs.map(async (chatDoc) => {
+        const chat = {
+          id: chatDoc.id,
+          ...chatDoc.data(),
+        } as Chat;
+
+        const friendId = chat.participants?.find((id) => id !== currentUserId);
+        const participantLevels = { ...(chat.participantLevels || {}) };
+
+        if (friendId) {
+          const existingLevel = toValidLevel(participantLevels[friendId]);
+          participantLevels[friendId] = await getFriendLevel(friendId, existingLevel);
+        }
+
+        chat.participantLevels = participantLevels;
+        return chat;
+      }));
+
+      // Sort in memory instead
+      chats.sort((a, b) => {
+        const timeA = a.lastMessageTime?.toMillis?.() || 0;
+        const timeB = b.lastMessageTime?.toMillis?.() || 0;
+        return timeB - timeA;
+      });
+      callback(chats);
+    } catch (error) {
+      console.error('Error enriching chat list:', error);
+
+      const fallbackChats: Chat[] = [];
+      snapshot.forEach((chatDoc) => {
+        fallbackChats.push({
+          id: chatDoc.id,
+          ...chatDoc.data(),
+        } as Chat);
+      });
+
+      fallbackChats.sort((a, b) => {
+        const timeA = a.lastMessageTime?.toMillis?.() || 0;
+        const timeB = b.lastMessageTime?.toMillis?.() || 0;
+        return timeB - timeA;
+      });
+      callback(fallbackChats);
+    }
   }, (error) => {
     console.error('Error subscribing to chats:', error);
     callback([]);

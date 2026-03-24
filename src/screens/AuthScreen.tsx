@@ -419,7 +419,7 @@ const AuthScreen: React.FC = () => {
 
         {/* Logo & Title */}
         <View style={styles.header}>
-          <Text style={styles.logo}>🚀</Text>
+          <Text style={styles.logo}>🪄</Text>
           <Text style={[styles.title, { color: colors.text }]}>Delayn't</Text>
           <Text style={[styles.subtitle, { color: colors.textSecondary }]}>
             {mode === 'login' && 'Welcome back! Sign in to continue'}

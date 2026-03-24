@@ -22,7 +22,7 @@ import { ImageService } from '../services/imageService';
 
 const { width } = Dimensions.get('window');
 
-const AVATAR_OPTIONS = ['🚀', '🌟', '💪', '🔥', '⚡', '🎯', '👑', '🦁', '🐉', '🌈', '🎨', '🎮'];
+const AVATAR_OPTIONS = ['🪄', '🧠', '🌊', '🧩', '🦋', '🎯', '👑', '🦁', '🐉', '🌈', '🎨', '🎮'];
 const LEVEL_TITLES = ['Beginner', 'Starter', 'Achiever', 'Go-Getter', 'Champion', 'Master', 'Legend', 'Icon', 'Hero', 'Titan'];
 const getLevelTitle = (level: number) => LEVEL_TITLES[Math.min(Math.floor((level - 1) / 5), LEVEL_TITLES.length - 1)];
 
@@ -57,7 +57,7 @@ const ProfileScreen = () => {
   const navigation = useNavigation();
   const [profile, setProfile] = useState<UserProfile>({
     name: 'Achiever', level: 1, xp: 0, totalGoalsCompleted: 0, totalGoalsCreated: 0,
-    joinedAt: new Date().toISOString(), avatarEmoji: '🚀',
+    joinedAt: new Date().toISOString(), avatarEmoji: '🪄',
   });
   const [achievements, setAchievements] = useState<Achievement[]>([]);
   const [showNameModal, setShowNameModal] = useState(false);
@@ -177,7 +177,7 @@ const ProfileScreen = () => {
   };
 
   const handleShare = () => {
-    const message = `🎯 I've completed ${profile.totalGoalsCompleted} goals and reached Level ${profile.level} on Delayn't!\n\nStop delaying, start living! 🚀\n\nDownload: https://delaynot.app`;
+    const message = `🎯 I've completed ${profile.totalGoalsCompleted} goals and reached Level ${profile.level} on Delayn't!\n\nStop delaying, start living! 🪄\n\nDownload: https://delaynot.app`;
 
     Alert.alert(
       '📤 Share Your Progress',

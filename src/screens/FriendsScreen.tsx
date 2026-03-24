@@ -126,7 +126,8 @@ export default function FriendsScreen({ navigation }: any) {
       request.id,
       request.fromUserId,
       request.fromUserName,
-      request.fromUserEmoji
+      request.fromUserEmoji,
+      request.fromUserPhotoUrl
     );
     setLoading(false);
 
@@ -183,6 +184,27 @@ export default function FriendsScreen({ navigation }: any) {
     }
   };
 
+  const openUserProfile = (params: {
+    userId: string;
+    displayName: string;
+    email?: string;
+    avatarEmoji?: string;
+    photoUrl?: string;
+    level?: number;
+    isFriend?: boolean;
+    hasPendingRequest?: boolean;
+  }) => {
+    navigation.navigate('UserProfile', {
+      userId: params.userId,
+      displayName: params.displayName,
+      email: params.email,
+      avatarEmoji: params.avatarEmoji,
+      photoUrl: params.photoUrl,
+      level: params.level,
+      isFriend: params.isFriend,
+    });
+  };
+
   // Guest mode view
   if (isGuest) {
     return (
@@ -210,7 +232,19 @@ export default function FriendsScreen({ navigation }: any) {
 
     return (
       <View style={[styles.friendCard, { backgroundColor: theme.surface }]}>
-        <View style={styles.friendInfo}>
+        <TouchableOpacity
+          style={styles.friendInfo}
+          onPress={() => openUserProfile({
+            userId: item.id,
+            displayName: item.displayName,
+            email: item.email,
+            avatarEmoji: item.avatarEmoji,
+            photoUrl: item.photoUrl,
+            level: item.level,
+            isFriend: true,
+          })}
+          activeOpacity={0.8}
+        >
           <View style={styles.avatarContainer}>
             {item.photoUrl ? (
               <Image source={{ uri: item.photoUrl }} style={styles.avatarImage} />
@@ -231,7 +265,7 @@ export default function FriendsScreen({ navigation }: any) {
               {unreadCount > 0 ? `${unreadCount} new message${unreadCount > 1 ? 's' : ''}` : `Level ${item.level || 1}`}
             </Text>
           </View>
-        </View>
+        </TouchableOpacity>
         <View style={styles.friendActions}>
           <TouchableOpacity
             style={[styles.actionButton, { backgroundColor: unreadCount > 0 ? '#EF4444' : theme.primary }]}
@@ -258,7 +292,18 @@ export default function FriendsScreen({ navigation }: any) {
   // Render request item
   const renderRequestItem = ({ item }: { item: FriendRequest }) => (
     <View style={[styles.requestCard, { backgroundColor: theme.surface }]}>
-      <View style={styles.friendInfo}>
+      <TouchableOpacity
+        style={styles.friendInfo}
+        onPress={() => openUserProfile({
+          userId: item.fromUserId,
+          displayName: item.fromUserName,
+          avatarEmoji: item.fromUserEmoji,
+          photoUrl: item.fromUserPhotoUrl,
+          isFriend: false,
+          hasPendingRequest: true,
+        })}
+        activeOpacity={0.8}
+      >
         <View style={styles.avatarContainer}>
           {item.fromUserPhotoUrl ? (
             <Image source={{ uri: item.fromUserPhotoUrl }} style={styles.avatarImage} />
@@ -270,7 +315,7 @@ export default function FriendsScreen({ navigation }: any) {
           <Text style={[styles.friendName, { color: theme.text }]}>{item.fromUserName}</Text>
           <Text style={[styles.requestLabel, { color: theme.textSecondary }]}>wants to be your friend</Text>
         </View>
-      </View>
+      </TouchableOpacity>
       <View style={styles.requestActions}>
         <TouchableOpacity
           style={[styles.acceptButton, { backgroundColor: theme.success }]}
@@ -291,7 +336,19 @@ export default function FriendsScreen({ navigation }: any) {
   // Render search result item
   const renderSearchItem = ({ item }: { item: UserProfile }) => (
     <View style={[styles.friendCard, { backgroundColor: theme.surface }]}>
-      <View style={styles.friendInfo}>
+      <TouchableOpacity
+        style={styles.friendInfo}
+        onPress={() => openUserProfile({
+          userId: item.id,
+          displayName: item.displayName,
+          email: item.email,
+          avatarEmoji: item.avatarEmoji,
+          photoUrl: item.photoUrl,
+          level: item.level,
+          isFriend: false,
+        })}
+        activeOpacity={0.8}
+      >
         <View style={styles.avatarContainer}>
           {item.photoUrl ? (
             <Image source={{ uri: item.photoUrl }} style={styles.avatarImage} />
@@ -303,7 +360,7 @@ export default function FriendsScreen({ navigation }: any) {
           <Text style={[styles.friendName, { color: theme.text }]}>{item.displayName}</Text>
           <Text style={[styles.friendLevel, { color: theme.textSecondary }]}>{item.email}</Text>
         </View>
-      </View>
+      </TouchableOpacity>
       <TouchableOpacity
         style={[styles.addButton, { backgroundColor: theme.primary }]}
         onPress={() => handleSendRequest(item.id, item.displayName)}
@@ -320,7 +377,7 @@ export default function FriendsScreen({ navigation }: any) {
       <View style={styles.header}>
         <View>
           <Text style={[styles.title, { color: theme.text }]}>Friends</Text>
-          <Text style={[styles.subtitle, { color: theme.textSecondary }]}>Connect and share progress 🚀</Text>
+          <Text style={[styles.subtitle, { color: theme.textSecondary }]}>Connect and share progress 🪄</Text>
         </View>
         <TouchableOpacity
           style={[styles.chatListButton, { backgroundColor: theme.primary + '15' }]}
