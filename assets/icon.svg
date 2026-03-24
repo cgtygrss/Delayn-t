@@ -1,32 +1,37 @@
 <svg width="1024" height="1024" viewBox="0 0 1024 1024" fill="none" xmlns="http://www.w3.org/2000/svg">
   <defs>
-    <!-- Vibrant Orange Gradient Background -->
-    <linearGradient id="bgGradient" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#FF8C5A"/> <!-- Light Orange -->
-      <stop offset="100%" stop-color="#FF5722"/> <!-- Deep Orange -->
+    <linearGradient id="bg" x1="108" y1="84" x2="902" y2="936" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#0F0F0F"/>
+      <stop offset="0.58" stop-color="#331200"/>
+      <stop offset="1" stop-color="#FF6A00"/>
     </linearGradient>
+    <linearGradient id="orb" x1="276" y1="250" x2="748" y2="774" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#FF8A00"/>
+      <stop offset="1" stop-color="#FFB347"/>
+    </linearGradient>
+    <radialGradient id="halo" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(512 530) rotate(90) scale(350)">
+      <stop offset="0" stop-color="#FFB347" stop-opacity="0.5"/>
+      <stop offset="1" stop-color="#FFB347" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="blur" x="40" y="40" width="944" height="944" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+      <feGaussianBlur stdDeviation="34"/>
+    </filter>
   </defs>
-  
-  <!-- Background -->
-  <rect width="1024" height="1024" rx="220" fill="url(#bgGradient)"/>
-  
-  <!-- Main Icon Content -->
-  <g transform="translate(512, 512)">
-    
-    <!-- The "Container" - A White Squircle Shape -->
-    <rect x="-300" y="-300" width="600" height="600" rx="120" fill="white" />
-    
-    <!-- Black Element: The "Delay" part (A clock face, but partial - 3/4 circle) -->
-    <!-- Starts at 12 o'clock (0, -220) and goes around to roughly 9 o'clock -->
-    <path d="M0 -220 A 220 220 0 1 1 -220 0" stroke="#1A1A1A" stroke-width="60" stroke-linecap="round" fill="none"/>
-    
-    <!-- Orange Element: The "Action" Bolt - Vertical and Sharp -->
-    <path d="M-60 -260 L80 -260 L20 -60 L180 -60 L-60 300 L0 40 L-160 40 Z" 
-          fill="#FF5722" 
-          stroke="white" stroke-width="20" stroke-linejoin="round"/>
-          
-    <!-- Center Pivot Dot -->
-    <circle cx="0" cy="0" r="40" fill="#1A1A1A"/>
-    
+
+  <rect width="1024" height="1024" rx="230" fill="url(#bg)"/>
+
+  <g opacity="0.5" filter="url(#blur)">
+    <circle cx="274" cy="254" r="102" fill="#FF8A00"/>
+    <circle cx="776" cy="760" r="98" fill="#FF6A00"/>
   </g>
+
+  <circle cx="512" cy="530" r="352" fill="url(#halo)"/>
+
+  <path d="M512 228C675.98 228 808 360.02 808 524C808 687.98 675.98 820 512 820C348.02 820 216 687.98 216 524C216 360.02 348.02 228 512 228Z" stroke="url(#orb)" stroke-width="48"/>
+
+  <path d="M566 312L420 544H534L446 732L606 496H490L566 312Z" fill="#FFF8EF"/>
+
+  <circle cx="322" cy="272" r="16" fill="#FFD2A3"/>
+  <circle cx="762" cy="350" r="13" fill="#FFD2A3"/>
+  <circle cx="702" cy="222" r="10" fill="#FFD2A3"/>
 </svg>

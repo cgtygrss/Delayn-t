@@ -13,7 +13,7 @@ export default {
     splash: {
       image: "./assets/splash.png",
       resizeMode: "contain",
-      backgroundColor: "#FF6B35"
+      backgroundColor: "#0F0F0F"
     },
     updates: {
       url: "https://u.expo.dev/f3b77929-f21f-47ee-891c-6a586c70044d"
@@ -32,7 +32,7 @@ export default {
     android: {
       adaptiveIcon: {
         foregroundImage: "./assets/adaptive-icon.png",
-        backgroundColor: "#FF6B35"
+        backgroundColor: "#0F0F0F"
       },
       package: "com.cgtygrss.delaynt"
     },

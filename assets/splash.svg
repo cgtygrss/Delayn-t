@@ -1,33 +1,33 @@
 <svg width="1284" height="2778" viewBox="0 0 1284 2778" fill="none" xmlns="http://www.w3.org/2000/svg">
-  <!-- Solid Orange Background -->
-  <rect width="1284" height="2778" fill="#FF6B35"/>
-  
-  <!-- Subtle Large Pattern: "D" logo faded in background -->
-  <path d="M-200 1000 L1600 1000" stroke="white" stroke-width="2" opacity="0.1" stroke-dasharray="20 40"/>
-  <path d="M-200 1800 L1600 1800" stroke="white" stroke-width="2" opacity="0.1" stroke-dasharray="20 40"/>
-  
-  <!-- Center Logo Group -->
-  <g transform="translate(642, 1100) scale(1.6)">
-    <!-- White Container -->
-    <rect x="-200" y="-200" width="400" height="400" rx="80" fill="white" />
-    
-    <!-- Black Clock Arc -->
-    <path d="M0 -140 A 140 140 0 1 1 -140 0" stroke="#1A1A1A" stroke-width="40" stroke-linecap="round" fill="none"/>
-    
-    <!-- Orange Bolt -->
-    <!-- Updated to match the new vertical "Action" bolt style -->
-    <path d="M-40 -170 L55 -170 L15 -40 L120 -40 L-40 200 L0 25 L-110 25 Z" 
-          fill="#FF6B35" 
-          stroke="white" stroke-width="12" stroke-linejoin="round"/>
-          
-    <circle cx="0" cy="0" r="25" fill="#1A1A1A"/>
-  </g>
-  
-  <!-- Typography -->
-  <text x="642" y="1600" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-weight="900" font-size="100" fill="white" letter-spacing="-2">DELAYN'T</text>
-  
-  <!-- Subtitle with Black highlighter effect -->
-  <rect x="342" y="1660" width="600" height="80" fill="#1A1A1A" rx="10"/>
-  <text x="642" y="1715" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-weight="700" font-size="36" fill="white" letter-spacing="1">STOP WAITING.</text>
+  <defs>
+    <linearGradient id="splashBg" x1="22" y1="38" x2="1160" y2="2722" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#0E0E0E"/>
+      <stop offset="0.58" stop-color="#341200"/>
+      <stop offset="1" stop-color="#FF6A00"/>
+    </linearGradient>
+    <radialGradient id="topGlow" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(642 828) rotate(90) scale(620)">
+      <stop offset="0" stop-color="#FFB347" stop-opacity="0.34"/>
+      <stop offset="1" stop-color="#FFB347" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="markRing" x1="394" y1="616" x2="890" y2="1134" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#FF8A00"/>
+      <stop offset="1" stop-color="#FFB347"/>
+    </linearGradient>
+  </defs>
 
+  <rect width="1284" height="2778" fill="url(#splashBg)"/>
+  <circle cx="642" cy="828" r="626" fill="url(#topGlow)"/>
+
+  <circle cx="642" cy="878" r="282" stroke="url(#markRing)" stroke-width="42"/>
+  <path d="M694 694L558 916H664L584 1098L734 868H624L694 694Z" fill="#FFF8EF"/>
+
+  <text x="642" y="1270" text-anchor="middle" fill="#FFF8EF" font-family="Avenir Next, Nunito, Trebuchet MS, sans-serif" font-size="118" font-weight="800" letter-spacing="1">Delayn't</text>
+  <text x="642" y="1354" text-anchor="middle" fill="#FFD9B0" font-family="Avenir Next, Nunito, Trebuchet MS, sans-serif" font-size="44" font-weight="600" letter-spacing="8">BEAT THE CLOCK, BEAUTIFULLY</text>
+
+  <g opacity="0.45">
+    <circle cx="236" cy="468" r="8" fill="#FFD2A3"/>
+    <circle cx="1038" cy="588" r="11" fill="#FFD2A3"/>
+    <circle cx="994" cy="354" r="6" fill="#FFD2A3"/>
+    <circle cx="312" cy="1120" r="7" fill="#FFD2A3"/>
+  </g>
 </svg>
