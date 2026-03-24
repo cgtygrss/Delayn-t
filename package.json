@@ -13,6 +13,8 @@
     "submit:ios": "eas submit --platform ios",
     "mcp:firebase:setup": "npm --prefix mcp/firebase-server install",
     "mcp:firebase:check": "npm --prefix mcp/firebase-server run check",
+    "mcp:firebase:enable": "node mcp/firebase-server/toggle-workspace-mcp.mjs enable",
+    "mcp:firebase:disable": "node mcp/firebase-server/toggle-workspace-mcp.mjs disable",
     "mcp:firebase": "npm --prefix mcp/firebase-server start",
     "postinstall": "patch-package"
   },

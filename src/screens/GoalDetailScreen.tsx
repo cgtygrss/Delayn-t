@@ -31,7 +31,7 @@ import Animated, { FadeIn, FadeInUp } from 'react-native-reanimated';
 import { Ionicons } from '@expo/vector-icons';
 
 import { useTheme } from '../context/ThemeContext';
-import { StorageService, Goal, Achievement, calculateDaysDelayed } from '../services/storage';
+import { StorageService, Goal, Achievement, PlanTask, calculateDaysDelayed } from '../services/storage';
 import { categoryColors } from '../theme/colors';
 import { spacing, borderRadius, shadows } from '../theme/spacing';
 
@@ -120,6 +120,73 @@ const CompletionPopup = ({
     </View>
   </Modal>
 );
+
+const PlanTaskRow = ({ task, theme }: { task: PlanTask; theme: any }) => {
+  const [expanded, setExpanded] = useState(false);
+  return (
+    <View>
+      <TouchableOpacity
+        style={[planStyles.taskRow, { borderColor: theme.border }]}
+        onPress={() => setExpanded(v => !v)}
+        activeOpacity={0.7}
+      >
+        <Text style={planStyles.taskEmoji}>{task.emoji || '📋'}</Text>
+        <Text style={[planStyles.taskTitle, { color: theme.text }]} numberOfLines={2}>
+          {task.title}
+        </Text>
+        <Ionicons
+          name={expanded ? 'chevron-up' : 'chevron-down'}
+          size={16}
+          color={theme.textSecondary}
+        />
+      </TouchableOpacity>
+      {expanded && (
+        <View style={planStyles.taskBody}>
+          {task.description ? (
+            <Text style={[planStyles.taskDesc, { color: theme.textSecondary }]}>
+              {task.description}
+            </Text>
+          ) : null}
+          {task.recommendations && task.recommendations.length > 0 && (
+            <View style={{ marginTop: 10 }}>
+              <Text style={[planStyles.recsLabel, { color: theme.text }]}>Top Picks</Text>
+              {task.recommendations.map((rec, i) => (
+                <View key={i} style={[planStyles.recCard, { backgroundColor: theme.surfaceSubtle }]}>
+                  <View style={planStyles.recHeader}>
+                    {rec.emoji ? <Text style={planStyles.recEmoji}>{rec.emoji}</Text> : null}
+                    <Text style={[planStyles.recName, { color: theme.text }]} numberOfLines={1}>
+                      {rec.name}
+                    </Text>
+                    {rec.meta ? (
+                      <View style={[planStyles.recMetaBadge, { backgroundColor: theme.primary + '22' }]}>
+                        <Text style={[planStyles.recMeta, { color: theme.primary }]}>{rec.meta}</Text>
+                      </View>
+                    ) : null}
+                  </View>
+                  {rec.description ? (
+                    <Text style={[planStyles.recDesc, { color: theme.textSecondary }]}>
+                      {rec.description}
+                    </Text>
+                  ) : null}
+                </View>
+              ))}
+            </View>
+          )}
+          {task.tips && task.tips.length > 0 && (
+            <View style={{ marginTop: 8 }}>
+              {task.tips.map((tip, i) => (
+                <View key={i} style={planStyles.tipRow}>
+                  <Text style={planStyles.tipBullet}>💡</Text>
+                  <Text style={[planStyles.tipText, { color: theme.textSecondary }]}>{tip}</Text>
+                </View>
+              ))}
+            </View>
+          )}
+        </View>
+      )}
+    </View>
+  );
+};
 
 const GoalDetailScreen = ({ route, navigation }: { route?: any; navigation?: any }) => {
   const { theme, isDark } = useTheme();
@@ -359,6 +426,42 @@ const GoalDetailScreen = ({ route, navigation }: { route?: any; navigation?: any
               <Text style={[styles.descriptionText, { color: theme.textSecondary }]}>
                 {goal.description}
               </Text>
+            </View>
+          </View>
+        )}
+
+        {/* AI Plan Section */}
+        {goal.aiPlan && goal.aiPlan.tasks.length > 0 && (
+          <View style={styles.section}>
+            <Text style={[styles.sectionTitle, { color: theme.text }]}>
+              Your Plan
+            </Text>
+            <View style={[styles.card, { backgroundColor: theme.card, padding: 0, overflow: 'hidden' }]}>
+              {(goal.aiPlan.estimatedBudget || goal.aiPlan.bestTimeToGo) && (
+                <View style={[planStyles.metaRow, { borderBottomWidth: 1, borderBottomColor: theme.border }]}>
+                  {goal.aiPlan.estimatedBudget ? (
+                    <View style={[planStyles.metaBadge, { backgroundColor: theme.surfaceSubtle }]}>
+                      <Text style={planStyles.metaBadgeEmoji}>💰</Text>
+                      <Text style={[planStyles.metaBadgeText, { color: theme.text }]}>
+                        {goal.aiPlan.estimatedBudget}
+                      </Text>
+                    </View>
+                  ) : null}
+                  {goal.aiPlan.bestTimeToGo ? (
+                    <View style={[planStyles.metaBadge, { backgroundColor: theme.surfaceSubtle }]}>
+                      <Text style={planStyles.metaBadgeEmoji}>📅</Text>
+                      <Text style={[planStyles.metaBadgeText, { color: theme.text }]}>
+                        {goal.aiPlan.bestTimeToGo}
+                      </Text>
+                    </View>
+                  ) : null}
+                </View>
+              )}
+              {goal.aiPlan.tasks.map((task, idx) => (
+                <View key={idx} style={idx < goal.aiPlan!.tasks.length - 1 ? { borderBottomWidth: 1, borderBottomColor: theme.border } : undefined}>
+                  <PlanTaskRow task={task} theme={theme} />
+                </View>
+              ))}
             </View>
           </View>
         )}
@@ -875,11 +978,78 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing['8'],
     borderRadius: borderRadius.base,
   },
-  celebrationButtonText: { 
-    color: '#FFF', 
-    fontSize: 16, 
-    fontWeight: '600' 
+  celebrationButtonText: {
+    color: '#FFF',
+    fontSize: 16,
+    fontWeight: '600'
   },
+});
+
+const planStyles = StyleSheet.create({
+  metaRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+    padding: 12,
+  },
+  metaBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 20,
+    gap: 5,
+  },
+  metaBadgeEmoji: { fontSize: 13 },
+  metaBadgeText: { fontSize: 13, fontWeight: '500' },
+  taskRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    padding: 14,
+    gap: 10,
+  },
+  taskEmoji: { fontSize: 20, width: 28 },
+  taskTitle: { flex: 1, fontSize: 15, fontWeight: '600' },
+  taskBody: {
+    paddingHorizontal: 14,
+    paddingBottom: 14,
+  },
+  taskDesc: { fontSize: 14, lineHeight: 20 },
+  recsLabel: {
+    fontSize: 13,
+    fontWeight: '700',
+    textTransform: 'uppercase',
+    letterSpacing: 0.5,
+    marginBottom: 8,
+  },
+  recCard: {
+    borderRadius: 10,
+    padding: 10,
+    marginBottom: 6,
+  },
+  recHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    marginBottom: 4,
+  },
+  recEmoji: { fontSize: 15 },
+  recName: { flex: 1, fontSize: 14, fontWeight: '600' },
+  recMetaBadge: {
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 10,
+  },
+  recMeta: { fontSize: 12, fontWeight: '600' },
+  recDesc: { fontSize: 13, lineHeight: 18 },
+  tipRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 6,
+    marginBottom: 4,
+  },
+  tipBullet: { fontSize: 13 },
+  tipText: { flex: 1, fontSize: 13, lineHeight: 18 },
 });
 
 export default GoalDetailScreen;

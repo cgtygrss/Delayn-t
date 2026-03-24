@@ -2,6 +2,7 @@ import 'dotenv/config';
 
 export default {
   expo: {
+    owner: "cgtygrss",
     name: "Delayn't",
     slug: "delaynt",
     version: "1.0.0",

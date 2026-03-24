@@ -252,6 +252,12 @@ export const FirestoreService = {
       const userRef = doc(db, COLLECTIONS.USERS, userId);
 
       await setDoc(userRef, {
+        // Keep searchable profile fields at top level for friends/search screens.
+        displayName: profile.name,
+        avatarEmoji: profile.avatarEmoji,
+        level: profile.level,
+        photoUrl: profile.photoUrl || null,
+        bannerUrl: profile.bannerUrl || null,
         profile: profile,
         updatedAt: serverTimestamp(),
       }, { merge: true });
@@ -274,7 +280,26 @@ export const FirestoreService = {
 
       if (snapshot.exists()) {
         const data = snapshot.data();
-        return data.profile || null;
+        if (data.profile) {
+          return data.profile || null;
+        }
+
+        // Backward compatibility for older documents with top-level profile fields only.
+        if (data.displayName || data.avatarEmoji || data.photoUrl || data.bannerUrl) {
+          return {
+            name: data.displayName || 'Achiever',
+            level: data.level || 1,
+            xp: 0,
+            totalGoalsCompleted: 0,
+            totalGoalsCreated: 0,
+            joinedAt: new Date().toISOString(),
+            avatarEmoji: data.avatarEmoji || '🚀',
+            photoUrl: data.photoUrl || undefined,
+            bannerUrl: data.bannerUrl || undefined,
+          } as UserProfile;
+        }
+
+        return null;
       }
       return null;
     } catch (error) {
@@ -308,6 +333,12 @@ export const FirestoreService = {
       const userRef = doc(db, COLLECTIONS.USERS, userId);
 
       await setDoc(userRef, {
+        // Mirror searchable fields at top level for consistent reads.
+        displayName: data.profile.name,
+        avatarEmoji: data.profile.avatarEmoji,
+        level: data.profile.level,
+        photoUrl: data.profile.photoUrl || null,
+        bannerUrl: data.profile.bannerUrl || null,
         goals: data.goals,
         streak: data.streak,
         achievements: data.achievements,

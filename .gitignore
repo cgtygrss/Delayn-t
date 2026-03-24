@@ -36,6 +36,16 @@ ios/*.xcworkspace/xcuserdata/
 npm-debug.*
 yarn-debug.*
 yarn-error.*
+firebase-debug.log
+firebase-debug.*.log
+**/firebase-debug.log
+
+# Firebase Functions compiled output
+functions/lib/
+
+# MCP server artifacts
+mcp/firebase-server/debug.log
+mcp/firebase-server/node_modules/
 
 # macOS
 .DS_Store

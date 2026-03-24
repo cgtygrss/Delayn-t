@@ -26,19 +26,54 @@ import {
 import {
   getAuth,
   Auth,
-  initializeAuth
+  initializeAuth,
+  Persistence
 } from 'firebase/auth';
+import * as firebaseAuthReactNative from '@firebase/auth';
 import {
   getStorage,
   FirebaseStorage
 } from 'firebase/storage';
-// @ts-ignore - React Native persistence
-import { getReactNativePersistence } from '@firebase/auth/dist/rn/index.js';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import Constants from 'expo-constants';
 
+const getReactNativePersistenceCompat = (): Persistence => {
+  const factory = (firebaseAuthReactNative as {
+    getReactNativePersistence?: (storage: typeof AsyncStorage) => Persistence;
+  }).getReactNativePersistence;
+
+  if (!factory) {
+    throw new Error('Firebase Auth React Native persistence is unavailable in this build.');
+  }
+
+  return factory(AsyncStorage);
+};
+
 // Get Firebase config from environment variables (via app.config.js)
 const extra = Constants.expoConfig?.extra;
+
+const resolveStorageBucket = (): string | undefined => {
+  const projectId = extra?.firebaseProjectId?.trim();
+  const configuredBucket = extra?.firebaseStorageBucket?.trim();
+
+  if (!configuredBucket && projectId) {
+    // Firebase now commonly uses the <projectId>.firebasestorage.app bucket format.
+    return `${projectId}.firebasestorage.app`;
+  }
+
+  if (
+    configuredBucket &&
+    projectId &&
+    configuredBucket === `${projectId}.appspot.com`
+  ) {
+    // Normalize legacy bucket format to avoid 404s on newer Firebase projects.
+    return `${projectId}.firebasestorage.app`;
+  }
+
+  return configuredBucket;
+};
+
+const resolvedStorageBucket = resolveStorageBucket();
 
 // Your web app's Firebase configuration
 // Values are loaded from .env file via app.config.js
@@ -46,7 +81,7 @@ const firebaseConfig = {
   apiKey: extra?.firebaseApiKey,
   authDomain: extra?.firebaseAuthDomain,
   projectId: extra?.firebaseProjectId,
-  storageBucket: extra?.firebaseStorageBucket,
+  storageBucket: resolvedStorageBucket,
   messagingSenderId: extra?.firebaseMessagingSenderId,
   appId: extra?.firebaseAppId,
   measurementId: extra?.firebaseMeasurementId
@@ -91,18 +126,28 @@ export const initializeFirebase = (): { app: FirebaseApp; db: Firestore; auth: A
 
     // Initialize Auth with persistence (stays logged in)
     auth = initializeAuth(app, {
-      persistence: getReactNativePersistence(AsyncStorage)
+      persistence: getReactNativePersistenceCompat()
     });
 
-    // Initialize Storage
-    storage = getStorage(app);
+    // Initialize Storage with explicit bucket when available.
+    storage = resolvedStorageBucket
+      ? getStorage(app, `gs://${resolvedStorageBucket}`)
+      : getStorage(app);
+
+    if (!extra?.firebaseStorageBucket && resolvedStorageBucket) {
+      console.warn(
+        `⚠️ FIREBASE_STORAGE_BUCKET is missing. Falling back to ${resolvedStorageBucket}.`
+      );
+    }
 
     console.log('🔥 Firebase initialized successfully!');
   } else {
     app = getApps()[0];
     db = getFirestore(app);
     auth = getAuth(app);
-    storage = getStorage(app);
+    storage = resolvedStorageBucket
+      ? getStorage(app, `gs://${resolvedStorageBucket}`)
+      : getStorage(app);
   }
 
   return { app, db, auth };
@@ -131,6 +176,8 @@ export const getStorageInstance = (): FirebaseStorage => {
   }
   return storage;
 };
+
+export const getConfiguredStorageBucket = (): string | undefined => resolvedStorageBucket;
 
 // Export for use in other files
 export { app, db, auth, storage };

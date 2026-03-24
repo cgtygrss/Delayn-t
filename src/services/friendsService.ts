@@ -27,6 +27,7 @@ export interface UserProfile {
   displayName: string;
   avatarEmoji: string;
   photoUrl?: string;
+  bannerUrl?: string;
   level: number;
   createdAt: string;
 }
@@ -84,10 +85,11 @@ export const searchUsers = async (searchQuery: string): Promise<UserProfile[]> =
           users.push({
             id: doc.id,
             email: data.email || '',
-            displayName: data.displayName || 'User',
-            avatarEmoji: data.avatarEmoji || '👤',
-            photoUrl: data.photoUrl,
-            level: data.level || 1,
+            displayName: data.displayName || data.profile?.name || 'User',
+            avatarEmoji: data.avatarEmoji || data.profile?.avatarEmoji || '👤',
+            photoUrl: data.photoUrl || data.profile?.photoUrl,
+            bannerUrl: data.bannerUrl || data.profile?.bannerUrl,
+            level: data.level || data.profile?.level || 1,
             createdAt: data.createdAt || '',
           });
         }
@@ -266,7 +268,7 @@ export const subscribeToFriends = (
       const data = doc.data();
       friends.push({
         id: doc.id,
-        displayName: data.displayName || data.odisplayName || 'Friend',
+        displayName: data.displayName || 'Friend',
         email: data.email || '',
         avatarEmoji: data.avatarEmoji || '👤',
         photoUrl: data.photoUrl,
@@ -317,14 +319,21 @@ export const saveUserProfile = async (): Promise<void> => {
         email: currentUser.email,
         displayName: currentUser.displayName || 'User',
         avatarEmoji: '🚀',
+        photoUrl: null,
+        bannerUrl: null,
         level: 1,
         createdAt: serverTimestamp(),
       });
     } else {
       // Update existing profile
+      const existing = userDoc.data() || {};
       await updateDoc(userRef, {
         email: currentUser.email,
-        displayName: currentUser.displayName || userDoc.data()?.displayName || 'User',
+        displayName: currentUser.displayName || existing.displayName || existing.profile?.name || 'User',
+        avatarEmoji: existing.avatarEmoji || existing.profile?.avatarEmoji || '🚀',
+        level: existing.level || existing.profile?.level || 1,
+        photoUrl: existing.photoUrl ?? existing.profile?.photoUrl ?? null,
+        bannerUrl: existing.bannerUrl ?? existing.profile?.bannerUrl ?? null,
       });
     }
   } catch (error) {

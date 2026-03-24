@@ -24,7 +24,7 @@ import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { useTheme } from '../context/ThemeContext';
-import { chatWithAI, isAIAvailable, ChatGoalSuggestion } from '../services/aiService';
+import { chatWithAI, isAIAvailable, ChatGoalSuggestion, DetailedPlan, PlanTask } from '../services/aiService';
 import { StorageService } from '../services/storage';
 
 const { width } = Dimensions.get('window');
@@ -36,16 +36,131 @@ interface ChatMessage {
   timestamp: Date;
   goalSuggestion?: ChatGoalSuggestion;
   goalAdded?: boolean;
+  detailedPlan?: DetailedPlan;
 }
 
 const QUICK_PROMPTS = [
   { emoji: '🎯', text: 'Suggest a goal for me' },
-  { emoji: '💪', text: 'I need motivation' },
-  { emoji: '📚', text: 'What should I learn?' },
-  { emoji: '✈️', text: 'Where should I travel?' },
-  { emoji: '💰', text: 'Finance tips for beginners' },
-  { emoji: '🧘', text: 'Help me reduce stress' },
+  { emoji: '✈️', text: 'Plan a trip to Japan' },
+  { emoji: '💪', text: 'Create a workout plan' },
+  { emoji: '📚', text: 'Plan to learn programming' },
+  { emoji: '💰', text: 'Help me build a savings plan' },
+  { emoji: '🚀', text: 'Plan to start a side hustle' },
 ];
+
+const PlanCardComponent = ({ plan, theme }: { plan: DetailedPlan; theme: any }) => {
+  const [expandedTasks, setExpandedTasks] = useState<Set<number>>(new Set());
+
+  const toggleTask = (index: number) => {
+    setExpandedTasks(prev => {
+      const next = new Set(prev);
+      if (next.has(index)) {
+        next.delete(index);
+      } else {
+        next.add(index);
+      }
+      return next;
+    });
+  };
+
+  return (
+    <View style={[planStyles.card, { backgroundColor: theme.card }]}>
+      {/* Plan Header */}
+      <View style={planStyles.header}>
+        <Text style={planStyles.headerEmoji}>{plan.emoji || '📝'}</Text>
+        <View style={planStyles.headerTextWrap}>
+          <Text style={[planStyles.headerTitle, { color: theme.text }]}>{plan.title}</Text>
+          {plan.summary ? (
+            <Text style={[planStyles.headerSummary, { color: theme.textSecondary }]}>{plan.summary}</Text>
+          ) : null}
+        </View>
+      </View>
+
+      {/* Meta badges */}
+      {(plan.estimatedBudget || plan.bestTimeToGo) ? (
+        <View style={planStyles.metaRow}>
+          {plan.estimatedBudget ? (
+            <View style={[planStyles.metaBadge, { backgroundColor: theme.surfaceSubtle }]}>
+              <Text style={planStyles.metaEmoji}>💰</Text>
+              <Text style={[planStyles.metaText, { color: theme.text }]}>{plan.estimatedBudget}</Text>
+            </View>
+          ) : null}
+          {plan.bestTimeToGo ? (
+            <View style={[planStyles.metaBadge, { backgroundColor: theme.surfaceSubtle }]}>
+              <Text style={planStyles.metaEmoji}>📅</Text>
+              <Text style={[planStyles.metaText, { color: theme.text }]}>{plan.bestTimeToGo}</Text>
+            </View>
+          ) : null}
+        </View>
+      ) : null}
+
+      {/* Tasks */}
+      {plan.tasks.map((task, idx) => {
+        const isExpanded = expandedTasks.has(idx);
+        return (
+          <View key={idx}>
+            <TouchableOpacity
+              style={[planStyles.taskHeader, { borderColor: theme.border }]}
+              onPress={() => toggleTask(idx)}
+              activeOpacity={0.7}
+            >
+              <Text style={planStyles.taskEmoji}>{task.emoji || '📋'}</Text>
+              <Text style={[planStyles.taskTitle, { color: theme.text }]} numberOfLines={2}>{task.title}</Text>
+              <Ionicons
+                name={isExpanded ? 'chevron-up' : 'chevron-down'}
+                size={18}
+                color={theme.textSecondary}
+              />
+            </TouchableOpacity>
+
+            {isExpanded && (
+              <View style={planStyles.taskBody}>
+                {task.description ? (
+                  <Text style={[planStyles.taskDesc, { color: theme.textSecondary }]}>{task.description}</Text>
+                ) : null}
+
+                {/* Recommendations */}
+                {task.recommendations && task.recommendations.length > 0 && (
+                  <View style={planStyles.recsContainer}>
+                    <Text style={[planStyles.recsLabel, { color: theme.text }]}>Top Picks</Text>
+                    {task.recommendations.map((rec, rIdx) => (
+                      <View key={rIdx} style={[planStyles.recCard, { backgroundColor: theme.surfaceSubtle }]}>
+                        <View style={planStyles.recHeader}>
+                          {rec.emoji ? <Text style={planStyles.recEmoji}>{rec.emoji}</Text> : null}
+                          <Text style={[planStyles.recName, { color: theme.text }]}>{rec.name}</Text>
+                          {rec.meta ? (
+                            <View style={[planStyles.recMetaBadge, { backgroundColor: theme.primary + '20' }]}>
+                              <Text style={[planStyles.recMeta, { color: theme.primary }]}>{rec.meta}</Text>
+                            </View>
+                          ) : null}
+                        </View>
+                        {rec.description ? (
+                          <Text style={[planStyles.recDesc, { color: theme.textSecondary }]}>{rec.description}</Text>
+                        ) : null}
+                      </View>
+                    ))}
+                  </View>
+                )}
+
+                {/* Tips */}
+                {task.tips && task.tips.length > 0 && (
+                  <View style={planStyles.tipsContainer}>
+                    {task.tips.map((tip, tIdx) => (
+                      <View key={tIdx} style={planStyles.tipRow}>
+                        <Text style={planStyles.tipBullet}>💡</Text>
+                        <Text style={[planStyles.tipText, { color: theme.textSecondary }]}>{tip}</Text>
+                      </View>
+                    ))}
+                  </View>
+                )}
+              </View>
+            )}
+          </View>
+        );
+      })}
+    </View>
+  );
+};
 
 const AIAssistantScreen = ({ navigation }: { navigation?: any }) => {
   const { theme, isDark } = useTheme();
@@ -101,6 +216,7 @@ const AIAssistantScreen = ({ navigation }: { navigation?: any }) => {
         isUser: false,
         timestamp: new Date(),
         goalSuggestion: response.goalSuggestion,
+        detailedPlan: response.detailedPlan,
       };
 
       setMessages(prev => [...prev, aiMessage]);
@@ -125,12 +241,20 @@ const AIAssistantScreen = ({ navigation }: { navigation?: any }) => {
   const handleAddGoal = async (messageId: string, suggestion: ChatGoalSuggestion) => {
     try {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      const sourceMessage = messages.find(m => m.id === messageId);
+      const plan = sourceMessage?.detailedPlan;
       const newGoal = await StorageService.createRandomGoal({
         title: suggestion.title,
         description: suggestion.description,
         category: suggestion.category,
         priority: suggestion.priority,
         subtasks: suggestion.subtasks,
+        aiPlan: plan ? {
+          summary: plan.summary,
+          estimatedBudget: plan.estimatedBudget,
+          bestTimeToGo: plan.bestTimeToGo,
+          tasks: plan.tasks,
+        } : undefined,
       });
 
       // Mark this message's goal as added
@@ -227,6 +351,12 @@ const AIAssistantScreen = ({ navigation }: { navigation?: any }) => {
                 <View style={[styles.addGoalButton, { backgroundColor: '#81C784' }]}>
                   <Ionicons name="checkmark-circle" size={20} color="#FFF" />
                   <Text style={styles.addGoalButtonTitle}>Goal added! ✨</Text>
+                </View>
+              )}
+              {/* Detailed Plan Card */}
+              {msg.detailedPlan && (
+                <View style={{ marginLeft: 36, marginBottom: 10, maxWidth: width * 0.85 }}>
+                  <PlanCardComponent plan={msg.detailedPlan} theme={theme} />
                 </View>
               )}
             </Animated.View>
@@ -394,6 +524,140 @@ const styles = StyleSheet.create({
     color: 'rgba(255,255,255,0.8)',
     fontSize: 11,
     marginTop: 2,
+  },
+});
+
+const planStyles = StyleSheet.create({
+  card: {
+    borderRadius: 16,
+    padding: 16,
+    overflow: 'hidden',
+  },
+  header: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 10,
+    marginBottom: 12,
+  },
+  headerEmoji: {
+    fontSize: 28,
+    marginTop: 2,
+  },
+  headerTextWrap: {
+    flex: 1,
+  },
+  headerTitle: {
+    fontSize: 18,
+    fontWeight: '700',
+    marginBottom: 4,
+  },
+  headerSummary: {
+    fontSize: 13,
+    lineHeight: 18,
+  },
+  metaRow: {
+    flexDirection: 'row',
+    gap: 8,
+    marginBottom: 14,
+    flexWrap: 'wrap',
+  },
+  metaBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 12,
+    gap: 4,
+  },
+  metaEmoji: {
+    fontSize: 12,
+  },
+  metaText: {
+    fontSize: 12,
+    fontWeight: '600',
+  },
+  taskHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingVertical: 12,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    gap: 8,
+  },
+  taskEmoji: {
+    fontSize: 18,
+  },
+  taskTitle: {
+    flex: 1,
+    fontSize: 15,
+    fontWeight: '600',
+  },
+  taskBody: {
+    paddingLeft: 28,
+    paddingBottom: 8,
+  },
+  taskDesc: {
+    fontSize: 13,
+    lineHeight: 18,
+    marginBottom: 10,
+  },
+  recsContainer: {
+    marginBottom: 8,
+  },
+  recsLabel: {
+    fontSize: 13,
+    fontWeight: '700',
+    marginBottom: 8,
+  },
+  recCard: {
+    borderRadius: 10,
+    padding: 10,
+    marginBottom: 6,
+  },
+  recHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    flexWrap: 'wrap',
+  },
+  recEmoji: {
+    fontSize: 14,
+  },
+  recName: {
+    fontSize: 14,
+    fontWeight: '600',
+    flex: 1,
+  },
+  recMetaBadge: {
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    borderRadius: 8,
+  },
+  recMeta: {
+    fontSize: 11,
+    fontWeight: '600',
+  },
+  recDesc: {
+    fontSize: 12,
+    lineHeight: 16,
+    marginTop: 4,
+  },
+  tipsContainer: {
+    marginTop: 4,
+  },
+  tipRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 6,
+    marginBottom: 4,
+  },
+  tipBullet: {
+    fontSize: 12,
+    marginTop: 1,
+  },
+  tipText: {
+    fontSize: 12,
+    lineHeight: 16,
+    flex: 1,
   },
 });
 

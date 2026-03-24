@@ -236,6 +236,12 @@ function getErrorMessage(error: unknown): string {
   return String(error);
 }
 
+function getErrorDetails(error: unknown): unknown {
+  const record = toRecord(error);
+  if (!record) return undefined;
+  return record.details;
+}
+
 function toChatErrorMessage(error: unknown): string {
   const code = getErrorCode(error);
   const message = getErrorMessage(error).toLowerCase();
@@ -520,9 +526,34 @@ export interface ChatGoalSuggestion {
   subtasks: string[];
 }
 
+export interface PlanRecommendation {
+  name: string;
+  description: string;
+  meta?: string; // e.g. "$120/night", "From $450", "4.8★"
+  emoji?: string;
+}
+
+export interface PlanTask {
+  title: string;
+  emoji?: string;
+  description: string;
+  recommendations?: PlanRecommendation[];
+  tips?: string[];
+}
+
+export interface DetailedPlan {
+  title: string;
+  emoji?: string;
+  summary: string;
+  tasks: PlanTask[];
+  estimatedBudget?: string;
+  bestTimeToGo?: string;
+}
+
 export interface ChatResponse {
   text: string;
   goalSuggestion?: ChatGoalSuggestion;
+  detailedPlan?: DetailedPlan;
 }
 
 export async function chatWithAI(userMessage: string, context?: string): Promise<ChatResponse> {
@@ -535,7 +566,7 @@ export async function chatWithAI(userMessage: string, context?: string): Promise
     const payload = await callAIEndpoint<unknown>('chat', {
       userMessage: normalizedMessage,
       context: context || '',
-    });
+    }, 30_000); // plan requests can take up to 30s with the smart model
 
     const record = toRecord(payload);
     if (!record) {
@@ -544,31 +575,69 @@ export async function chatWithAI(userMessage: string, context?: string): Promise
 
     const text = asString(record.text, "I'm here to help! What would you like to work on today?");
     const suggestionRecord = toRecord(record.goalSuggestion);
+    const planRecord = toRecord(record.detailedPlan);
 
-    if (!suggestionRecord) {
-      return { text };
+    const result: ChatResponse = { text };
+
+    if (suggestionRecord) {
+      result.goalSuggestion = {
+        title: asString(suggestionRecord.title, 'Take one small action today').slice(0, 50),
+        description: asString(suggestionRecord.description, 'Tiny actions create momentum.').slice(0, 200),
+        category: normalizeCategory(suggestionRecord.category),
+        priority: normalizePriority(suggestionRecord.priority),
+        subtasks: asStringArray(suggestionRecord.subtasks, [
+          'Choose one clear action',
+          'Set a 10-minute timer',
+          'Do the first step now',
+          'Decide tomorrow\'s next step',
+        ]).slice(0, 4),
+      };
     }
 
-    const goalSuggestion: ChatGoalSuggestion = {
-      title: asString(suggestionRecord.title, 'Take one small action today').slice(0, 50),
-      description: asString(suggestionRecord.description, 'Tiny actions create momentum.').slice(0, 200),
-      category: normalizeCategory(suggestionRecord.category),
-      priority: normalizePriority(suggestionRecord.priority),
-      subtasks: asStringArray(suggestionRecord.subtasks, [
-        'Choose one clear action',
-        'Set a 10-minute timer',
-        'Do the first step now',
-        'Decide tomorrow\'s next step',
-      ]).slice(0, 4),
-    };
+    if (planRecord) {
+      const rawTasks = Array.isArray(planRecord.tasks) ? planRecord.tasks : [];
+      const tasks: PlanTask[] = rawTasks.slice(0, 8).map((t: unknown) => {
+        const taskRec = toRecord(t) || {};
+        const rawRecs = Array.isArray(taskRec.recommendations) ? taskRec.recommendations : [];
+        const recommendations: PlanRecommendation[] = rawRecs.slice(0, 5).map((r: unknown) => {
+          const recRec = toRecord(r) || {};
+          return {
+            name: asString(recRec.name, 'Option'),
+            description: asString(recRec.description, ''),
+            meta: asString(recRec.meta, ''),
+            emoji: asString(recRec.emoji, ''),
+          };
+        });
 
-    return {
-      text,
-      goalSuggestion,
-    };
+        return {
+          title: asString(taskRec.title, 'Step'),
+          emoji: asString(taskRec.emoji, '📋'),
+          description: asString(taskRec.description, ''),
+          recommendations: recommendations.length > 0 ? recommendations : undefined,
+          tips: Array.isArray(taskRec.tips) ? asStringArray(taskRec.tips, []).slice(0, 3) : undefined,
+        };
+      });
+
+      if (tasks.length > 0) {
+        result.detailedPlan = {
+          title: asString(planRecord.title, 'Your Plan'),
+          emoji: asString(planRecord.emoji, '📝'),
+          summary: asString(planRecord.summary, ''),
+          tasks,
+          estimatedBudget: asString(planRecord.estimatedBudget, ''),
+          bestTimeToGo: asString(planRecord.bestTimeToGo, ''),
+        };
+      }
+    }
+
+    return result;
   } catch (error) {
     if (__DEV__) {
-      console.log('[aiService.chatWithAI] request failed:', error);
+      console.log('[aiService.chatWithAI] request failed:', {
+        code: getErrorCode(error),
+        message: getErrorMessage(error),
+        details: getErrorDetails(error),
+      });
     }
     return { text: toChatErrorMessage(error) };
   }

@@ -44,6 +44,7 @@ export interface Goal {
   milestones: Milestone[];
   lastProgressUpdate: string; // ISO date string of last +10% button press
   templateId?: string; // ID of the template this goal was created from
+  aiPlan?: AIGoalPlan;
 }
 
 // Helper function to calculate days delayed since last progress update
@@ -62,6 +63,28 @@ export interface Milestone {
   title: string;
   isCompleted: boolean;
   completedAt?: string;
+}
+
+export interface PlanRecommendation {
+  name: string;
+  description: string;
+  meta?: string;
+  emoji?: string;
+}
+
+export interface PlanTask {
+  title: string;
+  emoji?: string;
+  description: string;
+  recommendations?: PlanRecommendation[];
+  tips?: string[];
+}
+
+export interface AIGoalPlan {
+  summary?: string;
+  estimatedBudget?: string;
+  bestTimeToGo?: string;
+  tasks: PlanTask[];
 }
 
 export interface StreakData {
@@ -189,7 +212,7 @@ export const StorageService = {
     await this.saveGoals(filtered);
   },
 
-  async createRandomGoal(providedTemplate?: { id?: string; title: string; description: string; category: string; priority: 'high' | 'medium' | 'low'; subtasks: string[] }): Promise<Goal> {
+  async createRandomGoal(providedTemplate?: { id?: string; title: string; description: string; category: string; priority: 'high' | 'medium' | 'low'; subtasks: string[]; aiPlan?: AIGoalPlan }): Promise<Goal> {
     // Use provided template or generate random one
     let template;
     if (providedTemplate) {
@@ -205,6 +228,12 @@ export const StorageService = {
     }
 
     const now = new Date().toISOString();
+    // Use plan task titles as milestones when a detailed plan is available
+    const planData = providedTemplate?.aiPlan;
+    const milestoneSource: string[] = planData?.tasks.length
+      ? planData.tasks.map((t: PlanTask) => t.title)
+      : template.subtasks;
+
     const newGoal: Goal = {
       id: Date.now().toString(),
       templateId: template.id,
@@ -216,11 +245,12 @@ export const StorageService = {
       isCompleted: false,
       createdAt: now,
       lastProgressUpdate: now,
-      milestones: template.subtasks.map((subtask, index) => ({
+      milestones: milestoneSource.map((subtask: string, index: number) => ({
         id: `${Date.now()}-${index}`,
         title: subtask,
         isCompleted: false,
       })),
+      aiPlan: planData,
     };
 
     await this.addGoal(newGoal);

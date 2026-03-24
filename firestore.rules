@@ -92,6 +92,11 @@ service cloud.firestore {
     match /weeklyDiscover/{docId} {
       allow read: if request.auth != null;
     }
+
+    // Weekly motivation quote (written by Cloud Function, read by authenticated users)
+    match /weeklyMotivation/{docId} {
+      allow read: if request.auth != null;
+    }
     
     // Goal popularity stats
     match /goal_popularity/{templateId} {

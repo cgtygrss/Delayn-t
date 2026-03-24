@@ -53,6 +53,7 @@ import { useAuth } from '../context/AuthContext';
 import { getRandomGoal, RandomGoalTemplate } from '../data/randomGoals';
 import { motivationalQuotes } from '../data/motivationalData';
 import { generateMotivationalQuote, generateInspireGoal, isAIAvailable, prefetchInspireGoals } from '../services/aiService';
+import { getWeeklyMotivation } from '../services/motivationalService';
 import {
   QuoteCard,
   StreakCard,
@@ -183,12 +184,23 @@ const HomeScreen = ({ navigation }: { navigation?: any }) => {
       const popularIds = await FirestoreService.getPopularGoals(10);
       setPopularGoalIds(popularIds);
 
-      // 2. AI-generated quote (falls back to static if AI unavailable)
+      // 2. Weekly motivational quote from Firestore (like Discover page)
+      const weeklyMotivation = await getWeeklyMotivation();
+      if (weeklyMotivation?.quote?.text) {
+        setQuote({
+          id: `weekly_${weeklyMotivation.weekId || 'current'}`,
+          text: weeklyMotivation.quote.text,
+          author: weeklyMotivation.quote.author,
+        });
+        return;
+      }
+
+      // 3. AI-generated quote (falls back to static if AI unavailable)
       if (isAIAvailable()) {
         const aiQuote = await generateMotivationalQuote();
         setQuote({ id: 'ai_quote', text: aiQuote.text, author: aiQuote.author });
       } else {
-        // Fallback: try Firestore, then static
+        // 4. Fallback: try legacy content quotes, then static
         const dynamicQuotes = await FirestoreService.fetchDynamicQuotes();
         if (dynamicQuotes && dynamicQuotes.length > 0) {
           const formattedQuotes: Quote[] = dynamicQuotes.map((q, idx) => ({

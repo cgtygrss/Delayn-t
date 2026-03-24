@@ -6,7 +6,8 @@ import {defineSecret} from "firebase-functions/params";
 admin.initializeApp();
 
 const groqApiKey = defineSecret("GROQ_API_KEY");
-const GROQ_MODEL_FAST = "llama3-8b-8192";
+const GROQ_MODEL_FAST = "llama-3.1-8b-instant";
+const GROQ_MODEL_SMART = "llama-3.3-70b-versatile";
 
 const CACHE_COLLECTION = "ai_cache";
 const QUOTE_CACHE_TTL_MS = 7 * 24 * 60 * 60 * 1000; // 7 days
@@ -150,10 +151,28 @@ function toAIFunctionError(error: unknown): functions.https.HttpsError {
     );
   }
 
-  if (lower.includes("invalid api key") || lower.includes("unauthorized")) {
+  if (
+    lower.includes("invalid api key") ||
+    lower.includes("unauthorized") ||
+    lower.includes("api_key") ||
+    lower.includes("api key") ||
+    lower.includes("missing api") ||
+    lower.includes("must be set")
+  ) {
     return new functions.https.HttpsError(
       "failed-precondition",
       "AI service credentials are misconfigured on the server."
+    );
+  }
+
+  if (
+    lower.includes("model_decommissioned") ||
+    lower.includes("decommissioned") ||
+    lower.includes("no longer supported")
+  ) {
+    return new functions.https.HttpsError(
+      "failed-precondition",
+      "AI model configuration is outdated on the server."
     );
   }
 
@@ -169,18 +188,28 @@ function toAIFunctionError(error: unknown): functions.https.HttpsError {
  * @param {string} userPrompt user request payload
  * @param {number} maxTokens completion token cap
  * @param {number} temperature sampling temperature
+ * @param {string} model Groq model identifier
  * @return {Promise<Record<string, unknown>>} parsed JSON object
  */
 async function callGroqJson(
   systemPrompt: string,
   userPrompt: string,
   maxTokens: number,
-  temperature: number
+  temperature: number,
+  model = GROQ_MODEL_FAST
 ): Promise<Record<string, unknown>> {
-  const groq = new Groq({apiKey: groqApiKey.value()});
+  const apiKey = asString(groqApiKey.value());
+  if (!apiKey) {
+    throw new functions.https.HttpsError(
+      "failed-precondition",
+      "GROQ_API_KEY secret is not configured on the server."
+    );
+  }
+
+  const groq = new Groq({apiKey});
 
   const completion = await groq.chat.completions.create({
-    model: GROQ_MODEL_FAST,
+    model,
     messages: [
       {role: "system", content: systemPrompt},
       {role: "user", content: userPrompt},
@@ -472,38 +501,40 @@ async function generatePersonalizedGoalBatch(
 
 export const generateRandomGoal = functions
   .runWith({secrets: [groqApiKey]})
-  .https.onCall(async (_data, context) => {
-    if (!context.auth) {
-      throw new functions.https.HttpsError(
-        "unauthenticated",
-        "Users must be logged in to generate a random goal."
-      );
-    }
+  .https.onCall(
+    async (_data: unknown, context: functions.https.CallableContext) => {
+      if (!context.auth) {
+        throw new functions.https.HttpsError(
+          "unauthenticated",
+          "Users must be logged in to generate a random goal."
+        );
+      }
 
-    try {
-      const generatedData = await callGroqJson(
-        "You are the Delayn't AI coach-a warm, non-judgmental companion. " +
-          "Return only valid JSON.",
-        "Give me one surprise micro-goal to break procrastination now. " +
-          "JSON shape: {\"title\":\"...\",\"description\":\"...\", " +
-          "\"category\":\"health|career|education|finance|relationships|" +
-          "creativity|travel|personal\", " +
-          "\"priority\":\"high|medium|low\"," +
-          "\"subtasks\":[\"...\"],\"emoji\":\"...\"}",
-        700,
-        0.7
-      );
+      try {
+        const generatedData = await callGroqJson(
+          "You are the Delayn't AI coach-a warm, non-judgmental companion. " +
+            "Return only valid JSON.",
+          "Give me one surprise micro-goal to break procrastination now. " +
+            "JSON shape: {\"title\":\"...\",\"description\":\"...\", " +
+            "\"category\":\"health|career|education|finance|relationships|" +
+            "creativity|travel|personal\", " +
+            "\"priority\":\"high|medium|low\"," +
+            "\"subtasks\":[\"...\"],\"emoji\":\"...\"}",
+          700,
+          0.7
+        );
 
-      return {id: `ai_${Date.now()}`, ...generatedData};
-    } catch (error) {
-      console.error("Error generating goal with AI:", error);
-      throw new functions.https.HttpsError(
-        "internal",
-        "Failed to generate a random goal.",
-        error as Record<string, unknown>
-      );
+        return {id: `ai_${Date.now()}`, ...generatedData};
+      } catch (error) {
+        console.error("Error generating goal with AI:", error);
+        throw new functions.https.HttpsError(
+          "internal",
+          "Failed to generate a random goal.",
+          error as Record<string, unknown>
+        );
+      }
     }
-  });
+  );
 
 // =============================================
 // NEW: Unified AI callable endpoint (Groq)
@@ -511,8 +542,9 @@ export const generateRandomGoal = functions
 
 export const aiGenerateContent = functions
   .runWith({secrets: [groqApiKey], timeoutSeconds: 90, memory: "256MB"})
-  .https.onCall(async (data) => {
-    const action = asString(data?.action);
+  .https.onCall(async (data: unknown) => {
+    const requestData = asRecord(data) ?? {};
+    const action = asString(requestData.action);
     if (!action) {
       throw new functions.https.HttpsError(
         "invalid-argument",
@@ -569,20 +601,20 @@ export const aiGenerateContent = functions
 
       if (action === "inspireGoal") {
         const goals = await generatePersonalizedGoalBatch(
-          data?.existingGoals,
+          requestData.existingGoals,
           3,
-          Boolean(data?.forceFresh)
+          Boolean(requestData.forceFresh)
         );
         const first = goals[0] || normalizeGoalTemplate({}, 0);
         return first;
       }
 
       if (action === "inspireGoalBatch") {
-        const batchSize = clamp(Number(data?.batchSize || 6), 3, 8);
+        const batchSize = clamp(Number(requestData.batchSize || 6), 3, 8);
         const goals = await generatePersonalizedGoalBatch(
-          data?.existingGoals,
+          requestData.existingGoals,
           batchSize,
-          Boolean(data?.forceFresh)
+          Boolean(requestData.forceFresh)
         );
         return {goals};
       }
@@ -614,7 +646,7 @@ export const aiGenerateContent = functions
         return parsed;
       }
 
-      const userMessage = asString(data?.userMessage);
+      const userMessage = asString(requestData.userMessage);
       if (!userMessage) {
         throw new functions.https.HttpsError(
           "invalid-argument",
@@ -622,7 +654,156 @@ export const aiGenerateContent = functions
         );
       }
 
-      const contextText = asString(data?.context);
+      const contextText = asString(requestData.context);
+      const lowerMessage = userMessage.toLowerCase();
+
+      // Detect if user is asking for a plan/trip/detailed guidance
+      const isPlanRequest = [
+        "trip", "travel", "visit", "plan", "vacation", "holiday",
+        "itinerary", "book", "how to", "guide me", "help me plan",
+        "steps to", "roadmap", "strategy", "want to go", "want to visit",
+        "move to", "relocate", "start a business", "launch", "build",
+        "learn", "study", "prepare for", "training plan", "workout plan",
+        "diet plan", "meal plan", "budget plan", "savings plan",
+        "career plan", "wedding", "party", "event",
+      ].some((keyword) => lowerMessage.includes(keyword));
+
+      if (isPlanRequest) {
+        const planSystemPrompt =
+          "You are a world-class personal planning assistant. " +
+          "You give SPECIFIC, REAL recommendations - actual hotel " +
+          "names, airline names, restaurant names, course names, " +
+          "app names, etc. Never give vague advice. Always name " +
+          "real options with prices or ratings. " +
+          "Return ONLY valid JSON with no extra text.";
+
+        const planUserPrompt =
+          "User request: " + userMessage + "\n" +
+          (contextText ? "User context: " + contextText + "\n" : "") +
+          "\nCreate a detailed, actionable plan. " +
+          "Return this exact JSON structure:\n" +
+          "{\n" +
+          "  \"text\": \"A warm 1-2 sentence intro about this plan\",\n" +
+          "  \"goalSuggestion\": {\n" +
+          "    \"title\": \"Short goal title (max 50 chars)\",\n" +
+          "    \"description\": \"Brief goal description (max 200 chars)\",\n" +
+          "    \"category\": \"travel\",\n" +
+          "    \"priority\": \"high\",\n" +
+          "    \"subtasks\": [\"Step 1\", \"Step 2\", " +
+          "\"Step 3\", \"Step 4\"]\n" +
+          "  },\n" +
+          "  \"detailedPlan\": {\n" +
+          "    \"title\": \"Plan Title\",\n" +
+          "    \"emoji\": \"✈️\",\n" +
+          "    \"summary\": \"2-3 sentences overview of the full plan\",\n" +
+          "    \"estimatedBudget\": \"$2,000 - $4,000 per person\",\n" +
+          "    \"bestTimeToGo\": \"June to October\",\n" +
+          "    \"tasks\": [\n" +
+          "      {\n" +
+          "        \"title\": \"Book Your Hotel\",\n" +
+          "        \"emoji\": \"🏨\",\n" +
+          "        \"description\": " +
+          "\"Why choosing the right hotel matters\",\n" +
+          "        \"recommendations\": [\n" +
+          "          {\n" +
+          "            \"name\": \"Four Seasons Serengeti\",\n" +
+          "            \"description\": " +
+          "\"Luxury safari lodge with stunning views\",\n" +
+          "            \"meta\": \"From $450/night · 4.9★\",\n" +
+          "            \"emoji\": \"⭐\"\n" +
+          "          },\n" +
+          "          {\n" +
+          "            \"name\": \"Ngorongoro Crater Lodge\",\n" +
+          "            \"description\": " +
+          "\"Iconic lodge on the rim of the crater\",\n" +
+          "            \"meta\": \"From $320/night · 4.8★\",\n" +
+          "            \"emoji\": \"🌿\"\n" +
+          "          },\n" +
+          "          {\n" +
+          "            \"name\": \"Kibo Palace Hotel\",\n" +
+          "            \"description\": " +
+          "\"Best value option in Arusha city center\",\n" +
+          "            \"meta\": \"From $120/night · 4.5★\",\n" +
+          "            \"emoji\": \"💰\"\n" +
+          "          }\n" +
+          "        ],\n" +
+          "        \"tips\": [\n" +
+          "          \"Book at least 3 months in advance for peak season\",\n" +
+          "          \"Look for all-inclusive " +
+          "safari packages to save money\"\n" +
+          "        ]\n" +
+          "      }\n" +
+          "    ]\n" +
+          "  }\n" +
+          "}\n\n" +
+          "RULES (follow these exactly):\n" +
+          "1. Include 4-6 tasks total in the tasks array\n" +
+          "2. Every task MUST have exactly 3 " +
+          "recommendations with real names\n" +
+          "3. Every recommendation needs: " +
+          "name, description, meta (price/rating), emoji\n" +
+          "4. For trips: tasks = Book Hotel, Book Flights, Plan Activities, " +
+          "Local Food, Pack & Prepare, Safety & Health\n" +
+          "5. For career/learning: tasks = Find Resources, Choose Courses, " +
+          "Set Milestones, Build Portfolio, Network, Launch\n" +
+          "6. For fitness: tasks = Choose Workout Plan, Set Up Nutrition, " +
+          "Get Equipment, Track Progress, Recovery, Apps & Tools\n" +
+          "7. Use real, well-known names in " +
+          "recommendations (Booking.com hotels, " +
+          "real airlines, Coursera/Udemy courses, Nike/Adidas gear, etc.)\n" +
+          "8. meta field must include price OR rating OR key detail\n" +
+          "9. estimatedBudget and bestTimeToGo: fill when applicable, " +
+          "empty string otherwise";
+
+        const parsed = await callGroqJson(
+          planSystemPrompt,
+          planUserPrompt,
+          4096,
+          0.7,
+          GROQ_MODEL_SMART
+        );
+
+        const goalSuggestionRaw = asRecord(parsed.goalSuggestion);
+        const detailedPlanRaw = asRecord(parsed.detailedPlan);
+
+        const result: Record<string, unknown> = {
+          text: asString(
+            parsed.text,
+            "Here's a detailed plan I've put together for you!"
+          ),
+          goalSuggestion: null,
+          detailedPlan: null,
+        };
+
+        if (goalSuggestionRaw) {
+          result.goalSuggestion = {
+            title: asString(
+              goalSuggestionRaw.title,
+              "Take one small step today"
+            ),
+            description: asString(
+              goalSuggestionRaw.description,
+              "Start with the first task in your plan."
+            ),
+            category: normalizeCategory(goalSuggestionRaw.category),
+            priority: normalizePriority(goalSuggestionRaw.priority),
+            subtasks: asStringArray(goalSuggestionRaw.subtasks, [
+              "Review the plan",
+              "Start with task 1",
+              "Complete each step",
+              "Track your progress",
+            ]).slice(0, 4),
+          };
+        }
+
+        if (detailedPlanRaw) {
+          result.detailedPlan = detailedPlanRaw;
+        }
+
+        return result;
+      }
+
+      // Standard chat (non-plan) response
       const userPrompt =
         "User message: " + userMessage + "\n" +
         (contextText ? `Context: ${contextText}\n` : "") +
@@ -792,6 +973,44 @@ async function generateAndStoreWeeklyDiscover(): Promise<void> {
 }
 
 /**
+ * Generates weekly motivational quote and stores in Firestore.
+ */
+async function generateAndStoreWeeklyMotivation(): Promise<void> {
+  const db = admin.firestore();
+  const weekId = getWeekId();
+
+  functions.logger.info(
+    `Generating weekly motivation quote for week ${weekId}`
+  );
+
+  const parsed = await callGroqJson(
+    "You are a motivational writing assistant for Delayn't. " +
+      "Return only valid JSON.",
+    "Generate one short, fresh motivational quote about taking action " +
+      "against procrastination for this week. " +
+      "JSON shape: {\"text\":\"...\",\"author\":\"...\"}. " +
+      "If it is original, use author as Original.",
+    260,
+    0.8
+  );
+
+  const quote = {
+    text: asString(parsed.text, "Small steps every day lead to big changes."),
+    author: asString(parsed.author, "Original"),
+  };
+
+  await db.doc("weeklyMotivation/current").set({
+    weekId,
+    quote,
+    generatedAt: admin.firestore.FieldValue.serverTimestamp(),
+  });
+
+  functions.logger.info(
+    `Weekly motivation quote saved for week ${weekId}`
+  );
+}
+
+/**
  * Scheduled Cloud Function: runs every Monday at 00:00 UTC.
  * Generates fresh discover page content via Groq and writes
  * to Firestore.
@@ -810,13 +1029,45 @@ export const refreshWeeklyDiscover = functions
  */
 export const triggerWeeklyDiscover = functions
   .runWith({secrets: [groqApiKey], timeoutSeconds: 120, memory: "256MB"})
-  .https.onCall(async (_data, context) => {
-    if (!context.auth) {
-      throw new functions.https.HttpsError(
-        "unauthenticated",
-        "Must be logged in."
-      );
+  .https.onCall(
+    async (_data: unknown, context: functions.https.CallableContext) => {
+      if (!context.auth) {
+        throw new functions.https.HttpsError(
+          "unauthenticated",
+          "Must be logged in."
+        );
+      }
+      await generateAndStoreWeeklyDiscover();
+      return {success: true, weekId: getWeekId()};
     }
-    await generateAndStoreWeeklyDiscover();
-    return {success: true, weekId: getWeekId()};
+  );
+
+/**
+ * Scheduled Cloud Function: runs every Monday at 00:00 UTC.
+ * Generates a fresh motivational quote and writes to Firestore.
+ */
+export const refreshWeeklyMotivation = functions
+  .runWith({secrets: [groqApiKey], timeoutSeconds: 120, memory: "256MB"})
+  .pubsub.schedule("0 0 * * 1") // Every Monday at 00:00 UTC
+  .timeZone("UTC")
+  .onRun(async () => {
+    await generateAndStoreWeeklyMotivation();
   });
+
+/**
+ * Callable function to manually trigger motivational quote refresh.
+ */
+export const triggerWeeklyMotivation = functions
+  .runWith({secrets: [groqApiKey], timeoutSeconds: 120, memory: "256MB"})
+  .https.onCall(
+    async (_data: unknown, context: functions.https.CallableContext) => {
+      if (!context.auth) {
+        throw new functions.https.HttpsError(
+          "unauthenticated",
+          "Must be logged in."
+        );
+      }
+      await generateAndStoreWeeklyMotivation();
+      return {success: true, weekId: getWeekId()};
+    }
+  );
