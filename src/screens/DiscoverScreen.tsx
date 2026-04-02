@@ -305,7 +305,7 @@ const styles = StyleSheet.create({
   itemEmoji: { fontSize: 34, marginBottom: 6 },
   itemTitle: { fontSize: 12, fontWeight: '700', textAlign: 'center', lineHeight: 15 },
 
-  bottomPadding: { height: 100 },
+  bottomPadding: { height: 8 },
 });
 
 export default DiscoverScreen;

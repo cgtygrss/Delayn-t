@@ -207,7 +207,7 @@ const styles = StyleSheet.create({
   quoteCard: { borderRadius: 20, padding: 24, alignItems: 'center' },
   quoteEmoji: { fontSize: 40, marginBottom: 12 },
   quoteText: { fontSize: 16, color: '#FFFFFF', textAlign: 'center', fontStyle: 'italic', lineHeight: 24 },
-  bottomPadding: { height: 100 },
+  bottomPadding: { height: 8 },
 });
 
 export default StatsScreen;

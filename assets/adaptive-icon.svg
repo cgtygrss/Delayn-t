@@ -1,19 +1,52 @@
 <svg width="1024" height="1024" viewBox="0 0 1024 1024" fill="none" xmlns="http://www.w3.org/2000/svg">
   <defs>
-    <linearGradient id="fg" x1="252" y1="214" x2="772" y2="800" gradientUnits="userSpaceOnUse">
-      <stop offset="0" stop-color="#FF8A00"/>
-      <stop offset="1" stop-color="#FFB347"/>
+    <linearGradient id="skyGrad" x1="512" y1="116" x2="512" y2="908" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#FFE898"/>
+      <stop offset="0.54" stop-color="#F9A570"/>
+      <stop offset="1" stop-color="#F47B64"/>
     </linearGradient>
-    <linearGradient id="trace" x1="320" y1="306" x2="676" y2="748" gradientUnits="userSpaceOnUse">
-      <stop offset="0" stop-color="#FFF8EF"/>
-      <stop offset="1" stop-color="#FFE9CC"/>
+    <linearGradient id="earthGrad" x1="512" y1="654" x2="512" y2="908" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#D84E30"/>
+      <stop offset="1" stop-color="#A83420"/>
     </linearGradient>
+    <radialGradient id="sunGrad" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(512 670) rotate(90) scale(142)">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="0.48" stop-color="#FFF6E2"/>
+      <stop offset="1" stop-color="#FFE090"/>
+    </radialGradient>
+    <radialGradient id="haloGrad" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(512 664) rotate(90) scale(300)">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.4"/>
+      <stop offset="0.36" stop-color="#FFE8A0" stop-opacity="0.24"/>
+      <stop offset="1" stop-color="#FFA040" stop-opacity="0"/>
+    </radialGradient>
   </defs>
 
-  <circle cx="512" cy="512" r="318" stroke="url(#fg)" stroke-width="56"/>
+  <circle cx="512" cy="512" r="392" fill="url(#skyGrad)"/>
+  <circle cx="512" cy="512" r="392" stroke="#FFEED2" stroke-width="12" stroke-opacity="0.35"/>
+  <circle cx="512" cy="664" r="300" fill="url(#haloGrad)"/>
 
-  <path d="M566 312L420 544H534L446 732L606 496H490L566 312Z" fill="url(#trace)"/>
+  <g transform="translate(512 670)">
+    <ellipse cx="0" cy="-206" rx="14" ry="35" fill="white" opacity="0.9"/>
+    <ellipse cx="0" cy="-194" rx="12" ry="32" fill="white" opacity="0.8" transform="rotate(-24)"/>
+    <ellipse cx="0" cy="-194" rx="12" ry="32" fill="white" opacity="0.8" transform="rotate(24)"/>
+    <ellipse cx="0" cy="-174" rx="10" ry="27" fill="white" opacity="0.72" transform="rotate(-48)"/>
+    <ellipse cx="0" cy="-174" rx="10" ry="27" fill="white" opacity="0.72" transform="rotate(48)"/>
+    <ellipse cx="0" cy="-152" rx="8" ry="22" fill="white" opacity="0.58" transform="rotate(-70)"/>
+    <ellipse cx="0" cy="-152" rx="8" ry="22" fill="white" opacity="0.58" transform="rotate(70)"/>
+  </g>
 
-  <circle cx="756" cy="334" r="14" fill="#FFD2A3"/>
-  <circle cx="696" cy="212" r="10" fill="#FFD2A3"/>
+  <circle cx="512" cy="670" r="142" fill="url(#sunGrad)"/>
+  <circle cx="512" cy="652" r="84" fill="white" opacity="0.14"/>
+
+  <path d="M120 664C236 634 367 616 512 616C657 616 788 634 904 664V904H120V664Z" fill="url(#earthGrad)"/>
+  <path d="M184 662C280 639 390 626 512 626C634 626 744 639 840 662" stroke="white" stroke-opacity="0.3" stroke-width="5" stroke-linecap="round"/>
+
+  <g transform="translate(512 664)" stroke="#9C3820" fill="#9C3820" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="0" cy="-74" r="15"/>
+    <line x1="0" y1="-60" x2="0" y2="-22" stroke-width="15"/>
+    <line x1="-4" y1="-49" x2="-40" y2="-76" stroke-width="12"/>
+    <line x1="4" y1="-49" x2="40" y2="-76" stroke-width="12"/>
+    <line x1="-5" y1="-22" x2="-16" y2="4" stroke-width="13"/>
+    <line x1="5" y1="-22" x2="16" y2="4" stroke-width="13"/>
+  </g>
 </svg>

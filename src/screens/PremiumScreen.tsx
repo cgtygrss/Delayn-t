@@ -5,7 +5,6 @@ import {
   StyleSheet,
   TouchableOpacity,
   ScrollView,
-  Dimensions,
   ActivityIndicator,
 } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -16,64 +15,53 @@ import Animated, {
   withTiming,
   withRepeat,
   withSequence,
+  withSpring,
   interpolate,
   Easing,
   FadeInDown,
   FadeInUp,
-  SlideInRight,
+  ZoomIn,
 } from 'react-native-reanimated';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../context/ThemeContext';
 import { usePremium } from '../context/PremiumContext';
 import { useAuth } from '../context/AuthContext';
 import { SubscriptionService } from '../services/subscriptionService';
+import { PurchaseService } from '../services/purchaseService';
+import { PACKAGE_TO_PRODUCT_ID } from '../config/iap';
 
-
-const { width, height } = Dimensions.get('window');
 
 const PACKAGES = [
   {
     id: 'monthly',
     title: 'Monthly',
-    price: '$4.99',
+    price: '$0.99',
     period: '/month',
     popular: false,
     savings: null,
+    description: 'Try it out',
   },
   {
     id: 'yearly',
-    title: 'Yearly',
-    price: '$29.99',
+    title: 'Annual',
+    price: '$9.99',
     period: '/year',
     popular: true,
-    savings: '50% OFF',
-    monthlyEquivalent: '$2.49/mo',
-  },
-  {
-    id: 'lifetime',
-    title: 'Lifetime',
-    price: '$79.99',
-    period: 'once',
-    popular: false,
-    savings: 'Pay Once',
+    savings: '16% OFF',
+    monthlyEquivalent: '$0.83/mo',
+    description: 'Best value',
   },
 ];
 
 const FEATURES = [
-  { icon: 'infinite-outline', title: 'Unlimited Goals', free: '3 goals', premium: 'Unlimited' },
-  { icon: 'shuffle-outline', title: 'Surprise Me!', free: '5/day', premium: '20/day' },
-  { icon: 'stats-chart-outline', title: 'Advanced Analytics', free: 'Basic', premium: 'Full' },
-  { icon: 'color-palette-outline', title: 'Custom Themes', free: '2 themes', premium: 'All' },
-  { icon: 'people-outline', title: 'Friends & Social', free: 'Limited', premium: 'Unlimited' },
-  { icon: 'chatbubbles-outline', title: 'AI Coach', free: '—', premium: 'Full Access' },
-  { icon: 'cloud-outline', title: 'Cloud Backup', free: '—', premium: '✓' },
-  { icon: 'ban-outline', title: 'No Ads', free: 'With Ads', premium: 'Ad-Free' },
-];
-
-const TESTIMONIALS = [
-  { name: 'Sarah M.', avatar: '👩‍💼', text: "Premium changed my life! I've completed 50+ goals.", rating: 5 },
-  { name: 'James K.', avatar: '👨‍🎓', text: 'The AI coach is incredible. Worth every penny!', rating: 5 },
-  { name: 'Emily R.', avatar: '👩‍🎨', text: 'Best investment for my personal growth journey.', rating: 5 },
+  { icon: 'infinite', label: 'Unlimited goals' },
+  { icon: 'sparkles', label: 'AI Coach — full access' },
+  { icon: 'shuffle', label: 'Surprise Me! — 20/day' },
+  { icon: 'stats-chart', label: 'Advanced analytics' },
+  { icon: 'color-palette', label: 'All custom themes' },
+  { icon: 'ban', label: 'No ads, ever' },
+  { icon: 'cloud-done', label: 'Cloud backup' },
+  { icon: 'people', label: 'Unlimited friends & social' },
 ];
 
 type Props = { navigation: any };
@@ -86,100 +74,111 @@ export default function PremiumScreen({ navigation }: Props) {
 
   const [selectedPackage, setSelectedPackage] = useState('yearly');
   const [showAuthModal, setShowAuthModal] = useState(false);
-  const [currentTestimonial, setCurrentTestimonial] = useState(0);
   const [processingPurchase, setProcessingPurchase] = useState(false);
-  const [statusMessage, setStatusMessage] = useState<string | null>(null);
+  const [statusMessage, setStatusMessage] = useState<{ text: string; isError: boolean } | null>(null);
 
-  const glowAnim = useSharedValue(0);
-  const floatAnim = useSharedValue(0);
-  const pulseAnim = useSharedValue(1);
+  const shimmer = useSharedValue(0);
+  const btnScale = useSharedValue(1);
+
+  const BG = isDark ? '#0D0D0F' : '#F7F7FA';
+  const CARD = isDark ? '#1A1A1F' : '#FFFFFF';
+  const ACCENT = theme.primary;
+  const BORDER = isDark ? '#2A2A30' : '#E5E5EA';
 
   useEffect(() => {
-    glowAnim.value = withRepeat(
-      withSequence(
-        withTiming(1, { duration: 2000, easing: Easing.inOut(Easing.ease) }),
-        withTiming(0, { duration: 2000, easing: Easing.inOut(Easing.ease) })
-      ),
+    shimmer.value = withRepeat(
+      withTiming(1, { duration: 2400, easing: Easing.inOut(Easing.sin) }),
       -1,
       true
     );
-    floatAnim.value = withRepeat(
-      withSequence(
-        withTiming(1, { duration: 3000, easing: Easing.inOut(Easing.ease) }),
-        withTiming(0, { duration: 3000, easing: Easing.inOut(Easing.ease) })
-      ),
-      -1,
-      true
-    );
-    pulseAnim.value = withRepeat(
-      withSequence(withTiming(1.02, { duration: 1000 }), withTiming(1, { duration: 1000 })),
-      -1,
-      true
-    );
-    const interval = setInterval(() => {
-      setCurrentTestimonial((prev) => (prev + 1) % TESTIMONIALS.length);
-    }, 4000);
-    return () => clearInterval(interval);
   }, []);
 
-  const glowStyle = useAnimatedStyle(() => ({
-    opacity: interpolate(glowAnim.value, [0, 1], [0.3, 0.8]),
-    transform: [{ scale: interpolate(glowAnim.value, [0, 1], [1, 1.1]) }],
+  const shimmerStyle = useAnimatedStyle(() => ({
+    opacity: interpolate(shimmer.value, [0, 1], [0.7, 1]),
   }));
 
-  const floatStyle = useAnimatedStyle(() => ({
-    transform: [{ translateY: interpolate(floatAnim.value, [0, 1], [0, -10]) }],
-  }));
-
-  const pulseStyle = useAnimatedStyle(() => ({
-    transform: [{ scale: pulseAnim.value }],
+  const btnAnimStyle = useAnimatedStyle(() => ({
+    transform: [{ scale: btnScale.value }],
   }));
 
   const handlePurchase = async () => {
-    if (processingPurchase || isLoading) {
-      return;
-    }
+    if (processingPurchase || isLoading) return;
+    if (!user) { setShowAuthModal(true); return; }
 
-    if (!user) {
-      setShowAuthModal(true);
-      return;
-    }
+    btnScale.value = withSequence(
+      withSpring(0.96),
+      withSpring(1)
+    );
 
     try {
       setProcessingPurchase(true);
       setStatusMessage(null);
-      // In a real app, integrate with IAP here
-      await setPremium(true);
-      setStatusMessage('Premium activated successfully.');
+
+      await PurchaseService.init();
+
+      const productId = PACKAGE_TO_PRODUCT_ID[selectedPackage];
+      if (!productId) throw new Error('Invalid plan selected');
+
+      const purchase = await PurchaseService.requestPurchase(productId);
+
+      if (purchase?.devFallback) {
+        await setPremium(true);
+        setStatusMessage({ text: 'Premium activated! (Dev mode)', isError: false });
+      } else if (purchase) {
+        await SubscriptionService.validateAndActivatePurchase(purchase);
+        await PurchaseService.finishTransaction(purchase);
+        await refresh();
+        setStatusMessage({ text: 'Welcome to Premium! 🎉', isError: false });
+      }
     } catch (error: any) {
-      setStatusMessage(error?.message || 'Purchase failed. Please try again.');
+      if (
+        error?.code === 'E_USER_CANCELLED' ||
+        error?.userCancelled === true ||
+        (typeof error?.message === 'string' && error.message.toLowerCase().includes('cancel'))
+      ) {
+        return;
+      }
+      setStatusMessage({ text: error?.message || 'Purchase failed. Please try again.', isError: true });
     } finally {
       setProcessingPurchase(false);
     }
   };
 
   const handleRestore = async () => {
-    if (processingPurchase || isLoading) {
-      return;
-    }
-
-    if (!user) {
-      setShowAuthModal(true);
-      return;
-    }
+    if (processingPurchase || isLoading) return;
+    if (!user) { setShowAuthModal(true); return; }
 
     try {
       setProcessingPurchase(true);
-      setStatusMessage(null);
-      await refresh();
-      const restored = await SubscriptionService.checkPremiumStatus(user.uid);
-      if (restored) {
-        setStatusMessage('Your premium access has been restored.');
+      setStatusMessage({ text: 'Checking purchases…', isError: false });
+
+      await PurchaseService.init();
+      const purchases = await PurchaseService.restorePurchases();
+
+      if (purchases && purchases.length > 0) {
+        const latest = purchases[purchases.length - 1];
+        try {
+          await SubscriptionService.validateAndActivatePurchase(latest);
+          await refresh();
+          setStatusMessage({ text: 'Premium restored successfully.', isError: false });
+        } catch {
+          await refresh();
+          const stillPremium = await SubscriptionService.checkPremiumStatus(user.uid);
+          setStatusMessage({
+            text: stillPremium ? 'Premium restored.' : 'No active subscription found.',
+            isError: !stillPremium,
+          });
+        }
       } else {
-        setStatusMessage('No previous purchase was found.');
+        await refresh();
+        const isPremiumNow = await SubscriptionService.checkPremiumStatus(user.uid);
+        setStatusMessage({
+          text: isPremiumNow ? 'Premium restored.' : 'No active subscription found.',
+          isError: !isPremiumNow,
+        });
       }
     } catch (error: any) {
-      setStatusMessage(error?.message || 'Restore failed. Please try again.');
+      setStatusMessage({ text: error?.message || 'Restore failed.', isError: true });
     } finally {
       setProcessingPurchase(false);
     }
@@ -187,232 +186,249 @@ export default function PremiumScreen({ navigation }: Props) {
 
   const selectedPkg = PACKAGES.find((p) => p.id === selectedPackage)!;
 
+  // ── Already Premium ──────────────────────────────────────────────────────
   if (isPremium) {
     return (
-      <LinearGradient
-        colors={isDark ? ['#1a1a2e', '#16213e', '#0f3460'] : ['#f8f9fa', '#e9ecef', '#dee2e6']}
-        style={styles.container}
-      >
+      <View style={[styles.container, { backgroundColor: BG }]}>
         <SafeAreaView style={styles.safeArea}>
-          <View style={styles.premiumActiveContainer}>
-            <Animated.View entering={FadeInDown.delay(200)} style={styles.crownContainer}>
-              <View style={[styles.crownGradient, { backgroundColor: theme.primary }]}>
-                <Ionicons name="heart" size={60} color="#fff" />
-              </View>
-            </Animated.View>
-            <Animated.Text entering={FadeInDown.delay(400)} style={[styles.premiumActiveTitle, { color: theme.text }]}>
-              You're Premium! 💖
-            </Animated.Text>
-            <Animated.Text entering={FadeInDown.delay(600)} style={[styles.premiumActiveSubtitle, { color: theme.textSecondary }]}>
-              Enjoy unlimited access to all features
-            </Animated.Text>
-            <Animated.View entering={FadeInUp.delay(800)}>
-              <TouchableOpacity style={[styles.backButton, { backgroundColor: theme.primary }]} onPress={() => navigation.goBack()}>
-                <Text style={styles.backButtonText}>Back to App</Text>
-              </TouchableOpacity>
-            </Animated.View>
-          </View>
+          <Animated.View entering={ZoomIn.springify()} style={styles.premiumActiveContainer}>
+            <LinearGradient
+              colors={[ACCENT, ACCENT + 'AA']}
+              style={styles.activeBadge}
+            >
+              <Text style={styles.activeBadgeEmoji}>👑</Text>
+            </LinearGradient>
+            <Text style={[styles.activeTitleText, { color: theme.text }]}>You're Premium</Text>
+            <Text style={[styles.activeSubText, { color: theme.textSecondary }]}>
+              All features unlocked. Thank you for your support!
+            </Text>
+            <TouchableOpacity
+              style={[styles.activeBackBtn, { backgroundColor: ACCENT }]}
+              onPress={() => navigation.goBack()}
+            >
+              <Text style={styles.activeBackBtnText}>Back to App</Text>
+            </TouchableOpacity>
+          </Animated.View>
         </SafeAreaView>
-      </LinearGradient>
+      </View>
     );
   }
 
+  // ── Main Paywall ─────────────────────────────────────────────────────────
   return (
-    <View style={[styles.container, { backgroundColor: isDark ? '#0a0a14' : '#f5f5f7' }]}>
-      <Animated.View style={[styles.gradientOrb, styles.orb1, glowStyle]}>
-        <LinearGradient colors={[theme.primary, theme.secondary]} style={styles.orbGradient} />
-      </Animated.View>
-      <Animated.View style={[styles.gradientOrb, styles.orb2, glowStyle]}>
-        <LinearGradient colors={[theme.secondary, theme.accent]} style={styles.orbGradient} />
-      </Animated.View>
-      <Animated.View style={[styles.gradientOrb, styles.orb3, glowStyle]}>
-        <LinearGradient colors={[theme.accent, theme.primary]} style={styles.orbGradient} />
-      </Animated.View>
-
+    <View style={[styles.container, { backgroundColor: BG }]}>
       <SafeAreaView style={styles.safeArea}>
+
+        {/* Header */}
         <View style={styles.header}>
           <TouchableOpacity
-            style={[styles.closeButton, { backgroundColor: theme.card + '80' }]}
+            style={[styles.closeBtn, { backgroundColor: CARD, borderColor: BORDER, borderWidth: 1 }]}
             onPress={() => navigation.goBack()}
             accessibilityRole="button"
             accessibilityLabel="Close"
           >
-            <Ionicons name="close" size={24} color={theme.text} />
+            <Ionicons name="close" size={18} color={theme.text} />
           </TouchableOpacity>
-          <TouchableOpacity onPress={handleRestore} disabled={isLoading || processingPurchase}>
-            <Text style={[styles.restoreText, { color: theme.primary }]}>Restore</Text>
+          <TouchableOpacity onPress={handleRestore} disabled={processingPurchase || isLoading}>
+            <Text style={[styles.restoreLink, { color: theme.textSecondary }]}>Restore</Text>
           </TouchableOpacity>
         </View>
 
+        {/* Status banner */}
         {statusMessage ? (
-          <View style={[styles.statusBanner, { backgroundColor: theme.primary + '1A' }]}> 
-            <Text style={[styles.statusBannerText, { color: theme.text }]}>{statusMessage}</Text>
-          </View>
+          <Animated.View
+            entering={FadeInDown}
+            style={[
+              styles.statusBanner,
+              {
+                backgroundColor: statusMessage.isError
+                  ? '#FF3B3015'
+                  : ACCENT + '18',
+                borderColor: statusMessage.isError ? '#FF3B3040' : ACCENT + '40',
+              },
+            ]}
+          >
+            <Ionicons
+              name={statusMessage.isError ? 'alert-circle' : 'checkmark-circle'}
+              size={16}
+              color={statusMessage.isError ? '#FF3B30' : ACCENT}
+            />
+            <Text style={[styles.statusText, { color: statusMessage.isError ? '#FF3B30' : ACCENT }]}>
+              {statusMessage.text}
+            </Text>
+          </Animated.View>
         ) : null}
 
-        <ScrollView style={styles.scrollView} showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
-          <Animated.View entering={FadeInDown.delay(100)} style={styles.heroSection}>
-            <Animated.View style={[styles.premiumBadge, floatStyle]}>
-              <View style={[styles.badgeGradient, { backgroundColor: theme.primary }]}>
-                <Ionicons name="sparkles" size={40} color="#fff" />
-              </View>
+        <ScrollView
+          showsVerticalScrollIndicator={false}
+          contentContainerStyle={[styles.scrollContent, { paddingBottom: 140 + insets.bottom }]}
+        >
+
+          {/* Hero */}
+          <Animated.View entering={FadeInDown.delay(80)} style={styles.hero}>
+            <Animated.View style={shimmerStyle}>
+              <LinearGradient
+                colors={[ACCENT, ACCENT + 'CC', '#FF6B9D']}
+                start={{ x: 0, y: 0 }}
+                end={{ x: 1, y: 1 }}
+                style={styles.heroIcon}
+              >
+                <Text style={styles.heroEmoji}>✦</Text>
+              </LinearGradient>
             </Animated.View>
-            <Text style={[styles.heroTitle, { color: theme.text }]}>
-              Unlock Your{'\n'}<Text style={styles.heroTitleGradient}>Full Potential</Text>
-            </Text>
-            <Text style={[styles.heroSubtitle, { color: theme.textSecondary }]}>
-              Join thousands of achievers who reached their goals with Premium
+            <Text style={[styles.heroTitle, { color: theme.text }]}>Go Premium</Text>
+            <Text style={[styles.heroSub, { color: theme.textSecondary }]}>
+              Unlock everything. Reach every goal.
             </Text>
           </Animated.View>
 
-          <Animated.View entering={FadeInDown.delay(200)} style={styles.statsRow}>
-            <View style={styles.statItem}>
-              <Text style={[styles.statNumber, { color: theme.primary }]}>2M+</Text>
-              <Text style={[styles.statLabel, { color: theme.textSecondary }]}>Goals Set</Text>
-            </View>
-            <View style={[styles.statDivider, { backgroundColor: theme.border }]} />
-            <View style={styles.statItem}>
-              <Text style={[styles.statNumber, { color: theme.primary }]}>500K+</Text>
-              <Text style={[styles.statLabel, { color: theme.textSecondary }]}>Premium Users</Text>
-            </View>
-            <View style={[styles.statDivider, { backgroundColor: theme.border }]} />
-            <View style={styles.statItem}>
-              <Text style={[styles.statNumber, { color: theme.primary }]}>4.9★</Text>
-              <Text style={[styles.statLabel, { color: theme.textSecondary }]}>App Rating</Text>
-            </View>
-          </Animated.View>
-
-          <Animated.View entering={FadeInDown.delay(300)} style={styles.packagesSection}>
-            <Text style={[styles.sectionTitle, { color: theme.text }]}>Choose Your Plan</Text>
-            <View style={styles.packagesRow}>
-              {PACKAGES.map((pkg, index) => (
-                <Animated.View key={pkg.id} entering={FadeInDown.delay(400 + index * 100)}>
-                  <TouchableOpacity
-                    style={[
-                      styles.packageCard,
-                      { backgroundColor: isDark ? 'rgba(30,30,40,0.8)' : 'rgba(255,255,255,0.9)', borderColor: selectedPackage === pkg.id ? theme.primary : theme.border, borderWidth: selectedPackage === pkg.id ? 2 : 1 },
-                      pkg.popular && styles.popularPackage,
-                    ]}
-                    onPress={() => setSelectedPackage(pkg.id)}
-                    activeOpacity={0.8}
-                  >
-                    {pkg.popular && (
-                      <View style={[styles.popularBadge, { backgroundColor: theme.primary }]}>
-                        <Text style={styles.popularText}>BEST VALUE</Text>
-                      </View>
-                    )}
-                    {pkg.savings && (
-                      <View style={[styles.savingsBadge, { backgroundColor: theme.success + '20' }]}>
-                        <Text style={[styles.savingsText, { color: theme.success }]}>{pkg.savings}</Text>
-                      </View>
-                    )}
-                    <Text style={[styles.packageTitle, { color: theme.text }]}>{pkg.title}</Text>
-                    <View style={styles.priceContainer}>
-                      <Text style={[styles.packagePrice, { color: theme.text }]}>{pkg.price}</Text>
-                      <Text style={[styles.packagePeriod, { color: theme.textSecondary }]}>{pkg.period}</Text>
+          {/* Plan cards */}
+          <Animated.View entering={FadeInDown.delay(160)} style={styles.plansRow}>
+            {PACKAGES.map((pkg) => {
+              const selected = selectedPackage === pkg.id;
+              return (
+                <TouchableOpacity
+                  key={pkg.id}
+                  style={[
+                    styles.planCard,
+                    {
+                      backgroundColor: selected ? ACCENT : CARD,
+                      borderColor: selected ? ACCENT : BORDER,
+                      borderWidth: selected ? 0 : 1,
+                    },
+                  ]}
+                  onPress={() => setSelectedPackage(pkg.id)}
+                  activeOpacity={0.85}
+                >
+                  {pkg.popular && (
+                    <View style={[styles.popularPill, { backgroundColor: selected ? '#fff' : ACCENT }]}>
+                      <Text style={[styles.popularPillText, { color: selected ? ACCENT : '#fff' }]}>
+                        BEST VALUE
+                      </Text>
                     </View>
-                    {pkg.monthlyEquivalent && <Text style={[styles.monthlyEquivalent, { color: theme.textSecondary }]}>{pkg.monthlyEquivalent}</Text>}
-                    {selectedPackage === pkg.id && (
-                      <View style={[styles.selectedCheck, { backgroundColor: theme.primary }]}>
-                        <Ionicons name="checkmark" size={16} color="#fff" />
-                      </View>
-                    )}
-                  </TouchableOpacity>
-                </Animated.View>
-              ))}
-            </View>
+                  )}
+                  <Text style={[styles.planTitle, { color: selected ? '#fff' : theme.textSecondary }]}>
+                    {pkg.title}
+                  </Text>
+                  <Text style={[styles.planPrice, { color: selected ? '#fff' : theme.text }]}>
+                    {pkg.price}
+                  </Text>
+                  <Text style={[styles.planPeriod, { color: selected ? '#ffffffAA' : theme.textSecondary }]}>
+                    {pkg.period}
+                  </Text>
+                  {pkg.monthlyEquivalent && (
+                    <Text style={[styles.planEquiv, { color: selected ? '#ffffffCC' : theme.textSecondary }]}>
+                      {pkg.monthlyEquivalent}
+                    </Text>
+                  )}
+                  {pkg.savings && (
+                    <View style={[styles.savingsPill, { backgroundColor: selected ? '#ffffff25' : ACCENT + '18' }]}>
+                      <Text style={[styles.savingsPillText, { color: selected ? '#fff' : ACCENT }]}>
+                        {pkg.savings}
+                      </Text>
+                    </View>
+                  )}
+                </TouchableOpacity>
+              );
+            })}
           </Animated.View>
 
-          <Animated.View entering={FadeInDown.delay(500)} style={styles.featuresSection}>
-            <Text style={[styles.sectionTitle, { color: theme.text }]}>Premium Features</Text>
-            <View style={[styles.featuresCard, { backgroundColor: isDark ? 'rgba(30,30,40,0.9)' : 'rgba(255,255,255,0.95)' }]}>
-              {FEATURES.map((feature, index) => (
-                <Animated.View key={feature.title} entering={SlideInRight.delay(600 + index * 50)} style={[styles.featureRow, index < FEATURES.length - 1 && { borderBottomWidth: 1, borderBottomColor: theme.border + '40' }]}>
-                  <View style={[styles.featureIconContainer, { backgroundColor: theme.primary + '20' }]}>
-                    <Ionicons name={feature.icon as any} size={20} color={theme.primary} />
-                  </View>
-                  <Text style={[styles.featureTitle, { color: theme.text, flex: 1 }]}>{feature.title}</Text>
-                  <View style={styles.featureComparison}>
-                    <Text style={[styles.freeValue, { color: theme.textSecondary }]}>{feature.free}</Text>
-                    <Ionicons name="arrow-forward" size={12} color={theme.textSecondary} />
-                    <Text style={[styles.premiumValue, { color: theme.success }]}>{feature.premium}</Text>
-                  </View>
-                </Animated.View>
-              ))}
-            </View>
+          {/* Features */}
+          <Animated.View entering={FadeInDown.delay(240)} style={[styles.featuresCard, { backgroundColor: CARD, borderColor: BORDER }]}>
+            <Text style={[styles.featuresTitle, { color: theme.text }]}>Everything included</Text>
+            {FEATURES.map((f, i) => (
+              <View
+                key={f.label}
+                style={[
+                  styles.featureRow,
+                  i < FEATURES.length - 1 && { borderBottomWidth: 1, borderBottomColor: BORDER },
+                ]}
+              >
+                <View style={[styles.featureIconWrap, { backgroundColor: ACCENT + '18' }]}>
+                  <Ionicons name={f.icon as any} size={16} color={ACCENT} />
+                </View>
+                <Text style={[styles.featureLabel, { color: theme.text }]}>{f.label}</Text>
+                <Ionicons name="checkmark" size={16} color={ACCENT} />
+              </View>
+            ))}
           </Animated.View>
 
-          <Animated.View entering={FadeInDown.delay(700)} style={styles.testimonialsSection}>
-            <Text style={[styles.sectionTitle, { color: theme.text }]}>What Users Say</Text>
-            <View style={[styles.testimonialCard, { backgroundColor: isDark ? 'rgba(30,30,40,0.8)' : 'rgba(255,255,255,0.9)' }]}>
-              <View style={styles.testimonialStars}>
-                {[...Array(TESTIMONIALS[currentTestimonial].rating)].map((_, i) => (
-                  <Ionicons key={i} name="star" size={16} color="#FFD700" />
-                ))}
-              </View>
-              <Text style={[styles.testimonialText, { color: theme.text }]}>"{TESTIMONIALS[currentTestimonial].text}"</Text>
-              <View style={styles.testimonialAuthor}>
-                <Text style={styles.testimonialAvatar}>{TESTIMONIALS[currentTestimonial].avatar}</Text>
-                <Text style={[styles.testimonialName, { color: theme.textSecondary }]}>{TESTIMONIALS[currentTestimonial].name}</Text>
-              </View>
-              <View style={styles.testimonialDots}>
-                {TESTIMONIALS.map((_, index) => (
-                  <View key={index} style={[styles.testimonialDot, { backgroundColor: index === currentTestimonial ? theme.primary : theme.border }]} />
-                ))}
-              </View>
-            </View>
-          </Animated.View>
-
-          <Animated.View entering={FadeInDown.delay(800)} style={styles.guaranteeSection}>
-            <View style={[styles.guaranteeCard, { backgroundColor: theme.success + '15' }]}>
-              <Ionicons name="shield-checkmark" size={24} color={theme.success} />
-              <View style={styles.guaranteeText}>
-                <Text style={[styles.guaranteeTitle, { color: theme.success }]}>7-Day Money Back Guarantee</Text>
-                <Text style={[styles.guaranteeSubtitle, { color: theme.textSecondary }]}>Not satisfied? Full refund, no questions asked.</Text>
+          {/* Guarantee */}
+          <Animated.View entering={FadeInDown.delay(300)}>
+            <View style={[styles.guaranteeRow, { backgroundColor: CARD, borderColor: BORDER }]}>
+              <Ionicons name="shield-checkmark" size={20} color={ACCENT} />
+              <View style={{ flex: 1 }}>
+                <Text style={[styles.guaranteeTitle, { color: theme.text }]}>7-day money-back guarantee</Text>
+                <Text style={[styles.guaranteeSub, { color: theme.textSecondary }]}>
+                  Not happy? Full refund, no questions asked.
+                </Text>
               </View>
             </View>
           </Animated.View>
 
-          <View style={{ height: 120 }} />
         </ScrollView>
 
-        <Animated.View style={[styles.ctaContainer, pulseStyle]}>
-          <View style={[styles.ctaBlur, { backgroundColor: isDark ? 'rgba(10,10,20,0.95)' : 'rgba(255,255,255,0.95)', paddingBottom: Math.max(insets.bottom, 16) }]}>
+        {/* CTA */}
+        <Animated.View
+          style={[styles.ctaWrap, btnAnimStyle, { paddingBottom: Math.max(insets.bottom, 20) }]}
+        >
+          <View style={[styles.ctaBg, { backgroundColor: BG }]}>
             <TouchableOpacity
-              style={styles.ctaButton}
               onPress={handlePurchase}
               disabled={isLoading || processingPurchase}
               activeOpacity={0.9}
+              style={styles.ctaTouch}
             >
-              <View style={[styles.ctaGradient, { backgroundColor: theme.primary }]}>
-                {(isLoading || processingPurchase) ? <ActivityIndicator color="#fff" /> : (
+              <LinearGradient
+                colors={[ACCENT, ACCENT + 'CC']}
+                start={{ x: 0, y: 0 }}
+                end={{ x: 1, y: 0 }}
+                style={styles.ctaBtn}
+              >
+                {(isLoading || processingPurchase) ? (
+                  <ActivityIndicator color="#fff" />
+                ) : (
                   <>
-                    <Text style={styles.ctaText}>Join Premium — {selectedPkg.price}{selectedPkg.period !== 'once' ? selectedPkg.period : ''}</Text>
-                    <Ionicons name="heart" size={20} color="#fff" />
+                    <Text style={styles.ctaBtnText}>
+                      Start for {selectedPkg.price}{selectedPkg.period}
+                    </Text>
+                    <Ionicons name="arrow-forward" size={18} color="#fff" />
                   </>
                 )}
-              </View>
+              </LinearGradient>
             </TouchableOpacity>
-            <Text style={[styles.ctaSubtext, { color: theme.textSecondary }]}>Cancel anytime • Instant access</Text>
+            <Text style={[styles.ctaCaption, { color: theme.textSecondary }]}>
+              Cancel anytime · Auto-renews · Secure payment
+            </Text>
           </View>
         </Animated.View>
+
       </SafeAreaView>
 
+      {/* Auth modal */}
       {showAuthModal && (
         <View style={styles.modalOverlay}>
-          <View style={[styles.modalBlur, { backgroundColor: isDark ? 'rgba(0,0,0,0.8)' : 'rgba(0,0,0,0.6)' }]}>
-            <View style={[styles.modalContent, { backgroundColor: theme.card }]}>
-              <Ionicons name="lock-closed" size={48} color={theme.primary} />
-              <Text style={[styles.modalTitle, { color: theme.text }]}>Sign In Required</Text>
-              <Text style={[styles.modalSubtitle, { color: theme.textSecondary }]}>Create an account to purchase Premium and sync your progress.</Text>
-              <TouchableOpacity style={[styles.modalButton, { backgroundColor: theme.primary }]} onPress={() => { setShowAuthModal(false); navigation.navigate('Auth'); }}>
-                <Text style={styles.modalButtonText}>Sign In / Sign Up</Text>
-              </TouchableOpacity>
-              <TouchableOpacity style={styles.modalCancelButton} onPress={() => setShowAuthModal(false)}>
-                <Text style={[styles.modalCancelText, { color: theme.textSecondary }]}>Cancel</Text>
-              </TouchableOpacity>
+          <Animated.View
+            entering={FadeInUp.springify()}
+            style={[styles.modalSheet, { backgroundColor: CARD, borderColor: BORDER }]}
+          >
+            <View style={[styles.modalIconWrap, { backgroundColor: ACCENT + '18' }]}>
+              <Ionicons name="lock-closed" size={28} color={ACCENT} />
             </View>
-          </View>
+            <Text style={[styles.modalTitle, { color: theme.text }]}>Sign in to continue</Text>
+            <Text style={[styles.modalSub, { color: theme.textSecondary }]}>
+              Create an account to purchase and sync your Premium access across devices.
+            </Text>
+            <TouchableOpacity
+              style={[styles.modalPrimaryBtn, { backgroundColor: ACCENT }]}
+              onPress={() => { setShowAuthModal(false); navigation.navigate('Auth'); }}
+            >
+              <Text style={styles.modalPrimaryText}>Sign In / Sign Up</Text>
+            </TouchableOpacity>
+            <TouchableOpacity style={styles.modalSecondaryBtn} onPress={() => setShowAuthModal(false)}>
+              <Text style={[styles.modalSecondaryText, { color: theme.textSecondary }]}>Not now</Text>
+            </TouchableOpacity>
+          </Animated.View>
         </View>
       )}
     </View>
@@ -422,97 +438,207 @@ export default function PremiumScreen({ navigation }: Props) {
 const styles = StyleSheet.create({
   container: { flex: 1 },
   safeArea: { flex: 1 },
-  gradientOrb: { position: 'absolute', borderRadius: 999, overflow: 'hidden' },
-  orb1: { width: 300, height: 300, top: -100, right: -100 },
-  orb2: { width: 250, height: 250, top: height * 0.3, left: -100 },
-  orb3: { width: 200, height: 200, bottom: 100, right: -50 },
-  orbGradient: { width: '100%', height: '100%', opacity: 0.3 },
-  header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 20, paddingTop: 10, paddingBottom: 10 },
-  closeButton: { width: 44, height: 44, borderRadius: 22, justifyContent: 'center', alignItems: 'center' },
-  restoreText: { fontSize: 16, fontWeight: '600' },
+
+  // Header
+  header: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingHorizontal: 20,
+    paddingTop: 8,
+    paddingBottom: 4,
+  },
+  closeBtn: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  restoreLink: { fontSize: 14, fontWeight: '500' },
+
+  // Status
   statusBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
     marginHorizontal: 20,
-    marginTop: 4,
-    marginBottom: 8,
-    paddingHorizontal: 12,
+    marginTop: 6,
+    paddingHorizontal: 14,
     paddingVertical: 10,
     borderRadius: 12,
+    borderWidth: 1,
   },
-  statusBannerText: {
+  statusText: { fontSize: 13, fontWeight: '500', flex: 1 },
+
+  // Scroll
+  scrollContent: { paddingHorizontal: 20, paddingTop: 8 },
+
+  // Hero
+  hero: { alignItems: 'center', paddingVertical: 28 },
+  heroIcon: {
+    width: 72,
+    height: 72,
+    borderRadius: 24,
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginBottom: 20,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.2,
+    shadowRadius: 16,
+    elevation: 10,
+  },
+  heroEmoji: { fontSize: 30, color: '#fff' },
+  heroTitle: { fontSize: 32, fontWeight: '800', letterSpacing: -0.5, marginBottom: 8 },
+  heroSub: { fontSize: 15, textAlign: 'center', lineHeight: 22 },
+
+  // Plans
+  plansRow: { flexDirection: 'row', gap: 12, marginBottom: 16 },
+  planCard: {
+    flex: 1,
+    borderRadius: 20,
+    padding: 18,
+    alignItems: 'center',
+    minHeight: 150,
+    justifyContent: 'center',
+    position: 'relative',
+    overflow: 'visible',
+  },
+  popularPill: {
+    position: 'absolute',
+    top: -10,
+    paddingHorizontal: 10,
+    paddingVertical: 3,
+    borderRadius: 20,
+  },
+  popularPillText: { fontSize: 9, fontWeight: '800', letterSpacing: 0.5 },
+  planTitle: { fontSize: 12, fontWeight: '600', marginBottom: 8, textTransform: 'uppercase', letterSpacing: 0.5 },
+  planPrice: { fontSize: 28, fontWeight: '800', letterSpacing: -0.5 },
+  planPeriod: { fontSize: 12, marginTop: 2, marginBottom: 6 },
+  planEquiv: { fontSize: 11, marginBottom: 6 },
+  savingsPill: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 10, marginTop: 4 },
+  savingsPillText: { fontSize: 10, fontWeight: '700' },
+
+  // Features
+  featuresCard: {
+    borderRadius: 20,
+    borderWidth: 1,
+    padding: 4,
+    marginBottom: 14,
+  },
+  featuresTitle: {
     fontSize: 13,
-    textAlign: 'center',
-    fontWeight: '500',
+    fontWeight: '700',
+    textTransform: 'uppercase',
+    letterSpacing: 0.8,
+    paddingHorizontal: 14,
+    paddingTop: 14,
+    paddingBottom: 10,
   },
-  scrollView: { flex: 1 },
-  scrollContent: { paddingHorizontal: 20 },
-  heroSection: { alignItems: 'center', marginTop: 20, marginBottom: 30 },
-  premiumBadge: { marginBottom: 20 },
-  badgeGradient: { width: 80, height: 80, borderRadius: 40, justifyContent: 'center', alignItems: 'center', shadowColor: '#FFD700', shadowOffset: { width: 0, height: 8 }, shadowOpacity: 0.4, shadowRadius: 16, elevation: 12 },
-  heroTitle: { fontSize: 34, fontWeight: '800', textAlign: 'center', lineHeight: 42, marginBottom: 12 },
-  heroTitleGradient: { color: '#F47B64' },
-  heroSubtitle: { fontSize: 16, textAlign: 'center', paddingHorizontal: 20, lineHeight: 22 },
-  statsRow: { flexDirection: 'row', justifyContent: 'space-around', alignItems: 'center', marginBottom: 30, paddingVertical: 16 },
-  statItem: { alignItems: 'center' },
-  statNumber: { fontSize: 24, fontWeight: '700' },
-  statLabel: { fontSize: 12, marginTop: 4 },
-  statDivider: { width: 1, height: 30 },
-  packagesSection: { marginBottom: 30 },
-  sectionTitle: { fontSize: 20, fontWeight: '700', marginBottom: 16, textAlign: 'center' },
-  packagesRow: { flexDirection: 'row', justifyContent: 'space-between' },
-  packageCard: { width: (width - 56) / 3, paddingVertical: 16, paddingHorizontal: 8, borderRadius: 16, alignItems: 'center', position: 'relative' },
-  popularPackage: { marginTop: -8 },
-  popularBadge: { position: 'absolute', top: -10, paddingHorizontal: 8, paddingVertical: 4, borderRadius: 8 },
-  popularText: { color: '#fff', fontSize: 9, fontWeight: '700' },
-  savingsBadge: { paddingHorizontal: 8, paddingVertical: 2, borderRadius: 6, marginBottom: 8 },
-  savingsText: { fontSize: 10, fontWeight: '600' },
-  packageTitle: { fontSize: 14, fontWeight: '600', marginBottom: 4 },
-  priceContainer: { alignItems: 'center' },
-  packagePrice: { fontSize: 20, fontWeight: '800' },
-  packagePeriod: { fontSize: 10 },
-  monthlyEquivalent: { fontSize: 10, marginTop: 4 },
-  selectedCheck: { position: 'absolute', bottom: -8, width: 24, height: 24, borderRadius: 12, justifyContent: 'center', alignItems: 'center' },
-  featuresSection: { marginBottom: 30 },
-  featuresCard: { borderRadius: 20, overflow: 'hidden', padding: 4 },
-  featureRow: { flexDirection: 'row', alignItems: 'center', padding: 12 },
-  featureIconContainer: { width: 36, height: 36, borderRadius: 10, justifyContent: 'center', alignItems: 'center', marginRight: 12 },
-  featureTitle: { fontSize: 14, fontWeight: '600' },
-  featureComparison: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-  freeValue: { fontSize: 11 },
-  premiumValue: { fontSize: 11, fontWeight: '600' },
-  testimonialsSection: { marginBottom: 30 },
-  testimonialCard: { borderRadius: 20, padding: 20, alignItems: 'center' },
-  testimonialStars: { flexDirection: 'row', marginBottom: 12 },
-  testimonialText: { fontSize: 16, textAlign: 'center', lineHeight: 24, marginBottom: 16, fontStyle: 'italic' },
-  testimonialAuthor: { flexDirection: 'row', alignItems: 'center', marginBottom: 12 },
-  testimonialAvatar: { fontSize: 24, marginRight: 8 },
-  testimonialName: { fontSize: 14, fontWeight: '500' },
-  testimonialDots: { flexDirection: 'row', gap: 6 },
-  testimonialDot: { width: 6, height: 6, borderRadius: 3 },
-  guaranteeSection: { marginBottom: 20 },
-  guaranteeCard: { flexDirection: 'row', alignItems: 'center', padding: 16, borderRadius: 16, gap: 12 },
-  guaranteeText: { flex: 1 },
-  guaranteeTitle: { fontSize: 14, fontWeight: '600' },
-  guaranteeSubtitle: { fontSize: 12, marginTop: 2 },
-  ctaContainer: { position: 'absolute', bottom: 0, left: 0, right: 0 },
-  ctaBlur: { padding: 16 },
-  ctaButton: { borderRadius: 16, overflow: 'hidden', shadowColor: '#F47B64', shadowOffset: { width: 0, height: 8 }, shadowOpacity: 0.4, shadowRadius: 16, elevation: 12 },
-  ctaGradient: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', paddingVertical: 18, gap: 8 },
-  ctaText: { color: '#fff', fontSize: 18, fontWeight: '700' },
-  ctaSubtext: { textAlign: 'center', fontSize: 12, marginTop: 8 },
+  featureRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    gap: 12,
+  },
+  featureIconWrap: {
+    width: 32,
+    height: 32,
+    borderRadius: 10,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  featureLabel: { flex: 1, fontSize: 14, fontWeight: '500' },
+
+  // Guarantee
+  guaranteeRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    padding: 16,
+    borderRadius: 16,
+    borderWidth: 1,
+    marginBottom: 8,
+  },
+  guaranteeTitle: { fontSize: 13, fontWeight: '600', marginBottom: 2 },
+  guaranteeSub: { fontSize: 12 },
+
+  // CTA
+  ctaWrap: { position: 'absolute', bottom: 0, left: 0, right: 0 },
+  ctaBg: { paddingHorizontal: 20, paddingTop: 16 },
+  ctaTouch: {
+    borderRadius: 18,
+    overflow: 'hidden',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.2,
+    shadowRadius: 12,
+    elevation: 8,
+  },
+  ctaBtn: {
+    flexDirection: 'row',
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingVertical: 17,
+    gap: 8,
+  },
+  ctaBtnText: { color: '#fff', fontSize: 17, fontWeight: '700' },
+  ctaCaption: { textAlign: 'center', fontSize: 11, marginTop: 10, marginBottom: 4 },
+
+  // Already premium
   premiumActiveContainer: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: 40 },
-  crownContainer: { marginBottom: 24 },
-  crownGradient: { width: 120, height: 120, borderRadius: 60, justifyContent: 'center', alignItems: 'center', shadowColor: '#FFD700', shadowOffset: { width: 0, height: 12 }, shadowOpacity: 0.5, shadowRadius: 20, elevation: 16 },
-  premiumActiveTitle: { fontSize: 28, fontWeight: '800', marginBottom: 8 },
-  premiumActiveSubtitle: { fontSize: 16, textAlign: 'center', marginBottom: 32 },
-  backButton: { paddingHorizontal: 32, paddingVertical: 16, borderRadius: 16 },
-  backButtonText: { color: '#fff', fontSize: 16, fontWeight: '600' },
-  modalOverlay: { ...StyleSheet.absoluteFillObject, justifyContent: 'center', alignItems: 'center', backgroundColor: 'rgba(0,0,0,0.5)' },
-  modalBlur: { width: '100%', height: '100%', justifyContent: 'center', alignItems: 'center', padding: 20 },
-  modalContent: { width: '100%', maxWidth: 340, padding: 32, borderRadius: 24, alignItems: 'center' },
-  modalTitle: { fontSize: 22, fontWeight: '700', marginTop: 16, marginBottom: 8 },
-  modalSubtitle: { fontSize: 14, textAlign: 'center', lineHeight: 20, marginBottom: 24 },
-  modalButton: { width: '100%', paddingVertical: 16, borderRadius: 12, alignItems: 'center', marginBottom: 12 },
-  modalButtonText: { color: '#fff', fontSize: 16, fontWeight: '600' },
-  modalCancelButton: { paddingVertical: 12 },
-  modalCancelText: { fontSize: 14 },
+  activeBadge: {
+    width: 100,
+    height: 100,
+    borderRadius: 32,
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginBottom: 24,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.2,
+    shadowRadius: 16,
+    elevation: 10,
+  },
+  activeBadgeEmoji: { fontSize: 44 },
+  activeTitleText: { fontSize: 28, fontWeight: '800', marginBottom: 8 },
+  activeSubText: { fontSize: 15, textAlign: 'center', lineHeight: 22, marginBottom: 32 },
+  activeBackBtn: { paddingHorizontal: 36, paddingVertical: 15, borderRadius: 16 },
+  activeBackBtnText: { color: '#fff', fontSize: 16, fontWeight: '600' },
+
+  // Modal
+  modalOverlay: {
+    ...StyleSheet.absoluteFillObject,
+    backgroundColor: 'rgba(0,0,0,0.6)',
+    justifyContent: 'flex-end',
+  },
+  modalSheet: {
+    borderTopLeftRadius: 28,
+    borderTopRightRadius: 28,
+    borderWidth: 1,
+    padding: 32,
+    alignItems: 'center',
+  },
+  modalIconWrap: {
+    width: 56,
+    height: 56,
+    borderRadius: 18,
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginBottom: 16,
+  },
+  modalTitle: { fontSize: 20, fontWeight: '700', marginBottom: 8 },
+  modalSub: { fontSize: 14, textAlign: 'center', lineHeight: 20, marginBottom: 24 },
+  modalPrimaryBtn: {
+    width: '100%',
+    paddingVertical: 15,
+    borderRadius: 14,
+    alignItems: 'center',
+    marginBottom: 10,
+  },
+  modalPrimaryText: { color: '#fff', fontSize: 16, fontWeight: '600' },
+  modalSecondaryBtn: { paddingVertical: 10 },
+  modalSecondaryText: { fontSize: 14 },
 });

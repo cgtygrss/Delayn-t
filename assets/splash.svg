@@ -1,33 +1,57 @@
 <svg width="1284" height="2778" viewBox="0 0 1284 2778" fill="none" xmlns="http://www.w3.org/2000/svg">
   <defs>
-    <linearGradient id="splashBg" x1="22" y1="38" x2="1160" y2="2722" gradientUnits="userSpaceOnUse">
-      <stop offset="0" stop-color="#0E0E0E"/>
-      <stop offset="0.58" stop-color="#341200"/>
-      <stop offset="1" stop-color="#FF6A00"/>
+    <linearGradient id="splashSky" x1="642" y1="0" x2="642" y2="2778" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#FFE898"/>
+      <stop offset="0.48" stop-color="#F9A570"/>
+      <stop offset="1" stop-color="#F47B64"/>
     </linearGradient>
-    <radialGradient id="topGlow" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(642 828) rotate(90) scale(620)">
-      <stop offset="0" stop-color="#FFB347" stop-opacity="0.34"/>
-      <stop offset="1" stop-color="#FFB347" stop-opacity="0"/>
+    <linearGradient id="splashEarth" x1="642" y1="1570" x2="642" y2="2778" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#D84E30"/>
+      <stop offset="1" stop-color="#A83420"/>
+    </linearGradient>
+    <radialGradient id="splashSun" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(642 1538) rotate(90) scale(232)">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="0.44" stop-color="#FFF6E2"/>
+      <stop offset="1" stop-color="#FFE090"/>
     </radialGradient>
-    <linearGradient id="markRing" x1="394" y1="616" x2="890" y2="1134" gradientUnits="userSpaceOnUse">
-      <stop offset="0" stop-color="#FF8A00"/>
-      <stop offset="1" stop-color="#FFB347"/>
-    </linearGradient>
+    <radialGradient id="splashHalo" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(642 1516) rotate(90) scale(520)">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.4"/>
+      <stop offset="0.35" stop-color="#FFE8A0" stop-opacity="0.24"/>
+      <stop offset="1" stop-color="#FFA040" stop-opacity="0"/>
+    </radialGradient>
   </defs>
 
-  <rect width="1284" height="2778" fill="url(#splashBg)"/>
-  <circle cx="642" cy="828" r="626" fill="url(#topGlow)"/>
+  <rect width="1284" height="2778" fill="url(#splashSky)"/>
+  <ellipse cx="642" cy="1500" rx="520" ry="420" fill="url(#splashHalo)"/>
 
-  <circle cx="642" cy="878" r="282" stroke="url(#markRing)" stroke-width="42"/>
-  <path d="M694 694L558 916H664L584 1098L734 868H624L694 694Z" fill="#FFF8EF"/>
-
-  <text x="642" y="1270" text-anchor="middle" fill="#FFF8EF" font-family="Avenir Next, Nunito, Trebuchet MS, sans-serif" font-size="118" font-weight="800" letter-spacing="1">Delayn't</text>
-  <text x="642" y="1354" text-anchor="middle" fill="#FFD9B0" font-family="Avenir Next, Nunito, Trebuchet MS, sans-serif" font-size="44" font-weight="600" letter-spacing="8">BEAT THE CLOCK, BEAUTIFULLY</text>
-
-  <g opacity="0.45">
-    <circle cx="236" cy="468" r="8" fill="#FFD2A3"/>
-    <circle cx="1038" cy="588" r="11" fill="#FFD2A3"/>
-    <circle cx="994" cy="354" r="6" fill="#FFD2A3"/>
-    <circle cx="312" cy="1120" r="7" fill="#FFD2A3"/>
+  <g transform="translate(642 1538)">
+    <ellipse cx="0" cy="-370" rx="24" ry="70" fill="white" opacity="0.94"/>
+    <ellipse cx="0" cy="-354" rx="22" ry="64" fill="white" opacity="0.86" transform="rotate(-22)"/>
+    <ellipse cx="0" cy="-354" rx="22" ry="64" fill="white" opacity="0.86" transform="rotate(22)"/>
+    <ellipse cx="0" cy="-322" rx="20" ry="56" fill="white" opacity="0.78" transform="rotate(-44)"/>
+    <ellipse cx="0" cy="-322" rx="20" ry="56" fill="white" opacity="0.78" transform="rotate(44)"/>
+    <ellipse cx="0" cy="-286" rx="17" ry="46" fill="white" opacity="0.64" transform="rotate(-64)"/>
+    <ellipse cx="0" cy="-286" rx="17" ry="46" fill="white" opacity="0.64" transform="rotate(64)"/>
+    <ellipse cx="0" cy="-246" rx="14" ry="38" fill="white" opacity="0.5" transform="rotate(-82)"/>
+    <ellipse cx="0" cy="-246" rx="14" ry="38" fill="white" opacity="0.5" transform="rotate(82)"/>
   </g>
+
+  <circle cx="642" cy="1538" r="232" fill="url(#splashSun)"/>
+  <circle cx="642" cy="1516" r="144" fill="white" opacity="0.16"/>
+
+  <path d="M0 1530C194 1462 408 1426 642 1426C876 1426 1090 1462 1284 1530V2778H0V1530Z" fill="url(#splashEarth)"/>
+  <path d="M88 1528C250 1475 436 1448 642 1448C848 1448 1034 1475 1196 1528" stroke="white" stroke-width="6" stroke-linecap="round" stroke-opacity="0.32"/>
+
+  <g transform="translate(642 1528)" stroke="#9C3820" fill="#9C3820" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="0" cy="-122" r="24"/>
+    <line x1="0" y1="-100" x2="0" y2="-42" stroke-width="24"/>
+    <line x1="-6" y1="-85" x2="-66" y2="-130" stroke-width="20"/>
+    <line x1="6" y1="-85" x2="66" y2="-130" stroke-width="20"/>
+    <line x1="-8" y1="-42" x2="-24" y2="2" stroke-width="21"/>
+    <line x1="8" y1="-42" x2="24" y2="2" stroke-width="21"/>
+  </g>
+
+  <text x="642" y="1820" text-anchor="middle" fill="#FFF7EA" font-family="Avenir Next, Nunito, Trebuchet MS, sans-serif" font-size="144" font-weight="800" letter-spacing="2">Delayn't</text>
+  <text x="642" y="1928" text-anchor="middle" fill="#FFE3BE" font-family="Avenir Next, Nunito, Trebuchet MS, sans-serif" font-size="52" font-weight="700" letter-spacing="6">STOP DELAYING. START LIVING.</text>
+  <text x="642" y="2010" text-anchor="middle" fill="#FFF1DA" font-family="Avenir Next, Nunito, Trebuchet MS, sans-serif" font-size="34" font-weight="500" letter-spacing="0.6">A focused planner that turns intent into motion</text>
 </svg>

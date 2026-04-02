@@ -1,28 +1,50 @@
 <svg width="1600" height="600" viewBox="0 0 1600 600" fill="none" xmlns="http://www.w3.org/2000/svg">
   <defs>
-    <linearGradient id="bannerBg" x1="72" y1="36" x2="1458" y2="642" gradientUnits="userSpaceOnUse">
-      <stop offset="0" stop-color="#0F0F0F"/>
-      <stop offset="0.56" stop-color="#341200"/>
-      <stop offset="1" stop-color="#FF6A00"/>
+    <linearGradient id="bannerSky" x1="800" y1="0" x2="800" y2="600" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#FFE898"/>
+      <stop offset="0.52" stop-color="#F9A570"/>
+      <stop offset="1" stop-color="#F47B64"/>
     </linearGradient>
-    <linearGradient id="logoRing" x1="175" y1="161" x2="470" y2="453" gradientUnits="userSpaceOnUse">
-      <stop offset="0" stop-color="#FF8A00"/>
-      <stop offset="1" stop-color="#FFB347"/>
+    <linearGradient id="bannerEarth" x1="800" y1="356" x2="800" y2="600" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#D84E30"/>
+      <stop offset="1" stop-color="#A83420"/>
     </linearGradient>
+    <radialGradient id="bannerSun" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(300 360) rotate(90) scale(110)">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="0.46" stop-color="#FFF6E2"/>
+      <stop offset="1" stop-color="#FFE090"/>
+    </radialGradient>
   </defs>
 
-  <rect width="1600" height="600" rx="64" fill="url(#bannerBg)"/>
+  <rect width="1600" height="600" rx="64" fill="url(#bannerSky)"/>
+  <ellipse cx="300" cy="350" rx="220" ry="160" fill="white" opacity="0.2"/>
 
-  <circle cx="320" cy="307" r="170" stroke="url(#logoRing)" stroke-width="24"/>
-  <path d="M354 188L264 334H338L282 452L381 302H309L354 188Z" fill="#FFF8EF"/>
+  <g transform="translate(300 360)">
+    <ellipse cx="0" cy="-164" rx="10" ry="26" fill="white" opacity="0.9"/>
+    <ellipse cx="0" cy="-156" rx="9" ry="24" fill="white" opacity="0.82" transform="rotate(-22)"/>
+    <ellipse cx="0" cy="-156" rx="9" ry="24" fill="white" opacity="0.82" transform="rotate(22)"/>
+    <ellipse cx="0" cy="-142" rx="8" ry="20" fill="white" opacity="0.72" transform="rotate(-44)"/>
+    <ellipse cx="0" cy="-142" rx="8" ry="20" fill="white" opacity="0.72" transform="rotate(44)"/>
+    <ellipse cx="0" cy="-126" rx="7" ry="16" fill="white" opacity="0.56" transform="rotate(-68)"/>
+    <ellipse cx="0" cy="-126" rx="7" ry="16" fill="white" opacity="0.56" transform="rotate(68)"/>
+  </g>
 
-  <circle cx="145" cy="130" r="7" fill="#FFD2A3"/>
-  <circle cx="520" cy="170" r="9" fill="#FFD2A3"/>
-  <circle cx="470" cy="120" r="5" fill="#FFD2A3"/>
+  <circle cx="300" cy="360" r="110" fill="url(#bannerSun)"/>
 
-  <text x="600" y="286" fill="#FFF8EF" font-family="Avenir Next, Nunito, Trebuchet MS, sans-serif" font-size="126" font-weight="800" letter-spacing="2">Delayn't</text>
-  <text x="600" y="352" fill="#FFD9B0" font-family="Avenir Next, Nunito, Trebuchet MS, sans-serif" font-size="42" font-weight="600" letter-spacing="4">NOW FEELS CATCHABLE</text>
+  <path d="M0 360C236 318 454 296 654 296C962 296 1278 348 1600 424V600H0V360Z" fill="url(#bannerEarth)"/>
+  <path d="M80 360C258 328 439 312 640 312C940 312 1238 358 1520 426" stroke="white" stroke-opacity="0.3" stroke-width="3" stroke-linecap="round"/>
 
-  <path d="M602 404H1312" stroke="#FFB347" stroke-opacity="0.45" stroke-width="3"/>
-  <text x="602" y="451" fill="#FFE9CC" font-family="Avenir Next, Nunito, Trebuchet MS, sans-serif" font-size="30" font-weight="500" letter-spacing="1">A focused planner with velocity, rhythm, and zero drag.</text>
+  <g transform="translate(300 360)" stroke="#9C3820" fill="#9C3820" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="0" cy="-58" r="11"/>
+    <line x1="0" y1="-48" x2="0" y2="-20" stroke-width="11"/>
+    <line x1="-3" y1="-40" x2="-30" y2="-60" stroke-width="9"/>
+    <line x1="3" y1="-40" x2="30" y2="-60" stroke-width="9"/>
+    <line x1="-4" y1="-20" x2="-12" y2="1" stroke-width="10"/>
+    <line x1="4" y1="-20" x2="12" y2="1" stroke-width="10"/>
+  </g>
+
+  <text x="720" y="230" fill="#FFF7EA" font-family="Avenir Next, Nunito, Trebuchet MS, sans-serif" font-size="96" font-weight="800" letter-spacing="2">Delayn't</text>
+  <text x="720" y="288" fill="#FFE3BE" font-family="Avenir Next, Nunito, Trebuchet MS, sans-serif" font-size="38" font-weight="700" letter-spacing="3">STOP DELAYING. START LIVING.</text>
+  <path d="M720 325H1490" stroke="#FFF2DD" stroke-opacity="0.45" stroke-width="2"/>
+  <text x="720" y="372" fill="#FFF1DA" font-family="Avenir Next, Nunito, Trebuchet MS, sans-serif" font-size="26" font-weight="500" letter-spacing="0.4">A focused planner that turns intent into motion</text>
 </svg>

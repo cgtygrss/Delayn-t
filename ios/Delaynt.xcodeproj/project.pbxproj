@@ -8,28 +8,28 @@
 
 /* Begin PBXBuildFile section */
 		13B07FBF1A68108700A75B9A /* Images.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 13B07FB51A68108700A75B9A /* Images.xcassets */; };
-		1D58C3E22BEEAB7569419F55 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 0897AC4B8454C46B4400B349 /* PrivacyInfo.xcprivacy */; };
+		313A99406DAF9447AB7FEAB5 /* ExpoModulesProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = 20E1547D206566FBA8FEDA4E /* ExpoModulesProvider.swift */; };
 		3E461D99554A48A4959DE609 /* SplashScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = AA286B85B6C04FC6940260E9 /* SplashScreen.storyboard */; };
-		46B22DD9DAD059CF6E67E437 /* ExpoModulesProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0041BF0C6695CB048FA139C /* ExpoModulesProvider.swift */; };
-		98CD52FF89F7AA6D2EBEB97E /* libPods-Delaynt.a in Frameworks */ = {isa = PBXBuildFile; fileRef = E43732658AF5B0AA4D565AD6 /* libPods-Delaynt.a */; };
+		AB7E311A4C7A9F6DA3A332D9 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 303DE77AF93DA218F0A0D66B /* PrivacyInfo.xcprivacy */; };
 		BB2F792D24A3F905000567C9 /* Expo.plist in Resources */ = {isa = PBXBuildFile; fileRef = BB2F792C24A3F905000567C9 /* Expo.plist */; };
+		BBF30100C49021E461129B96 /* libPods-Delaynt.a in Frameworks */ = {isa = PBXBuildFile; fileRef = B00381E8FCD13BDDA79DFC22 /* libPods-Delaynt.a */; };
 		F11748422D0307B40044C1D9 /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = F11748412D0307B40044C1D9 /* AppDelegate.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
-		0897AC4B8454C46B4400B349 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; includeInIndex = 1; name = PrivacyInfo.xcprivacy; path = Delaynt/PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		13B07F961A680F5B00A75B9A /* Delaynt.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Delaynt.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		13B07FB51A68108700A75B9A /* Images.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; name = Images.xcassets; path = Delaynt/Images.xcassets; sourceTree = "<group>"; };
 		13B07FB61A68108700A75B9A /* Info.plist */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.plist.xml; name = Info.plist; path = Delaynt/Info.plist; sourceTree = "<group>"; };
-		A0041BF0C6695CB048FA139C /* ExpoModulesProvider.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = ExpoModulesProvider.swift; path = "Pods/Target Support Files/Pods-Delaynt/ExpoModulesProvider.swift"; sourceTree = "<group>"; };
-		A3A362B052E0D91C84209313 /* Pods-Delaynt.debug.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-Delaynt.debug.xcconfig"; path = "Target Support Files/Pods-Delaynt/Pods-Delaynt.debug.xcconfig"; sourceTree = "<group>"; };
+		20E1547D206566FBA8FEDA4E /* ExpoModulesProvider.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = ExpoModulesProvider.swift; path = "Pods/Target Support Files/Pods-Delaynt/ExpoModulesProvider.swift"; sourceTree = "<group>"; };
+		303DE77AF93DA218F0A0D66B /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; includeInIndex = 1; name = PrivacyInfo.xcprivacy; path = Delaynt/PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
+		5CC73B933AA391B6F59C3197 /* Pods-Delaynt.debug.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-Delaynt.debug.xcconfig"; path = "Target Support Files/Pods-Delaynt/Pods-Delaynt.debug.xcconfig"; sourceTree = "<group>"; };
 		AA286B85B6C04FC6940260E9 /* SplashScreen.storyboard */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = file.storyboard; name = SplashScreen.storyboard; path = Delaynt/SplashScreen.storyboard; sourceTree = "<group>"; };
+		B00381E8FCD13BDDA79DFC22 /* libPods-Delaynt.a */ = {isa = PBXFileReference; explicitFileType = archive.ar; includeInIndex = 0; path = "libPods-Delaynt.a"; sourceTree = BUILT_PRODUCTS_DIR; };
 		BB2F792C24A3F905000567C9 /* Expo.plist */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.plist.xml; path = Expo.plist; sourceTree = "<group>"; };
-		E43732658AF5B0AA4D565AD6 /* libPods-Delaynt.a */ = {isa = PBXFileReference; explicitFileType = archive.ar; includeInIndex = 0; path = "libPods-Delaynt.a"; sourceTree = BUILT_PRODUCTS_DIR; };
 		ED297162215061F000B7C4FE /* JavaScriptCore.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = JavaScriptCore.framework; path = System/Library/Frameworks/JavaScriptCore.framework; sourceTree = SDKROOT; };
 		F11748412D0307B40044C1D9 /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = AppDelegate.swift; path = Delaynt/AppDelegate.swift; sourceTree = "<group>"; };
 		F11748442D0722820044C1D9 /* Delaynt-Bridging-Header.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; name = "Delaynt-Bridging-Header.h"; path = "Delaynt/Delaynt-Bridging-Header.h"; sourceTree = "<group>"; };
-		F497AEF1AF87FA99BD5DD7D9 /* Pods-Delaynt.release.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-Delaynt.release.xcconfig"; path = "Target Support Files/Pods-Delaynt/Pods-Delaynt.release.xcconfig"; sourceTree = "<group>"; };
+		FAD6C023E8FDEF90B209532E /* Pods-Delaynt.release.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-Delaynt.release.xcconfig"; path = "Target Support Files/Pods-Delaynt/Pods-Delaynt.release.xcconfig"; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -37,7 +37,7 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				98CD52FF89F7AA6D2EBEB97E /* libPods-Delaynt.a in Frameworks */,
+				BBF30100C49021E461129B96 /* libPods-Delaynt.a in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -53,7 +53,7 @@
 				13B07FB51A68108700A75B9A /* Images.xcassets */,
 				13B07FB61A68108700A75B9A /* Info.plist */,
 				AA286B85B6C04FC6940260E9 /* SplashScreen.storyboard */,
-				0897AC4B8454C46B4400B349 /* PrivacyInfo.xcprivacy */,
+				303DE77AF93DA218F0A0D66B /* PrivacyInfo.xcprivacy */,
 			);
 			name = Delaynt;
 			sourceTree = "<group>";
@@ -62,25 +62,9 @@
 			isa = PBXGroup;
 			children = (
 				ED297162215061F000B7C4FE /* JavaScriptCore.framework */,
-				E43732658AF5B0AA4D565AD6 /* libPods-Delaynt.a */,
+				B00381E8FCD13BDDA79DFC22 /* libPods-Delaynt.a */,
 			);
 			name = Frameworks;
-			sourceTree = "<group>";
-		};
-		57D5BAB762A9A80B88AD2240 /* Delaynt */ = {
-			isa = PBXGroup;
-			children = (
-				A0041BF0C6695CB048FA139C /* ExpoModulesProvider.swift */,
-			);
-			name = Delaynt;
-			sourceTree = "<group>";
-		};
-		6E8D6D2B5DAD23FC7B779D70 /* ExpoModulesProviders */ = {
-			isa = PBXGroup;
-			children = (
-				57D5BAB762A9A80B88AD2240 /* Delaynt */,
-			);
-			name = ExpoModulesProviders;
 			sourceTree = "<group>";
 		};
 		832341AE1AAA6A7D00B99B32 /* Libraries */ = {
@@ -97,8 +81,8 @@
 				832341AE1AAA6A7D00B99B32 /* Libraries */,
 				83CBBA001A601CBA00E9B192 /* Products */,
 				2D16E6871FA4F8E400B85C8A /* Frameworks */,
-				9FE524FFA0B7B27E2F08A842 /* Pods */,
-				6E8D6D2B5DAD23FC7B779D70 /* ExpoModulesProviders */,
+				940C94E3520CE653DDDFD0D4 /* Pods */,
+				DF1958197E92EA5749A7DB4E /* ExpoModulesProviders */,
 			);
 			indentWidth = 2;
 			sourceTree = "<group>";
@@ -113,11 +97,11 @@
 			name = Products;
 			sourceTree = "<group>";
 		};
-		9FE524FFA0B7B27E2F08A842 /* Pods */ = {
+		940C94E3520CE653DDDFD0D4 /* Pods */ = {
 			isa = PBXGroup;
 			children = (
-				A3A362B052E0D91C84209313 /* Pods-Delaynt.debug.xcconfig */,
-				F497AEF1AF87FA99BD5DD7D9 /* Pods-Delaynt.release.xcconfig */,
+				5CC73B933AA391B6F59C3197 /* Pods-Delaynt.debug.xcconfig */,
+				FAD6C023E8FDEF90B209532E /* Pods-Delaynt.release.xcconfig */,
 			);
 			name = Pods;
 			path = Pods;
@@ -132,6 +116,22 @@
 			path = Delaynt/Supporting;
 			sourceTree = "<group>";
 		};
+		DF1958197E92EA5749A7DB4E /* ExpoModulesProviders */ = {
+			isa = PBXGroup;
+			children = (
+				E87A97C041140AE888CA4E0A /* Delaynt */,
+			);
+			name = ExpoModulesProviders;
+			sourceTree = "<group>";
+		};
+		E87A97C041140AE888CA4E0A /* Delaynt */ = {
+			isa = PBXGroup;
+			children = (
+				20E1547D206566FBA8FEDA4E /* ExpoModulesProvider.swift */,
+			);
+			name = Delaynt;
+			sourceTree = "<group>";
+		};
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
@@ -140,13 +140,13 @@
 			buildConfigurationList = 13B07F931A680F5B00A75B9A /* Build configuration list for PBXNativeTarget "Delaynt" */;
 			buildPhases = (
 				08A4A3CD28434E44B6B9DE2E /* [CP] Check Pods Manifest.lock */,
-				837BF5FDECAAB1634CA36E0B /* [Expo] Configure project */,
+				C7D8968FD98EC21828B4296A /* [Expo] Configure project */,
 				13B07F871A680F5B00A75B9A /* Sources */,
 				13B07F8C1A680F5B00A75B9A /* Frameworks */,
 				13B07F8E1A680F5B00A75B9A /* Resources */,
 				00DD1BFF1BD5951E006B06BC /* Bundle React Native code and images */,
 				800E24972A6A228C8D4807E9 /* [CP] Copy Pods Resources */,
-				3573D80CAAF8865E89EB5F41 /* [CP] Embed Pods Frameworks */,
+				C7717AC2D59163E10CA38645 /* [CP] Embed Pods Frameworks */,
 			);
 			buildRules = (
 			);
@@ -196,7 +196,7 @@
 				BB2F792D24A3F905000567C9 /* Expo.plist in Resources */,
 				13B07FBF1A68108700A75B9A /* Images.xcassets in Resources */,
 				3E461D99554A48A4959DE609 /* SplashScreen.storyboard in Resources */,
-				1D58C3E22BEEAB7569419F55 /* PrivacyInfo.xcprivacy in Resources */,
+				AB7E311A4C7A9F6DA3A332D9 /* PrivacyInfo.xcprivacy in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -240,28 +240,6 @@
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
 			shellScript = "diff \"${PODS_PODFILE_DIR_PATH}/Podfile.lock\" \"${PODS_ROOT}/Manifest.lock\" > /dev/null\nif [ $? != 0 ] ; then\n    # print error to STDERR\n    echo \"error: The sandbox is not in sync with the Podfile.lock. Run 'pod install' or update your CocoaPods installation.\" >&2\n    exit 1\nfi\n# This output is used by Xcode 'outputs' to avoid re-running this script phase.\necho \"SUCCESS\" > \"${SCRIPT_OUTPUT_FILE_0}\"\n";
-			showEnvVarsInLog = 0;
-		};
-		3573D80CAAF8865E89EB5F41 /* [CP] Embed Pods Frameworks */ = {
-			isa = PBXShellScriptBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
-			);
-			inputPaths = (
-				"${PODS_ROOT}/Target Support Files/Pods-Delaynt/Pods-Delaynt-frameworks.sh",
-				"${PODS_XCFRAMEWORKS_BUILD_DIR}/React-Core-prebuilt/React.framework/React",
-				"${PODS_XCFRAMEWORKS_BUILD_DIR}/ReactNativeDependencies/ReactNativeDependencies.framework/ReactNativeDependencies",
-				"${PODS_XCFRAMEWORKS_BUILD_DIR}/hermes-engine/Pre-built/hermes.framework/hermes",
-			);
-			name = "[CP] Embed Pods Frameworks";
-			outputPaths = (
-				"${TARGET_BUILD_DIR}/${FRAMEWORKS_FOLDER_PATH}/React.framework",
-				"${TARGET_BUILD_DIR}/${FRAMEWORKS_FOLDER_PATH}/ReactNativeDependencies.framework",
-				"${TARGET_BUILD_DIR}/${FRAMEWORKS_FOLDER_PATH}/hermes.framework",
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-			shellPath = /bin/sh;
-			shellScript = "\"${PODS_ROOT}/Target Support Files/Pods-Delaynt/Pods-Delaynt-frameworks.sh\"\n";
 			showEnvVarsInLog = 0;
 		};
 		800E24972A6A228C8D4807E9 /* [CP] Copy Pods Resources */ = {
@@ -320,7 +298,29 @@
 			shellScript = "\"${PODS_ROOT}/Target Support Files/Pods-Delaynt/Pods-Delaynt-resources.sh\"\n";
 			showEnvVarsInLog = 0;
 		};
-		837BF5FDECAAB1634CA36E0B /* [Expo] Configure project */ = {
+		C7717AC2D59163E10CA38645 /* [CP] Embed Pods Frameworks */ = {
+			isa = PBXShellScriptBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputPaths = (
+				"${PODS_ROOT}/Target Support Files/Pods-Delaynt/Pods-Delaynt-frameworks.sh",
+				"${PODS_XCFRAMEWORKS_BUILD_DIR}/React-Core-prebuilt/React.framework/React",
+				"${PODS_XCFRAMEWORKS_BUILD_DIR}/ReactNativeDependencies/ReactNativeDependencies.framework/ReactNativeDependencies",
+				"${PODS_XCFRAMEWORKS_BUILD_DIR}/hermes-engine/Pre-built/hermes.framework/hermes",
+			);
+			name = "[CP] Embed Pods Frameworks";
+			outputPaths = (
+				"${TARGET_BUILD_DIR}/${FRAMEWORKS_FOLDER_PATH}/React.framework",
+				"${TARGET_BUILD_DIR}/${FRAMEWORKS_FOLDER_PATH}/ReactNativeDependencies.framework",
+				"${TARGET_BUILD_DIR}/${FRAMEWORKS_FOLDER_PATH}/hermes.framework",
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "\"${PODS_ROOT}/Target Support Files/Pods-Delaynt/Pods-Delaynt-frameworks.sh\"\n";
+			showEnvVarsInLog = 0;
+		};
+		C7D8968FD98EC21828B4296A /* [Expo] Configure project */ = {
 			isa = PBXShellScriptBuildPhase;
 			alwaysOutOfDate = 1;
 			buildActionMask = 2147483647;
@@ -352,7 +352,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				F11748422D0307B40044C1D9 /* AppDelegate.swift in Sources */,
-				46B22DD9DAD059CF6E67E437 /* ExpoModulesProvider.swift in Sources */,
+				313A99406DAF9447AB7FEAB5 /* ExpoModulesProvider.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -361,7 +361,7 @@
 /* Begin XCBuildConfiguration section */
 		13B07F941A680F5B00A75B9A /* Debug */ = {
 			isa = XCBuildConfiguration;
-			baseConfigurationReference = A3A362B052E0D91C84209313 /* Pods-Delaynt.debug.xcconfig */;
+			baseConfigurationReference = 5CC73B933AA391B6F59C3197 /* Pods-Delaynt.debug.xcconfig */;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CLANG_ENABLE_MODULES = YES;
@@ -397,7 +397,7 @@
 		};
 		13B07F951A680F5B00A75B9A /* Release */ = {
 			isa = XCBuildConfiguration;
-			baseConfigurationReference = F497AEF1AF87FA99BD5DD7D9 /* Pods-Delaynt.release.xcconfig */;
+			baseConfigurationReference = FAD6C023E8FDEF90B209532E /* Pods-Delaynt.release.xcconfig */;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CLANG_ENABLE_MODULES = YES;

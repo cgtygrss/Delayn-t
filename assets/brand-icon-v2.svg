@@ -1,24 +1,51 @@
 <svg width="1024" height="1024" viewBox="0 0 1024 1024" fill="none" xmlns="http://www.w3.org/2000/svg">
   <defs>
-    <linearGradient id="brandBg" x1="70" y1="82" x2="924" y2="938" gradientUnits="userSpaceOnUse">
-      <stop offset="0" stop-color="#0F0F0F"/>
-      <stop offset="0.58" stop-color="#341200"/>
-      <stop offset="1" stop-color="#FF6A00"/>
+    <linearGradient id="brandSky" x1="512" y1="0" x2="512" y2="1024" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#FFE898"/>
+      <stop offset="0.52" stop-color="#F9A570"/>
+      <stop offset="1" stop-color="#F47B64"/>
     </linearGradient>
-    <linearGradient id="ring" x1="246" y1="226" x2="776" y2="798" gradientUnits="userSpaceOnUse">
-      <stop offset="0" stop-color="#FF8A00"/>
-      <stop offset="1" stop-color="#FFB347"/>
+    <linearGradient id="brandEarth" x1="512" y1="710" x2="512" y2="1024" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#D84E30"/>
+      <stop offset="1" stop-color="#A83420"/>
     </linearGradient>
+    <radialGradient id="brandSun" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(512 742) rotate(90) scale(176)">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="0.46" stop-color="#FFF6E2"/>
+      <stop offset="1" stop-color="#FFE090"/>
+    </radialGradient>
   </defs>
 
-  <rect width="1024" height="1024" rx="220" fill="url(#brandBg)"/>
+  <rect width="1024" height="1024" rx="220" fill="url(#brandSky)"/>
 
-  <circle cx="512" cy="520" r="302" stroke="url(#ring)" stroke-width="46"/>
-  <path d="M566 312L420 544H534L446 732L606 496H490L566 312Z" fill="#FFF8EF"/>
+  <ellipse cx="512" cy="722" rx="390" ry="280" fill="white" opacity="0.2"/>
+  <ellipse cx="186" cy="858" rx="195" ry="160" fill="#FF6018" opacity="0.18"/>
+  <ellipse cx="846" cy="858" rx="195" ry="160" fill="#FF6018" opacity="0.18"/>
 
-  <g opacity="0.9">
-    <circle cx="744" cy="326" r="14" fill="#FFD2A3"/>
-    <circle cx="694" cy="208" r="10" fill="#FFD2A3"/>
-    <circle cx="324" cy="276" r="12" fill="#FFD2A3"/>
+  <g transform="translate(512 742)">
+    <ellipse cx="0" cy="-270" rx="18" ry="52" fill="white" opacity="0.92"/>
+    <ellipse cx="0" cy="-260" rx="16" ry="47" fill="white" opacity="0.84" transform="rotate(-22)"/>
+    <ellipse cx="0" cy="-260" rx="16" ry="47" fill="white" opacity="0.84" transform="rotate(22)"/>
+    <ellipse cx="0" cy="-240" rx="15" ry="42" fill="white" opacity="0.76" transform="rotate(-44)"/>
+    <ellipse cx="0" cy="-240" rx="15" ry="42" fill="white" opacity="0.76" transform="rotate(44)"/>
+    <ellipse cx="0" cy="-214" rx="13" ry="35" fill="white" opacity="0.62" transform="rotate(-64)"/>
+    <ellipse cx="0" cy="-214" rx="13" ry="35" fill="white" opacity="0.62" transform="rotate(64)"/>
+    <ellipse cx="0" cy="-188" rx="11" ry="28" fill="white" opacity="0.48" transform="rotate(-82)"/>
+    <ellipse cx="0" cy="-188" rx="11" ry="28" fill="white" opacity="0.48" transform="rotate(82)"/>
+  </g>
+
+  <circle cx="512" cy="742" r="176" fill="url(#brandSun)"/>
+  <circle cx="512" cy="724" r="108" fill="white" opacity="0.15"/>
+
+  <path d="M-20 740C132 700 309 680 512 680C715 680 892 700 1044 740V1044H-20V740Z" fill="url(#brandEarth)"/>
+  <path d="M56 738C186 706 337 690 512 690C687 690 838 706 968 738" stroke="white" stroke-width="5" stroke-linecap="round" stroke-opacity="0.3"/>
+
+  <g transform="translate(512 740)" stroke="#9C3820" fill="#9C3820" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="0" cy="-92" r="18"/>
+    <line x1="0" y1="-75" x2="0" y2="-30" stroke-width="18"/>
+    <line x1="-5" y1="-64" x2="-49" y2="-97" stroke-width="15"/>
+    <line x1="5" y1="-64" x2="49" y2="-97" stroke-width="15"/>
+    <line x1="-6" y1="-30" x2="-18" y2="3" stroke-width="16"/>
+    <line x1="6" y1="-30" x2="18" y2="3" stroke-width="16"/>
   </g>
 </svg>

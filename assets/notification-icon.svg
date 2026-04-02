@@ -1,4 +1,19 @@
 <svg width="96" height="96" viewBox="0 0 96 96" fill="none" xmlns="http://www.w3.org/2000/svg">
-  <path d="M56 18L36 48H50L40 76L60 50H46L56 18Z" fill="white"/>
-  <circle cx="72" cy="22" r="4" fill="white"/>
+  <g fill="white" stroke="white" stroke-linecap="round" stroke-linejoin="round">
+    <ellipse cx="48" cy="25.5" rx="2.3" ry="5.8"/>
+    <ellipse cx="48" cy="25.5" rx="2" ry="5.1" transform="rotate(-28 48 25.5)"/>
+    <ellipse cx="48" cy="25.5" rx="2" ry="5.1" transform="rotate(28 48 25.5)"/>
+    <ellipse cx="48" cy="25.5" rx="1.6" ry="4.2" transform="rotate(-56 48 25.5)"/>
+    <ellipse cx="48" cy="25.5" rx="1.6" ry="4.2" transform="rotate(56 48 25.5)"/>
+
+    <circle cx="48" cy="34" r="9.8"/>
+    <path d="M15 52C24 49.6 34.8 48.2 48 48.2C61.2 48.2 72 49.6 81 52V59H15V52Z" fill="white" stroke="none"/>
+
+    <circle cx="48" cy="40.6" r="1.9"/>
+    <line x1="48" y1="42.2" x2="48" y2="47.6" stroke-width="2.2"/>
+    <line x1="47.3" y1="43.7" x2="43.3" y2="40.7" stroke-width="1.9"/>
+    <line x1="48.7" y1="43.7" x2="52.7" y2="40.7" stroke-width="1.9"/>
+    <line x1="47.3" y1="47.6" x2="46" y2="50.7" stroke-width="2"/>
+    <line x1="48.7" y1="47.6" x2="50" y2="50.7" stroke-width="2"/>
+  </g>
 </svg>

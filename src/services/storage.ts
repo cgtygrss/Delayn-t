@@ -24,7 +24,7 @@ const KEYS = {
   GOALS: '@delaynnt_goals',
   STREAKS: '@delaynnt_streaks',
   ACHIEVEMENTS: '@delaynnt_achievements',
-  USER_PROFILE: '@delaynnt_user_profile',
+  USER_PROFILE: '@delaynnt_user_profile', 
   ONBOARDING_COMPLETE: '@delaynnt_onboarding',
   DAILY_CHECKINS: '@delaynnt_checkins',
   NOTIFICATIONS_ENABLED: '@delaynnt_notifications_enabled',
@@ -342,7 +342,18 @@ export const StorageService = {
   async getStreakData(): Promise<StreakData> {
     try {
       const data = await AsyncStorage.getItem(KEYS.STREAKS);
-      return data ? JSON.parse(data) : DEFAULT_STREAK;
+      if (!data) {
+        return DEFAULT_STREAK;
+      }
+
+      const parsed = JSON.parse(data) as StreakData;
+
+      // Guard against legacy/inconsistent local data that starts at 1 before any check-in.
+      if (parsed.lastCheckIn === null && parsed.totalCheckIns === 0 && parsed.currentStreak !== 0) {
+        parsed.currentStreak = 0;
+      }
+
+      return parsed;
     } catch (error) {
       console.error('Error getting streak data:', error);
       return DEFAULT_STREAK;

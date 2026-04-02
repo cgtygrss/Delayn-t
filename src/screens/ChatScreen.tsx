@@ -43,15 +43,14 @@ export default function ChatScreen({ route, navigation }: ChatScreenProps) {
   
   const flatListRef = useRef<FlatList>(null);
 
-  // Subscribe to messages
+  // Subscribe to messages and mark as read when new ones arrive
   useEffect(() => {
     const unsubscribe = subscribeToMessages(chatId, (newMessages) => {
       setMessages(newMessages);
       setLoading(false);
+      // Mark messages as read every time new messages arrive
+      markMessagesAsRead(chatId);
     });
-
-    // Mark messages as read
-    markMessagesAsRead(chatId);
 
     return () => unsubscribe();
   }, [chatId]);

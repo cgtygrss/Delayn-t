@@ -31,6 +31,7 @@ import { PremiumProvider } from './src/context/PremiumContext';
 import { subscribeToChats, Chat } from './src/services/chatService';
 import { NotificationService } from './src/services/notificationService';
 import { initAdMob } from './src/services/admobService';
+import { PurchaseService } from './src/services/purchaseService';
 
 const Tab = createBottomTabNavigator();
 const Stack = createStackNavigator();
@@ -243,15 +244,18 @@ function AppContent() {
 }
 
 export default function App() {
-  // Initialize AdMob early
+  // Initialize AdMob and IAP early so StoreKit listeners are ready on launch
   React.useEffect(() => {
     try {
       initAdMob();
     } catch (e) {
-      // ignored — initAdMob safely no-ops if native module missing
       // eslint-disable-next-line no-console
       console.warn('AdMob init failed at app start:', e);
     }
+    PurchaseService.init().catch((e) => {
+      // eslint-disable-next-line no-console
+      console.warn('IAP init failed at app start:', e);
+    });
   }, []);
 
   return (

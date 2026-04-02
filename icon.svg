@@ -1,0 +1,142 @@
+<svg width="1024" height="1024" viewBox="0 0 1024 1024" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+
+    <!--
+      Delayn't — "The Moment of Starting"
+      ─────────────────────────────────────────────────────────────────
+      A person standing at the horizon at the exact moment the sun
+      rises behind them — arms raised, victorious. This is the
+      Delayn't moment: you stopped delaying. You started living.
+
+      The sun rises BEHIND the person, making them a bold silhouette
+      of action against the dawn. Every element pushes the message
+      "Stop Delaying. Start Living." — the app's own tagline 🌅
+    -->
+
+    <!-- Sky gradient: pale gold dawn → warm amber → rich coral -->
+    <linearGradient id="skyGrad" x1="512" y1="0" x2="512" y2="1024" gradientUnits="userSpaceOnUse">
+      <stop offset="0%"   stop-color="#FFE898"/>
+      <stop offset="50%"  stop-color="#F9A570"/>
+      <stop offset="100%" stop-color="#F47B64"/>
+    </linearGradient>
+
+    <!-- Earth: warm deep coral, grounding the scene -->
+    <linearGradient id="earthGrad" x1="512" y1="730" x2="512" y2="1024" gradientUnits="userSpaceOnUse">
+      <stop offset="0%"   stop-color="#D84E30"/>
+      <stop offset="100%" stop-color="#A83420"/>
+    </linearGradient>
+
+    <!-- Sun: brilliant white hot centre → warm cream → honey gold -->
+    <radialGradient id="sunGrad" cx="512" cy="758" r="190" gradientUnits="userSpaceOnUse">
+      <stop offset="0%"   stop-color="#FFFFFF"/>
+      <stop offset="45%"  stop-color="#FFF6E2"/>
+      <stop offset="100%" stop-color="#FFE090"/>
+    </radialGradient>
+
+    <!-- Large warm atmospheric halo emanating from the sun -->
+    <radialGradient id="haloGrad" cx="512" cy="748" r="420" gradientUnits="userSpaceOnUse">
+      <stop offset="0%"   stop-color="#FFFFFF"  stop-opacity="0.42"/>
+      <stop offset="30%"  stop-color="#FFE8A0"  stop-opacity="0.26"/>
+      <stop offset="100%" stop-color="#FFA040"  stop-opacity="0"/>
+    </radialGradient>
+
+    <!-- Warm glow blobs for atmospheric depth -->
+    <filter id="blobBlur" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="72"/>
+    </filter>
+
+    <!-- Sun glow filter -->
+    <filter id="sunGlow" x="-65%" y="-65%" width="230%" height="230%">
+      <feGaussianBlur in="SourceAlpha" stdDeviation="32" result="blur"/>
+      <feFlood flood-color="#FFE8B0" flood-opacity="0.82" result="color"/>
+      <feComposite in="color" in2="blur" operator="in" result="glow"/>
+      <feMerge>
+        <feMergeNode in="glow"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+
+    <!-- Ray soft glow -->
+    <filter id="rayGlow" x="-20%" y="-10%" width="140%" height="120%">
+      <feGaussianBlur in="SourceAlpha" stdDeviation="7" result="blur"/>
+      <feFlood flood-color="#FFFFFF" flood-opacity="0.55" result="color"/>
+      <feComposite in="color" in2="blur" operator="in" result="glow"/>
+      <feMerge>
+        <feMergeNode in="glow"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+
+  </defs>
+
+  <!-- ░░░ SKY ░░░ -->
+  <rect width="1024" height="1024" rx="224" fill="url(#skyGrad)"/>
+
+  <!-- ░░░ WARM DEPTH BLOBS ░░░ -->
+  <ellipse cx="512" cy="700" rx="360" ry="250" fill="#FFFFFF" opacity="0.22" filter="url(#blobBlur)"/>
+  <ellipse cx="160" cy="840" rx="210" ry="170" fill="#FF6018" opacity="0.28" filter="url(#blobBlur)"/>
+  <ellipse cx="860" cy="840" rx="190" ry="160" fill="#FF6018" opacity="0.24" filter="url(#blobBlur)"/>
+
+  <!-- ░░░ ATMOSPHERIC HALO ░░░ -->
+  <ellipse cx="512" cy="748" rx="420" ry="370" fill="url(#haloGrad)"/>
+
+  <!-- ░░░ SUN RAYS ░░░
+       9 pill rays fan from the sun centre, longest at top.
+       They spread from directly above down to ~85° either side —
+       a full semicircle of light bursting from the horizon.
+  -->
+  <g transform="translate(512, 758)" filter="url(#rayGlow)">
+    <ellipse cx="0" cy="-278" rx="19" ry="54" fill="white" opacity="0.95" transform="rotate(0)"/>
+    <ellipse cx="0" cy="-268" rx="18" ry="50" fill="white" opacity="0.88" transform="rotate(-22)"/>
+    <ellipse cx="0" cy="-268" rx="18" ry="50" fill="white" opacity="0.88" transform="rotate(22)"/>
+    <ellipse cx="0" cy="-246" rx="17" ry="44" fill="white" opacity="0.80" transform="rotate(-44)"/>
+    <ellipse cx="0" cy="-246" rx="17" ry="44" fill="white" opacity="0.80" transform="rotate(44)"/>
+    <ellipse cx="0" cy="-218" rx="15" ry="37" fill="white" opacity="0.68" transform="rotate(-64)"/>
+    <ellipse cx="0" cy="-218" rx="15" ry="37" fill="white" opacity="0.68" transform="rotate(64)"/>
+    <ellipse cx="0" cy="-186" rx="13" ry="30" fill="white" opacity="0.52" transform="rotate(-82)"/>
+    <ellipse cx="0" cy="-186" rx="13" ry="30" fill="white" opacity="0.52" transform="rotate(82)"/>
+  </g>
+
+  <!-- ░░░ SUN DISC ░░░ -->
+  <circle cx="512" cy="758" r="178" fill="url(#sunGrad)" filter="url(#sunGlow)"/>
+  <!-- Inner luminosity highlight -->
+  <circle cx="512" cy="740" r="110" fill="white" opacity="0.16"/>
+
+  <!-- ░░░ EARTH ░░░ -->
+  <path d="M -20 754 Q 512 700 1044 754 L 1044 1044 L -20 1044 Z"
+        fill="url(#earthGrad)"/>
+
+  <!-- Horizon glow line -->
+  <path d="M 55 752 Q 512 698 969 752"
+        stroke="white" stroke-width="5" stroke-linecap="round"
+        fill="none" opacity="0.32"/>
+
+  <!-- ░░░ THE PERSON — standing at the horizon, arms raised ░░░
+       This is the hero of the icon. A human silhouette at the
+       exact moment they stopped delaying and chose to start living.
+       Warm deep sienna so they pop against the bright sun disc.
+  -->
+  <g transform="translate(512, 754)" stroke-linecap="round" stroke-linejoin="round"
+     stroke="#9C3820" fill="#9C3820">
+
+    <!-- Head -->
+    <circle cx="0" cy="-96" r="18"/>
+
+    <!-- Neck + torso -->
+    <line x1="0" y1="-78" x2="0" y2="-30" stroke-width="19"/>
+
+    <!-- Left arm — raised high and wide (victory!) -->
+    <line x1="-5"  y1="-65" x2="-52" y2="-100" stroke-width="16"/>
+
+    <!-- Right arm — raised high and wide (victory!) -->
+    <line x1="5"   y1="-65" x2="52"  y2="-100" stroke-width="16"/>
+
+    <!-- Left leg -->
+    <line x1="-6"  y1="-30" x2="-20" y2="4"    stroke-width="17"/>
+
+    <!-- Right leg -->
+    <line x1="6"   y1="-30" x2="20"  y2="4"    stroke-width="17"/>
+
+  </g>
+
+</svg>

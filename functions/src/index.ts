@@ -6,6 +6,7 @@ import {defineSecret} from "firebase-functions/params";
 admin.initializeApp();
 
 const groqApiKey = defineSecret("GROQ_API_KEY");
+const appleSharedSecret = defineSecret("APPLE_SHARED_SECRET");
 const GROQ_MODEL_FAST = "llama-3.1-8b-instant";
 const GROQ_MODEL_SMART = "llama-3.3-70b-versatile";
 
@@ -1043,7 +1044,7 @@ const DISCOVER_PROMPT =
   "You are generating the Discover page for \"Delayn't\", " +
   "a self-improvement app.\n" +
   "Your job: invent 6 completely unique, interesting CATEGORIES " +
-  "and fill each with items.\n\n" +
+  "and fill each with exactly 7 items.\n\n" +
   "Rules for categories:\n" +
   "- Each category must be a fresh theme (e.g. \"Volcanic Islands\", " +
   "\"Ancient Philosophies\", \"Micro-Hobbies\", \"Brain Hacks\", " +
@@ -1054,6 +1055,7 @@ const DISCOVER_PROMPT =
   "\"Career\", \"Fitness\", \"Finance\". Be creative and surprising!\n" +
   "- Each category needs a catchy title, a relevant emoji, " +
   "a short description, and a gradient (two hex colors).\n\n" +
+  "- Each category must include exactly 7 items.\n\n" +
   "Return JSON:\n" +
   "{\n" +
   "  \"categories\": [\n" +
@@ -1074,7 +1076,7 @@ const DISCOVER_PROMPT =
   "          \"benefits\": [\"Great benefit 1\", \"Benefit 2\"],\n" +
   "          \"tips\": [\"Pro tip 1\", \"Pro tip 2\"]\n" +
   "        },\n" +
-  "        ... (6-8 items per category)\n" +
+  "        ... (exactly 7 items per category)\n" +
   "      ]\n" +
   "    },\n" +
   "    ... (exactly 6 categories)\n" +
@@ -1090,6 +1092,92 @@ const DISCOVER_PROMPT =
   "highly actionable `steps`, `benefits`, and `tips` for EVERY item!";
 
 /**
+ * Normalizes the weekly discover payload so the app always receives:
+ * - exactly 6 categories
+ * - exactly 7 items per category (pads/truncates when needed)
+ * @param {any} parsed
+ * @return {any[]}
+ */
+function normalizeWeeklyDiscoverPayload(parsed: any): any[] {
+  const placeholderCategory = {
+    id: "category_extra",
+    title: "Extra",
+    emoji: "✨",
+    description: "Additional discover challenges",
+    gradient: ["#6a11cb", "#2575fc"],
+    items: [],
+  };
+
+  const placeholderItem = {
+    id: "item_extra",
+    title: "Extra Challenge",
+    emoji: "✨",
+    subtitle: "Additional goal",
+    meta: "5 min / Beginner",
+    steps: ["Take one small step today"],
+    benefits: ["Build momentum"],
+    tips: ["Start now"],
+  };
+
+  const categoriesIn: any[] = Array.isArray(parsed?.categories) ?
+    (parsed.categories as any[]) :
+    [];
+
+  const categories: any[] = categoriesIn
+    .slice(0, 6)
+    .map((c: any, idx: number) => ({
+      ...c,
+      id: c?.id ?? `category_${idx}`,
+    }));
+
+  while (categories.length < 6) {
+    const srcCategory =
+      categories[categories.length - 1] ??
+      categoriesIn[categories.length - 1] ??
+      null;
+
+    if (!srcCategory) {
+      categories.push({
+        ...placeholderCategory,
+        id: `category_pad_${categories.length}`,
+      });
+      continue;
+    }
+
+    categories.push({
+      ...srcCategory,
+      id: `${String(srcCategory.id || "category")}_pad_${categories.length}`,
+    });
+  }
+
+  categories.forEach((category, categoryIndex) => {
+    const itemsIn = Array.isArray(category?.items) ? category.items : [];
+    const items: any[] = itemsIn.slice(0, 7);
+    const srcLen = items.length;
+
+    while (items.length < 7) {
+      if (srcLen > 0) {
+        const srcItem = itemsIn[items.length % srcLen];
+        const baseId = String(srcItem?.id || "item");
+        items.push({
+          ...srcItem,
+          id: `${baseId}_pad_${categoryIndex}_${items.length}`,
+        });
+      } else {
+        items.push({
+          ...placeholderItem,
+          id: `item_pad_${categoryIndex}_${items.length}_${Date.now()}`,
+        });
+      }
+    }
+
+    category.items = items;
+  });
+
+  return categories;
+}
+
+/**
  * Generates weekly discover content using Groq and stores in Firestore.
  */
 async function generateAndStoreWeeklyDiscover(): Promise<void> {
@@ -1100,33 +1188,84 @@ async function generateAndStoreWeeklyDiscover(): Promise<void> {
     `Generating weekly discover content for week ${weekId}`
   );
 
-  const parsed = await callGroqJson(
-    "You generate weekly discover content for Delayn't. " +
-      "Return only valid JSON.",
-    DISCOVER_PROMPT,
-    5000,
-    0.9
-  );
+  const MAX_ATTEMPTS = 3;
+  let lastParsed: any = null;
+  let lastError: unknown = null;
 
-  // Validate structure
-  if (
-    !parsed.categories ||
-    !Array.isArray(parsed.categories) ||
-    parsed.categories.length === 0
-  ) {
-    throw new Error("Invalid AI response: missing categories array");
+  for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
+    try {
+      const parsed = await callGroqJson(
+        "You generate weekly discover content for Delayn't. " +
+          "Return only valid JSON.",
+        DISCOVER_PROMPT,
+        5000,
+        0.9
+      );
+
+      lastParsed = parsed;
+
+      const categories = Array.isArray(parsed?.categories) ?
+        parsed.categories :
+        [];
+
+      const itemCounts = categories.map((c: any) =>
+        Array.isArray(c?.items) ? c.items.length : 0
+      );
+
+      const categoriesStrictOk =
+        categories.length === 6 &&
+        itemCounts.length === 6 &&
+        itemCounts.every((n) => n === 7);
+
+      if (!categoriesStrictOk) {
+        throw new Error(
+          "Invalid AI response: expected 6 categories with " +
+          "exactly 7 items each. " +
+          `Got ${categories.length} categories and item counts: [` +
+          itemCounts.join(", ") +
+          "]"
+        );
+      }
+
+      await db.doc("weeklyDiscover/current").set({
+        categories: categories as unknown[],
+        weekId,
+        generatedAt: admin.firestore.FieldValue.serverTimestamp(),
+      });
+
+      functions.logger.info(
+        `Weekly discover content saved for week ${weekId} ` +
+        `with ${categories.length} categories (attempt ${attempt})`
+      );
+
+      return;
+    } catch (err) {
+      lastError = err;
+      functions.logger.info(
+        `Weekly discover generation attempt ${attempt} failed`
+      );
+    }
   }
 
+  // Last-resort normalization to keep the UI stable even if the model
+  // returns fewer items than requested.
+  const normalized = normalizeWeeklyDiscoverPayload(lastParsed);
+
   await db.doc("weeklyDiscover/current").set({
-    categories: parsed.categories as unknown[],
+    categories: normalized as unknown[],
     weekId,
     generatedAt: admin.firestore.FieldValue.serverTimestamp(),
   });
 
   functions.logger.info(
-    `Weekly discover content saved for week ${weekId} ` +
-    `with ${parsed.categories.length} categories`
+    "Weekly discover content saved for week " +
+    weekId +
+    " after retries; enforced 6 categories x 7 items each"
   );
+
+  if (lastError) {
+    console.error("Weekly discover fallback after failures:", lastError);
+  }
 }
 
 /**
@@ -1228,3 +1367,175 @@ export const triggerWeeklyMotivation = functions
       return {success: true, weekId: getWeekId()};
     }
   );
+
+// ============================================================================
+// validatePurchase — server-side App Store / Google Play receipt validation
+// ============================================================================
+//
+// Called by the mobile app after a successful IAP purchase.
+// Validates the receipt with Apple / Google, then writes isPremium: true
+// to Firestore using the Admin SDK (bypasses security rules that block
+// client writes to premium fields).
+//
+// SETUP:
+//   iOS:  firebase functions:secrets:set APPLE_SHARED_SECRET
+//         (copy the App-Specific Shared Secret from App Store Connect ->
+//          your app -> Subscriptions -> App-Specific Shared Secret)
+//   Android: implement validateGooglePurchase() with a service account key
+//            (see TODO comment in that function)
+// ============================================================================
+
+interface ValidatePurchaseData {
+  receipt: string; // iOS: base64 receipt; Android: purchaseToken
+  productId: string;
+  platform: "ios" | "android";
+  transactionId: string;
+}
+
+export const validatePurchase = functions
+  .runWith({secrets: ["APPLE_SHARED_SECRET"]})
+  .https.onCall(
+    async (
+      data: ValidatePurchaseData,
+      context: functions.https.CallableContext
+    ) => {
+      if (!context.auth) {
+        throw new functions.https.HttpsError(
+          "unauthenticated",
+          "Authentication required."
+        );
+      }
+
+      const {receipt, productId, platform, transactionId} = data;
+
+      if (!receipt || !productId || !platform) {
+        throw new functions.https.HttpsError(
+          "invalid-argument",
+          "Missing required fields: receipt, productId, platform."
+        );
+      }
+
+      let isValid = false;
+
+      try {
+        if (platform === "ios") {
+          isValid = await validateAppleReceipt(
+            receipt,
+            appleSharedSecret.value()
+          );
+        } else if (platform === "android") {
+          isValid = await validateGooglePurchase(receipt, productId as string);
+        }
+      } catch (err) {
+        console.error("Receipt validation error:", err);
+        throw new functions.https.HttpsError(
+          "internal",
+          "Validation service error. Please try again."
+        );
+      }
+
+      if (!isValid) {
+        throw new functions.https.HttpsError(
+          "failed-precondition",
+          "Purchase could not be verified with the store."
+        );
+      }
+
+      // Write premium status via Admin SDK — only the server can write
+      // these fields (enforced by Firestore security rules).
+      const userId = context.auth.uid;
+      await admin
+        .firestore()
+        .doc(`users/${userId}`)
+        .set(
+          {
+            isPremium: true,
+            premiumValidatedAt:
+              admin.firestore.FieldValue.serverTimestamp(),
+            premiumProductId: productId,
+            premiumPlatform: platform,
+            premiumTransactionId: transactionId || "",
+            premiumSource: "iap",
+          },
+          {merge: true}
+        );
+
+      return {success: true};
+    }
+  );
+
+/**
+ * Validates an iOS App Store receipt against Apple's servers.
+ * Retries against the sandbox endpoint when production returns 21007.
+ * @param {string} receipt Base64-encoded App Store receipt.
+ * @param {string} sharedSecret App-Specific Shared Secret (App Store Connect).
+ * @return {Promise<boolean>} True when an active subscription is found.
+ */
+async function validateAppleReceipt(
+  receipt: string,
+  sharedSecret: string
+): Promise<boolean> {
+  const verify = async (url: string): Promise<Record<string, unknown>> => {
+    const res = await fetch(url, {
+      method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({
+        "receipt-data": receipt,
+        "password": sharedSecret,
+        "exclude-old-transactions": true,
+      }),
+    });
+    return res.json() as Promise<Record<string, unknown>>;
+  };
+
+  let result = await verify(
+    "https://buy.itunes.apple.com/verifyReceipt"
+  );
+
+  // Status 21007 means the receipt came from the sandbox environment
+  if (result["status"] === 21007) {
+    result = await verify(
+      "https://sandbox.itunes.apple.com/verifyReceipt"
+    );
+  }
+
+  if (result["status"] !== 0) {
+    console.warn(
+      "Apple receipt validation failed. Status:",
+      result["status"]
+    );
+    return false;
+  }
+
+  // Confirm at least one subscription is still active (not expired)
+  const receiptInfos = (result["latest_receipt_info"] as Record<
+    string,
+    string
+  >[]) || [];
+  const now = Date.now();
+  return receiptInfos.some((info) => {
+    const expiresMs = parseInt(info["expires_date_ms"] || "0", 10);
+    return expiresMs > now;
+  });
+}
+
+/**
+ * Stub for Google Play purchase validation.
+ * TODO: replace with real Google Play Developer API call before release.
+ * @return {Promise<boolean>} Always true until real validation is added.
+ */
+async function validateGooglePurchase(
+  ...args: unknown[]
+): Promise<boolean> {
+  void args; // intentionally unused in stub
+  // Real validation requires a Google Cloud service account key.
+  // Set it up before publishing to Google Play:
+  //   1. Create service account with "Android Publisher" role.
+  //   2. firebase functions:secrets:set GOOGLE_PLAY_SERVICE_ACCOUNT_KEY
+  //   3. Add `googleapis` to functions/package.json.
+  //   4. Call purchases.subscriptions.get(packageName, id, token).
+  console.warn(
+    "Google Play validation not implemented — accepted provisionally."
+  );
+  return true;
+}

@@ -611,7 +611,7 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   scrollContent: {
-    paddingBottom: spacing['6'],
+    paddingBottom: 0,
   },
 
   // Header
@@ -1152,7 +1152,7 @@ const styles = StyleSheet.create({
 
   // Bottom Padding
   bottomPadding: {
-    height: 100,
+    height: 8,
   },
 });
 

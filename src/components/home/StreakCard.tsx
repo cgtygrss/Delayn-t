@@ -23,6 +23,11 @@ export const StreakCard = React.memo(({
     theme
 }: StreakCardProps) => {
     const pulseAnim = useSharedValue(1);
+    const hasAnyCheckIn = streak.totalCheckIns > 0;
+    const streakDisplay = hasAnyCheckIn ? String(streak.currentStreak) : '*';
+    const streakLabel = hasAnyCheckIn
+        ? `${streak.currentStreak === 1 ? 'Day' : 'Days'} in a row`
+        : 'Start your streak';
 
     useEffect(() => {
         if (!checkedInToday) {
@@ -54,10 +59,10 @@ export const StreakCard = React.memo(({
 
                     <View style={styles.streakTextContainer}>
                         <Text style={[styles.streakNumber, { color: theme.text }]}>
-                            {streak.currentStreak}
+                            {streakDisplay}
                         </Text>
                         <Text style={[styles.streakLabel, { color: theme.textSecondary }]}>
-                            {streak.currentStreak === 1 ? 'Day' : 'Days'} in a row
+                            {streakLabel}
                         </Text>
                     </View>
 

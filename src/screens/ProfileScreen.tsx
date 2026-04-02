@@ -495,7 +495,7 @@ const styles = StyleSheet.create({
   appName: { fontSize: 24, fontWeight: 'bold' },
   appTagline: { fontSize: 14, marginTop: 4 },
   appVersion: { fontSize: 12, marginTop: 8 },
-  bottomPadding: { height: 100 },
+  bottomPadding: { height: 8 },
   modalOverlay: { flex: 1, justifyContent: 'center', alignItems: 'center' },
   modalContent: { borderRadius: 28, padding: 28, width: width - 48, maxWidth: 400, shadowColor: '#000', shadowOffset: { width: 0, height: 12 }, shadowOpacity: 0.15, shadowRadius: 24, elevation: 12 },
   modalTitle: { fontSize: 22, fontWeight: '700', textAlign: 'center', marginBottom: 20 },

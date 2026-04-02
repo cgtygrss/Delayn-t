@@ -1,105 +1,176 @@
 /**
  * PurchaseService
- * Thin wrapper around `react-native-iap` to handle in-app purchases.
- * The module is required at runtime so the app can run without the native
- * library during development. When react-native-iap is not installed, the
- * service provides graceful failures and a DEV fallback for quick testing.
+ * Thin wrapper around expo-in-app-purchases / react-native-iap.
+ * Falls back to a DEV-only stub when neither native module is present.
+ *
+ * The expo-in-app-purchases purchase result is delivered asynchronously via
+ * a listener, so this service bridges that into a Promise so callers can
+ * simply `await PurchaseService.requestPurchase(productId)`.
  */
 
-// Try to detect installed IAP backends. Prefer expo-in-app-purchases (bundled
-// with Expo native modules) but fall back to react-native-iap if present. If
-// neither is available provide a safe DEV-only fallback so the premium flow
-// can be exercised in the development client.
+// --------------------------------------------------------------------------
+// Module-level IAP backend detection
+// --------------------------------------------------------------------------
 
 let RNIap: any = null;
 let ExpoIAP: any = null;
-let available = false;
+let _available = false;
+let _initialized = false;
 
 try {
   // eslint-disable-next-line @typescript-eslint/no-var-requires
   RNIap = require('react-native-iap');
   RNIap = RNIap.default || RNIap;
-} catch (e) {
-  // ignore — we'll try expo next
+} catch (_) {
+  // not installed
 }
 
 try {
   // eslint-disable-next-line @typescript-eslint/no-var-requires
   ExpoIAP = require('expo-in-app-purchases');
   ExpoIAP = ExpoIAP.default || ExpoIAP;
-} catch (e) {
-  // ignore — may not be present in non-Expo setups
+} catch (_) {
+  // not installed
 }
 
-// Prefer Expo IAP if present (it's compiled in your Expo dev client). Use
-// react-native-iap only as a fallback when Expo IAP isn't available.
 const hasExpoIAP = !!ExpoIAP;
 const hasRNIap = !!RNIap && typeof RNIap.initConnection === 'function';
 
+// --------------------------------------------------------------------------
+// Pending-purchase promise support for expo-in-app-purchases
+// The native listener fires asynchronously; we resolve/reject a single
+// pending promise per requestPurchase() call.
+// --------------------------------------------------------------------------
+
+let _pendingResolve: ((purchase: any) => void) | null = null;
+let _pendingReject: ((err: any) => void) | null = null;
+
+function _resolvePending(purchase: any) {
+  if (_pendingResolve) {
+    const resolve = _pendingResolve;
+    _pendingResolve = null;
+    _pendingReject = null;
+    resolve(purchase);
+  }
+}
+
+function _rejectPending(err: any) {
+  if (_pendingReject) {
+    const reject = _pendingReject;
+    _pendingResolve = null;
+    _pendingReject = null;
+    reject(err);
+  }
+}
+
+// --------------------------------------------------------------------------
+// PurchaseService
+// --------------------------------------------------------------------------
+
 export const PurchaseService = {
+  /**
+   * Initialise the IAP connection and register the purchase listener.
+   * Safe to call multiple times — re-registers the listener each time so
+   * a fresh pending-resolve closure is always in place.
+   */
   async init(): Promise<void> {
     if (hasExpoIAP) {
-      try {
-        await ExpoIAP.connectAsync();
-        available = true;
-        // Register a purchase listener so incoming purchases are handled and
-        // finished. This prevents transactions from remaining in a pending
-        // state in the Store.
+      if (!_initialized) {
         try {
-          const setListener = ExpoIAP.setPurchaseListener || ExpoIAP.addPurchaseListener;
-          if (typeof setListener === 'function') {
-            setListener(async (event: any) => {
-              try {
-                // event may include { responseCode, results, errorCode }
-                const results = event && event.results ? event.results : [];
-                for (const purchase of results) {
-                  try {
-                    if (ExpoIAP.finishTransactionAsync) {
-                      await ExpoIAP.finishTransactionAsync(purchase, false);
-                    }
-                  } catch (finErr) {
-                    // eslint-disable-next-line no-console
-                    console.warn('finishTransactionAsync failed for purchase:', finErr);
-                  }
-                }
-              } catch (e) {
-                // eslint-disable-next-line no-console
-                console.warn('purchase listener error:', e);
-              }
-            });
+          await ExpoIAP.connectAsync();
+          _available = true;
+          _initialized = true;
+        } catch (err: any) {
+          // "Already connected" is fine — treat it as success
+          if (err?.message?.includes('Already connected') || err?.code === 'ERR_IAP_ALREADY_CONNECTED') {
+            _available = true;
+            _initialized = true;
+          } else {
+            console.warn('expo-in-app-purchases connectAsync failed:', err);
+            _available = false;
+            _initialized = false;
           }
-        } catch (e) {
-          // ignore listener installation failures
         }
-      } catch (err) {
-        // eslint-disable-next-line no-console
-        console.warn('expo-in-app-purchases connectAsync failed:', err);
-        available = false;
       }
+
+      // Always (re-)register the purchase listener so the pending-resolve
+      // closure stays current.
+      try {
+        const setListener = ExpoIAP.setPurchaseListener || ExpoIAP.addPurchaseListener;
+        if (typeof setListener === 'function') {
+          setListener(async (event: any) => {
+            try {
+              const { responseCode, results, errorCode } = event || {};
+
+              // responseCode 0 = OK (IAPResponseCode.OK)
+              if (responseCode === 0 && results && results.length > 0) {
+                const purchase = results[0];
+
+                // Acknowledge / finish the transaction
+                try {
+                  if (ExpoIAP.finishTransactionAsync) {
+                    await ExpoIAP.finishTransactionAsync(purchase, false);
+                  }
+                } catch (finErr) {
+                  console.warn('finishTransactionAsync failed:', finErr);
+                }
+
+                _resolvePending(purchase);
+              } else if (responseCode !== 0) {
+                // responseCode 1 = USER_CANCELED, 2 = ERROR, etc.
+                const err: any = new Error(
+                  `Purchase failed (responseCode=${responseCode}, errorCode=${errorCode})`
+                );
+                err.code = responseCode === 1 ? 'E_USER_CANCELLED' : 'E_PURCHASE_ERROR';
+                err.userCancelled = responseCode === 1;
+                _rejectPending(err);
+              }
+            } catch (e) {
+              console.warn('purchase listener error:', e);
+              _rejectPending(e);
+            }
+          });
+        }
+      } catch (e) {
+        console.warn('Failed to register purchase listener:', e);
+      }
+
       return;
     }
 
     if (hasRNIap) {
-      try {
-        await RNIap.initConnection();
-        available = true;
-      } catch (err) {
-        // eslint-disable-next-line no-console
-        console.warn('react-native-iap initConnection failed:', err);
-        available = false;
+      if (!_initialized) {
+        try {
+          await RNIap.initConnection();
+          _available = true;
+          _initialized = true;
+        } catch (err) {
+          console.warn('react-native-iap initConnection failed:', err);
+          _available = false;
+          _initialized = false;
+        }
       }
       return;
     }
 
-    // DEV fallback
-    available = __DEV__;
-    if (!available) {
-      // eslint-disable-next-line no-console
-      console.warn('No native in-app-purchase module available; purchases disabled.');
+    // DEV fallback — allow the premium flow to be exercised in simulators
+    _available = typeof __DEV__ !== 'undefined' && __DEV__;
+    if (!_available) {
+      console.warn('No native IAP module available; purchases disabled.');
     }
   },
 
   async getProducts(productIds: string[]): Promise<any[]> {
+    if (hasExpoIAP) {
+      try {
+        const res = await ExpoIAP.getProductsAsync(productIds);
+        return (res && res.results) || [];
+      } catch (err) {
+        console.warn('ExpoIAP.getProductsAsync failed:', err);
+        return [];
+      }
+    }
+
     if (hasRNIap) {
       try {
         return await RNIap.getProducts(productIds);
@@ -109,51 +180,73 @@ export const PurchaseService = {
       }
     }
 
-    if (hasExpoIAP) {
-      try {
-        const res = await ExpoIAP.getProductsAsync(productIds);
-        // expo returns { responseCode, results }
-        return (res && res.results) || [];
-      } catch (err) {
-        console.warn('ExpoIAP.getProductsAsync failed:', err);
-        return [];
-      }
-    }
-
     return [];
   },
 
   async getSubscriptions(productIds: string[]): Promise<any[]> {
-    // Most implementations use the same product fetch API — delegate to getProducts
     return this.getProducts(productIds);
   },
 
+  /**
+   * Initiate a purchase.
+   * expo-in-app-purchases requires getProductsAsync to be called first —
+   * this method handles both steps automatically.
+   * Returns a Promise that resolves with the purchase object once the native
+   * payment sheet completes, or rejects on cancellation / error.
+   */
   async requestPurchase(productId: string): Promise<any> {
+    if (hasExpoIAP) {
+      // expo-in-app-purchases requires getProductsAsync to succeed AND
+      // return the product before purchaseItemAsync will work.
+      let productFound = false;
+      let fetchError: any = null;
+      try {
+        const res = await ExpoIAP.getProductsAsync([productId]);
+        console.log('[IAP] getProductsAsync response:', JSON.stringify(res));
+        const results = (res && res.results) || [];
+        productFound = results.some(
+          (p: any) => p.productId === productId || p.identifier === productId
+        );
+      } catch (err: any) {
+        fetchError = err;
+        console.warn('[IAP] getProductsAsync failed:', err);
+      }
+
+      if (!productFound) {
+        const hint = fetchError
+          ? `Fetch error: ${fetchError?.message || fetchError}`
+          : 'getProductsAsync returned 0 results — check App Store Connect:\n' +
+            '  • Paid Applications agreement must be signed (Agreements → Business)\n' +
+            '  • Products may take up to 24h to propagate after creation\n' +
+            '  • Sign in with a Sandbox tester (Settings → App Store → Sandbox Account)';
+        throw new Error(
+          `Product "${productId}" was not found in the App Store.\n\n${hint}`
+        );
+      }
+
+      return new Promise((resolve, reject) => {
+        _pendingResolve = resolve;
+        _pendingReject = reject;
+
+        ExpoIAP.purchaseItemAsync(productId).catch((err: any) => {
+          _pendingResolve = null;
+          _pendingReject = null;
+          reject(err);
+        });
+      });
+    }
+
     if (hasRNIap) {
       try {
-        const purchase = await RNIap.requestPurchase(productId, false);
-        return purchase;
+        return await RNIap.requestPurchase(productId, false);
       } catch (err) {
         console.warn('RNIap.requestPurchase error:', err);
         throw err;
       }
     }
 
-    if (hasExpoIAP) {
-      try {
-        await ExpoIAP.purchaseItemAsync(productId);
-        // Expo's purchase result is delivered via the purchase listener; we
-        // return a lightweight success object here and let the caller rely on
-        // server-side verification or restore flows to confirm entitlement.
-        return { ok: true, productId };
-      } catch (err) {
-        console.warn('ExpoIAP.purchaseItemAsync error:', err);
-        throw err;
-      }
-    }
-
     // DEV fallback
-    if (__DEV__) {
+    if (typeof __DEV__ !== 'undefined' && __DEV__) {
       return { ok: true, productId, devFallback: true };
     }
 
@@ -161,17 +254,6 @@ export const PurchaseService = {
   },
 
   async finishTransaction(purchase: any): Promise<void> {
-    if (hasRNIap) {
-      try {
-        if (RNIap.finishTransaction) {
-          await RNIap.finishTransaction(purchase, false);
-        }
-      } catch (err) {
-        console.warn('RNIap.finishTransaction failed:', err);
-      }
-      return;
-    }
-
     if (hasExpoIAP) {
       try {
         if (ExpoIAP.finishTransactionAsync) {
@@ -183,20 +265,20 @@ export const PurchaseService = {
       return;
     }
 
+    if (hasRNIap) {
+      try {
+        if (RNIap.finishTransaction) {
+          await RNIap.finishTransaction(purchase, false);
+        }
+      } catch (err) {
+        console.warn('RNIap.finishTransaction failed:', err);
+      }
+      return;
+    }
     // no-op for DEV fallback
   },
 
   async restorePurchases(): Promise<any[]> {
-    if (hasRNIap) {
-      try {
-        const available = await RNIap.getAvailablePurchases();
-        return available || [];
-      } catch (err) {
-        console.warn('RNIap.getAvailablePurchases failed:', err);
-        return [];
-      }
-    }
-
     if (hasExpoIAP) {
       try {
         if (ExpoIAP.getPurchaseHistoryAsync) {
@@ -210,11 +292,20 @@ export const PurchaseService = {
       }
     }
 
+    if (hasRNIap) {
+      try {
+        return (await RNIap.getAvailablePurchases()) || [];
+      } catch (err) {
+        console.warn('RNIap.getAvailablePurchases failed:', err);
+        return [];
+      }
+    }
+
     return [];
   },
 
   isAvailable(): boolean {
-    return available;
+    return _available;
   },
 };
 
