@@ -22,6 +22,7 @@ export default {
     assetBundlePatterns: ["**/*"],
     ios: {
       supportsTablet: true,
+      icon: "./assets/icon-ios.png",
       bundleIdentifier: "com.cgtygrss.delaynt",
       buildNumber: "1",
       infoPlist: {
