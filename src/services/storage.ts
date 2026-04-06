@@ -31,6 +31,7 @@ const KEYS = {
   SURPRISE_ME_USES: '@delaynnt_surprise_me_uses',
   SURPRISE_ME_LAST_RESET: '@delaynnt_surprise_me_last_reset',
   ADDED_DISCOVER_ITEMS: '@delaynnt_added_discover_items',
+  ONBOARDING_PROFILE: '@delayn_onboarding_profile',
 };
 
 const getTodayStorageKey = (): string => {
@@ -133,6 +134,16 @@ export interface DailyCheckIn {
   goalsWorkedOn: string[];
   mood: 'great' | 'good' | 'okay' | 'struggling';
   note?: string;
+}
+
+export interface OnboardingProfile {
+  displayName: string;
+  focusArea?: string;
+  blocker?: string;
+  dailyTime?: string;
+  motivationStyle?: string;
+  delayedDream?: string;
+  completedAt?: string;
 }
 
 // Default Data
@@ -584,6 +595,26 @@ export const StorageService = {
       await AsyncStorage.setItem(KEYS.ONBOARDING_COMPLETE, 'true');
     } catch (error) {
       console.error('Error saving onboarding status:', error);
+    }
+  },
+
+  async saveOnboardingProfile(profile: Partial<OnboardingProfile>): Promise<void> {
+    try {
+      const existing = await this.getOnboardingProfile();
+      const merged = { ...existing, ...profile };
+      await AsyncStorage.setItem(KEYS.ONBOARDING_PROFILE, JSON.stringify(merged));
+    } catch (error) {
+      console.error('Error saving onboarding profile:', error);
+    }
+  },
+
+  async getOnboardingProfile(): Promise<OnboardingProfile | null> {
+    try {
+      const data = await AsyncStorage.getItem(KEYS.ONBOARDING_PROFILE);
+      return data ? JSON.parse(data) : null;
+    } catch (error) {
+      console.error('Error getting onboarding profile:', error);
+      return null;
     }
   },
 

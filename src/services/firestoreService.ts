@@ -32,7 +32,7 @@ import {
   limit
 } from 'firebase/firestore';
 import { getDb, initializeFirebase, getAuthInstance } from '../config/firebase';
-import { Goal, StreakData, Achievement, UserProfile, DailyCheckIn } from './storage';
+import { Goal, StreakData, Achievement, UserProfile, DailyCheckIn, OnboardingProfile } from './storage';
 
 // Collection names in Firestore
 const COLLECTIONS = {
@@ -423,6 +423,18 @@ export const FirestoreService = {
     } catch (error) {
       console.error('Error fetching popular goals:', error);
       return [];
+    }
+  },
+
+  async saveOnboardingProfile(profile: OnboardingProfile): Promise<void> {
+    try {
+      const userId = getUserId();
+      if (userId === 'guest_user') return;
+      const db = getDb();
+      const userRef = doc(db, COLLECTIONS.USERS, userId);
+      await updateDoc(userRef, { onboardingProfile: profile });
+    } catch (error) {
+      console.error('Error saving onboarding profile to Firestore:', error);
     }
   },
 
