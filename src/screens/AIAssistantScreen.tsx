@@ -199,16 +199,22 @@ const AIAssistantScreen = ({ navigation }: { navigation?: any }) => {
   }, []);
 
   useEffect(() => {
-    // Welcome message
-    const welcomeMsg: ChatMessage = {
-      id: 'welcome',
-      text: aiAvailable 
-        ? "Hey there! 👋 I'm your AI assistant. I can help you find goals, give you motivation, suggest things to learn, places to visit, and more. What would you like to explore today?"
-        : "👋 AI is temporarily unavailable right now. Please check your internet connection and try again shortly.",
-      isUser: false,
-      timestamp: new Date(),
+    const loadWelcome = async () => {
+      const onboardingProfile = await StorageService.getOnboardingProfile();
+      const name = onboardingProfile?.displayName;
+      const welcomeMsg: ChatMessage = {
+        id: 'welcome',
+        text: aiAvailable
+          ? name
+            ? `Hey ${name}! 🦊 Ready to chase some goals today? I remember everything about you — let's make progress!`
+            : "Hey there! 🦊 I'm Dela, your clever fox coach. What would you like to work on today?"
+          : "🦊 I'm having a fox nap moment — AI is temporarily unavailable. Check your internet connection and try again!",
+        isUser: false,
+        timestamp: new Date(),
+      };
+      setMessages([welcomeMsg]);
     };
-    setMessages([welcomeMsg]);
+    loadWelcome();
   }, []);
 
   const sendMessage = async (text: string) => {
@@ -233,7 +239,11 @@ const AIAssistantScreen = ({ navigation }: { navigation?: any }) => {
       // Build context from user's goals
       const goals = await StorageService.getGoals();
       const profile = await StorageService.getProfile();
-      const context = `User has ${goals.length} active goals${goals.length > 0 ? `: ${goals.slice(0, 3).map(g => g.title).join(', ')}` : ''}. Level ${profile.level}, ${profile.xp} XP.`;
+      const onboardingProfile = await StorageService.getOnboardingProfile();
+      let context = `User has ${goals.length} active goals${goals.length > 0 ? `: ${goals.slice(0, 3).map(g => g.title).join(', ')}` : ''}. Level ${profile.level}, ${profile.xp} XP.`;
+      if (onboardingProfile) {
+        context += ` Name: ${onboardingProfile.displayName}. Focus: ${onboardingProfile.focusArea}. Blocker: ${onboardingProfile.blocker}. Daily time: ${onboardingProfile.dailyTime}. Motivation style: ${onboardingProfile.motivationStyle}.`;
+      }
 
       // Build conversation history (skip the initial welcome message, take last 20)
       const history: ChatHistoryMessage[] = messages
@@ -338,13 +348,13 @@ const AIAssistantScreen = ({ navigation }: { navigation?: any }) => {
       <StatusBar style={isDark ? "light" : "dark"} />
 
       {/* Header */}
-      <LinearGradient colors={['#667eea', '#764ba2']} style={styles.header}>
+      <LinearGradient colors={['#F47B64', '#F0A53A']} style={styles.header}>
         <TouchableOpacity style={styles.backButton} onPress={() => navigation?.goBack()}>
           <Ionicons name="arrow-back" size={24} color="#FFF" />
         </TouchableOpacity>
         <View style={styles.headerCenter}>
-          <Text style={styles.headerTitle}>✨ AI Assistant</Text>
-          <Text style={styles.headerSubtitle}>Your goal coach</Text>
+          <Text style={styles.headerTitle}>🦊 Dela</Text>
+          <Text style={styles.headerSubtitle}>Your clever fox coach</Text>
         </View>
         <View style={{ width: 24 }} />
       </LinearGradient>
@@ -375,7 +385,7 @@ const AIAssistantScreen = ({ navigation }: { navigation?: any }) => {
                 ]}
               >
                 {!msg.isUser && (
-                  <Text style={styles.aiAvatar}>🤖</Text>
+                  <Text style={styles.aiAvatar}>🦊</Text>
                 )}
                 <Text style={[
                   msg.isUser ? styles.userMessageText : styles.aiMessageText,
@@ -416,7 +426,7 @@ const AIAssistantScreen = ({ navigation }: { navigation?: any }) => {
 
           {isTyping && (
             <View style={[styles.messageBubble, styles.aiBubble, { backgroundColor: theme.card }]}>
-              <Text style={styles.aiAvatar}>🤖</Text>
+              <Text style={styles.aiAvatar}>🦊</Text>
               <ActivityIndicator size="small" color={theme.primary} />
               <Text style={[styles.typingText, { color: theme.textSecondary }]}>Thinking...</Text>
             </View>
