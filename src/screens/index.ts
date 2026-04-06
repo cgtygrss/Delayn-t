@@ -8,5 +8,5 @@ export { default as GoalDetailScreen } from './GoalDetailScreen';
 export { default as AllGoalsScreen } from './AllGoalsScreen';
 export { default as StatsScreen } from './StatsScreen';
 export { default as ProfileScreen } from './ProfileScreen';
-export { default as OnboardingScreen } from './OnboardingScreen';
+export { default as OnboardingChatScreen } from './OnboardingChatScreen';
 export { default as DiscoverScreen } from './DiscoverScreen';
