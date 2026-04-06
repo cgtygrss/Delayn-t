@@ -13,7 +13,7 @@ import AllGoalsScreen from './src/screens/AllGoalsScreen';
 import GoalDetailScreen from './src/screens/GoalDetailScreen';
 import StatsScreen from './src/screens/StatsScreen';
 import ProfileScreen from './src/screens/ProfileScreen';
-import OnboardingScreen from './src/screens/OnboardingScreen';
+import OnboardingChatScreen from './src/screens/OnboardingChatScreen';
 import DiscoverScreen from './src/screens/DiscoverScreen';
 import DiscoverDetailScreen from './src/screens/DiscoverDetailScreen';
 import DiscoverCategoryScreen from './src/screens/DiscoverCategoryScreen';
@@ -27,10 +27,10 @@ import AIAssistantScreen from './src/screens/AIAssistantScreen';
 import { StorageService } from './src/services/storage';
 import { ThemeProvider, useTheme } from './src/context/ThemeContext';
 import { AuthProvider, useAuth } from './src/context/AuthContext';
-import { PremiumProvider } from './src/context/PremiumContext';
+import { PremiumProvider, usePremium } from './src/context/PremiumContext';
 import { subscribeToChats, Chat } from './src/services/chatService';
 import { NotificationService } from './src/services/notificationService';
-import { initAdMob } from './src/services/admobService';
+import { initAdMob, startAppOpenAdListener, stopAppOpenAdListener } from './src/services/admobService';
 import { PurchaseService } from './src/services/purchaseService';
 
 const Tab = createBottomTabNavigator();
@@ -160,7 +160,18 @@ function AppContent() {
   const [showOnboarding, setShowOnboarding] = useState(false);
   const { isAuthenticated, isLoading: authLoading } = useAuth();
   const { isDark } = useTheme();
+  const { isPremium } = usePremium();
   const navigationRef = useRef<NavigationContainerRef<any>>(null);
+  const isPremiumRef = useRef(isPremium);
+
+  useEffect(() => {
+    isPremiumRef.current = isPremium;
+  }, [isPremium]);
+
+  useEffect(() => {
+    startAppOpenAdListener(() => isPremiumRef.current);
+    return () => stopAppOpenAdListener();
+  }, []);
 
   useEffect(() => {
     checkOnboarding();
@@ -238,7 +249,7 @@ function AppContent() {
   if (!isAuthenticated) return <><StatusBar style={isDark ? 'light' : 'dark'} /><AuthScreen /></>;
 
   // Show onboarding for new users
-  if (showOnboarding) return <><StatusBar style="light" /><OnboardingScreen onComplete={() => setShowOnboarding(false)} /></>;
+  if (showOnboarding) return <><StatusBar style="light" /><OnboardingChatScreen onComplete={() => setShowOnboarding(false)} /></>;
 
   return <MainNavigator navigationRef={navigationRef} />;
 }
@@ -246,12 +257,10 @@ function AppContent() {
 export default function App() {
   // Initialize AdMob and IAP early so StoreKit listeners are ready on launch
   React.useEffect(() => {
-    try {
-      initAdMob();
-    } catch (e) {
+    initAdMob().catch((e) => {
       // eslint-disable-next-line no-console
       console.warn('AdMob init failed at app start:', e);
-    }
+    });
     PurchaseService.init().catch((e) => {
       // eslint-disable-next-line no-console
       console.warn('IAP init failed at app start:', e);
