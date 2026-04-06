@@ -685,6 +685,92 @@ export async function chatWithAI(
 }
 
 // ============================================
+// ONBOARDING GOAL GENERATION
+// ============================================
+
+export async function generateOnboardingGoal(profile: {
+  displayName: string;
+  focusArea: string;
+  blocker: string;
+  dailyTime: string;
+  motivationStyle: string;
+  delayedDream: string;
+}): Promise<ChatGoalSuggestion> {
+  try {
+    const fns = getFunctionsClient();
+    const callable = httpsCallable(fns, AI_FUNCTION_NAME);
+
+    const context = [
+      `User name: ${profile.displayName}`,
+      `Focus area: ${profile.focusArea}`,
+      `Biggest blocker: ${profile.blocker}`,
+      `Available daily time: ${profile.dailyTime}`,
+      `Motivation style: ${profile.motivationStyle}`,
+    ].join('. ');
+
+    const userMessage =
+      `Create a personalized goal for someone who wants to: "${profile.delayedDream}". ` +
+      `They have ${profile.dailyTime} per day and their biggest blocker is ${profile.blocker}. ` +
+      `Give 4-6 realistic milestones tailored to their time. ` +
+      `Return JSON: {"text":"...", "goalSuggestion":{"title":"...","description":"...","category":"...","priority":"high|medium|low","subtasks":["..."]}}`;
+
+    const result = await Promise.race([
+      callable({
+        message: userMessage,
+        context,
+        history: [],
+        suggestGoal: true,
+      }),
+      new Promise<never>((_, reject) =>
+        setTimeout(() => reject(new Error('timeout')), AI_CALL_TIMEOUT_MS)
+      ),
+    ]);
+
+    const data = (result as { data: unknown }).data;
+    const record = toRecord(data);
+    if (!record) throw new Error('Invalid AI response');
+
+    const suggestion = toRecord(record.goalSuggestion);
+    if (suggestion) {
+      return {
+        title: asString(suggestion.title, profile.delayedDream).slice(0, 80),
+        description: asString(suggestion.description, `Your goal: ${profile.delayedDream}`).slice(0, 280),
+        category: normalizeCategory(suggestion.category),
+        priority: normalizePriority(suggestion.priority),
+        subtasks: asStringArray(suggestion.subtasks, [
+          'Define your first small step',
+          'Set a daily reminder',
+          'Complete your first milestone',
+          'Review progress after one week',
+        ]).slice(0, 6),
+      };
+    }
+
+    throw new Error('No goal suggestion in response');
+  } catch (error) {
+    // Fallback: create a generic goal from profile data
+    const categoryMap: Record<string, string> = {
+      career: 'career', health: 'health', education: 'education',
+      finance: 'finance', relationships: 'relationships',
+      creativity: 'creativity', travel: 'travel',
+    };
+
+    return {
+      title: profile.delayedDream.slice(0, 80),
+      description: `Your personal goal to stop delaying: ${profile.delayedDream}`,
+      category: categoryMap[profile.focusArea] || 'personal',
+      priority: 'high',
+      subtasks: [
+        'Break this down into one tiny first step',
+        `Spend ${profile.dailyTime} on this today`,
+        'Track your progress for 3 days straight',
+        'Celebrate your first small win',
+      ],
+    };
+  }
+}
+
+// ============================================
 // DAILY LIMIT (free users)
 // ============================================
 
