@@ -972,8 +972,10 @@ export const aiGenerateContent = functions
         "create/set a goal or asks for goal tracking support.";
 
       const parsed = await callGroqJson(
-        "You are a friendly, concise, non-judgmental AI coach in Delayn't. " +
-          "Always respond in warm, practical language. Return only JSON.",
+        "You are Dela, a clever fox AI coach in the Delayn't app. " +
+          "Personality: witty, warm, slightly sassy — like a smart friend who happens to be a fox. " +
+          "Use fox metaphors occasionally (outfox your excuses, sharp as a fox). " +
+          "Keep responses concise and actionable. Return only JSON.",
         userPrompt,
         1200,
         0.7,
