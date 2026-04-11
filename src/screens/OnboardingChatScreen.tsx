@@ -20,9 +20,11 @@ import ChatBubble, { TypingIndicator } from '../components/dela/ChatBubble';
 import ChoiceChips from '../components/dela/ChoiceChips';
 import {
   DELA_INTRO_MESSAGES,
-  DELA_STEPS,
   DELA_GOAL_CREATED_MESSAGES,
   DELA_GOAL_FALLBACK_MESSAGE,
+  buildSteps,
+  STEP_NAME,
+  STEP_FOCUS_AREA,
   DelaChoice,
   DelaStep,
 } from '../data/delaScript';
@@ -79,6 +81,8 @@ export default function OnboardingChatScreen({ onComplete }: OnboardingChatProps
   const profileRef = useRef<Partial<OnboardingProfile>>({});
   const nameRef = useRef('');
   const hasStartedRef = useRef(false);
+  // Steps are rebuilt dynamically after focus area is selected
+  const stepsRef = useRef<DelaStep[]>(buildSteps('career'));
 
   const scrollToBottom = useCallback(() => {
     setTimeout(() => {
@@ -134,9 +138,9 @@ export default function OnboardingChatScreen({ onComplete }: OnboardingChatProps
 
   // When currentStep changes, show step messages and input
   useEffect(() => {
-    if (currentStep < 0 || currentStep >= DELA_STEPS.length) return;
+    if (currentStep < 0 || currentStep >= stepsRef.current.length) return;
 
-    const step = DELA_STEPS[currentStep];
+    const step = stepsRef.current[currentStep];
 
     const runStep = async () => {
       setDelaState(step.riveState as DelaState);
@@ -162,7 +166,7 @@ export default function OnboardingChatScreen({ onComplete }: OnboardingChatProps
   const advanceStep = useCallback(async () => {
     const nextStep = currentStep + 1;
 
-    if (nextStep < DELA_STEPS.length) {
+    if (nextStep < stepsRef.current.length) {
       setCurrentStep(nextStep);
     } else {
       // Goal generation phase
@@ -176,7 +180,7 @@ export default function OnboardingChatScreen({ onComplete }: OnboardingChatProps
       if (isProcessing) return;
       setIsProcessing(true);
 
-      const step = DELA_STEPS[currentStep];
+      const step = stepsRef.current[currentStep];
 
       // Mark the choice as selected
       setChatItems((prev) =>
@@ -200,6 +204,11 @@ export default function OnboardingChatScreen({ onComplete }: OnboardingChatProps
       const profileKey = step.profileKey as keyof OnboardingProfile;
       profileRef.current = { ...profileRef.current, [profileKey]: choice.id };
       await StorageService.saveOnboardingProfile({ [profileKey]: choice.id });
+
+      // Rebuild remaining steps when focus area is chosen
+      if (step.id === 'focusArea') {
+        stepsRef.current = buildSteps(choice.id);
+      }
 
       // Show reaction
       await new Promise((resolve) => setTimeout(resolve, 400));
@@ -232,7 +241,7 @@ export default function OnboardingChatScreen({ onComplete }: OnboardingChatProps
       // Haptics not available
     }
 
-    const step = DELA_STEPS[currentStep];
+    const step = stepsRef.current[currentStep];
 
     // Show user bubble
     addChatItems([
@@ -432,8 +441,8 @@ export default function OnboardingChatScreen({ onComplete }: OnboardingChatProps
     }
   };
 
-  const currentStepData = currentStep >= 0 && currentStep < DELA_STEPS.length
-    ? DELA_STEPS[currentStep]
+  const currentStepData = currentStep >= 0 && currentStep < stepsRef.current.length
+    ? stepsRef.current[currentStep]
     : null;
   const isTextStep = currentStepData?.inputType === 'text';
 

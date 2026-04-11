@@ -716,7 +716,8 @@ export async function generateOnboardingGoal(profile: {
 
     const result = await Promise.race([
       callable({
-        message: userMessage,
+        action: 'chat',
+        userMessage,
         context,
         history: [],
         suggestGoal: true,
