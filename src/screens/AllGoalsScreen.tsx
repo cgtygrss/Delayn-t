@@ -95,11 +95,14 @@ const AllGoalsScreen = ({ navigation }: { navigation?: any }) => {
         <SafeAreaView edges={['top']}>
           <View style={styles.headerContent}>
             <View style={styles.headerTop}>
-              <Text style={styles.headerTitle}>📋 All Goals</Text>
+              <TouchableOpacity style={styles.backButton} onPress={() => navigation?.goBack()} hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}>
+                <Text style={styles.backButtonText}>‹ Back</Text>
+              </TouchableOpacity>
               <TouchableOpacity style={styles.addButton} onPress={() => navigation?.navigate('AddTab')}>
                 <Text style={styles.addButtonText}>+ Add</Text>
               </TouchableOpacity>
             </View>
+            <Text style={styles.headerTitle}>📋 All Goals</Text>
             <Text style={styles.headerSubtitle}>{filteredGoals.length} goal{filteredGoals.length !== 1 ? 's' : ''} waiting for you</Text>
           </View>
         </SafeAreaView>
@@ -154,8 +157,10 @@ const styles = StyleSheet.create({
   container: { flex: 1 },
   header: { paddingBottom: 20, borderBottomLeftRadius: 24, borderBottomRightRadius: 24 },
   headerContent: { paddingHorizontal: 20, paddingTop: 12 },
-  headerTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 },
-  headerTitle: { fontSize: 28, fontWeight: '800', color: '#FFF' },
+  headerTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 },
+  backButton: { backgroundColor: 'rgba(255,255,255,0.2)', paddingHorizontal: 14, paddingVertical: 8, borderRadius: 12 },
+  backButtonText: { color: '#FFF', fontWeight: '700', fontSize: 16 },
+  headerTitle: { fontSize: 28, fontWeight: '800', color: '#FFF', marginBottom: 4 },
   addButton: { backgroundColor: 'rgba(255,255,255,0.2)', paddingHorizontal: 16, paddingVertical: 10, borderRadius: 12 },
   addButtonText: { color: '#FFF', fontWeight: '600', fontSize: 15 },
   headerSubtitle: { fontSize: 15, color: 'rgba(255,255,255,0.9)' },
