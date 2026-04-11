@@ -29,9 +29,12 @@ service cloud.firestore {
       
       // Users can update their own profile but CANNOT modify premium-related fields
       // Only Cloud Functions (admin) should set premium status after receipt validation
-      allow update: if request.auth != null && 
+      allow update: if request.auth != null &&
                        request.auth.uid == userId &&
                        notModifyingPremium();
+
+      // Users can delete their own document (account deletion)
+      allow delete: if request.auth != null && request.auth.uid == userId;
       
       // Friends subcollection - allow both users to write (for accepting requests)
       match /friends/{friendId} {

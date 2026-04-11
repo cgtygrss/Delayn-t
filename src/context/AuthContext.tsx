@@ -18,7 +18,9 @@ import {
   sendPasswordResetEmail,
   GoogleAuthProvider,
   signInWithCredential,
+  deleteUser,
 } from 'firebase/auth';
+import { doc, deleteDoc, getFirestore } from 'firebase/firestore';
 import { getAuthInstance, initializeFirebase } from '../config/firebase';
 import { getFunctions, httpsCallable } from 'firebase/functions';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -319,35 +321,60 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   };
 
   /**
-   * Delete account - Server-side deletion via cloud function
-   * Bypasses Firestore rules and re-auth requirements
+   * Delete account — tries cloud function first (no re-auth needed),
+   * falls back to client-side deletion if function not deployed.
    */
   const deleteAccount = async (): Promise<{ success: boolean; error?: string }> => {
-    try {
-      const auth = getAuthInstance();
-      if (!auth.currentUser) {
-        return { success: false, error: 'No user signed in.' };
-      }
+    const auth = getAuthInstance();
+    const currentUser = auth.currentUser;
+    if (!currentUser) {
+      return { success: false, error: 'No user signed in.' };
+    }
 
-      // Call server-side cloud function (has admin privileges)
+    const clearLocal = async () => {
+      await StorageService.resetAll();
+      await AsyncStorage.removeItem(GUEST_MODE_KEY);
+      await AsyncStorage.removeItem(LAST_LOGIN_KEY);
+      setIsGuest(false);
+      setUser(null);
+    };
+
+    // Try cloud function first (bypasses Firestore rules + re-auth)
+    try {
       const { app } = initializeFirebase();
       const fns = getFunctions(app);
       const callable = httpsCallable(fns, 'deleteAccount');
       await callable({});
-
-      // Clear all local data
-      await StorageService.resetAll();
-      await AsyncStorage.removeItem(GUEST_MODE_KEY);
-      await AsyncStorage.removeItem(LAST_LOGIN_KEY);
-
-      // Sign out locally (auth user already deleted server-side)
+      await clearLocal();
       await signOut(auth).catch(() => {});
+      return { success: true };
+    } catch (fnError: any) {
+      // If function not found (not deployed yet), fall back to client-side
+      if (fnError?.code !== 'functions/not-found') {
+        console.error('Delete account cloud function error:', fnError);
+        return { success: false, error: fnError.message || 'Failed to delete account.' };
+      }
+    }
 
-      setIsGuest(false);
-      setUser(null);
+    // Client-side fallback: delete Firestore doc + Firebase Auth user
+    try {
+      const { app } = initializeFirebase();
+      const db = getFirestore(app);
+      await deleteDoc(doc(db, 'users', currentUser.uid)).catch(() => {});
+      await deleteUser(currentUser);
+      await clearLocal();
       return { success: true };
     } catch (error: any) {
       console.error('Delete account error:', error);
+      if (error.code === 'auth/requires-recent-login') {
+        // Sign out so user has to log back in, then they can delete
+        await signOut(auth).catch(() => {});
+        await clearLocal();
+        return {
+          success: false,
+          error: 'For security, please log back in and try again.',
+        };
+      }
       return { success: false, error: error.message || 'Failed to delete account.' };
     }
   };
