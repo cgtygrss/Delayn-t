@@ -1,36 +1,9 @@
 /**
  * Authentication Context
- * 
- * 🔐 WHAT THIS DOES:
+ *
  * Manages user authentication state across the entire app.
  * - Tracks if user is logged in
- * - Provides login, signup      // Clear       // Clear guest mode
-      await AsyncStorage.removeItem(GUEST_MODE_KEY);
-      setIsGuest(false);
-      
-      // 📅 Save login timestamp for session expiry tracking
-      await AsyncStorage.setItem(LAST_LOGIN_KEY, new Date().toISOString());
-      
-      // 👤 Save/update user profile to Firestore for friend search
-      await saveUserProfile();
-      
-      // 🔄 Trigger screen refresh
-      setDataVersion(v => v + 1);e
-      await AsyncStorage.removeItem(GUEST_MODE_KEY);
-      setIsGuest(false);
-      
-      // 📅 Save login timestamp for session expiry tracking
-      await AsyncStorage.setItem(LAST_LOGIN_KEY, new Date().toISOString());
-      
-      // 👤 Save user profile to Firestore for friend search
-      await saveUserProfile();
-      
-      // 🔄 Trigger screen refresh
-      setDataVersion(v => v + 1);
-      
-      return { success: true };
-    } catch (error: any) {
-      console.error('Sign up error:', error);tions
+ * - Provides login, signup, logout functions
  * - Stores user info (email, name, etc.)
  */
 
@@ -45,11 +18,13 @@ import {
   sendPasswordResetEmail,
   GoogleAuthProvider,
   signInWithCredential,
+  deleteUser,
 } from 'firebase/auth';
 import { getAuthInstance, initializeFirebase } from '../config/firebase';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { StorageService } from '../services/storage';
 import { saveUserProfile } from '../services/friendsService';
+import { deleteUserData } from '../services/firestoreService';
 
 // Types
 interface AuthContextType {
@@ -61,6 +36,7 @@ interface AuthContextType {
   signUp: (email: string, password: string, displayName: string) => Promise<{ success: boolean; error?: string }>;
   signIn: (email: string, password: string) => Promise<{ success: boolean; error?: string }>;
   logOut: () => Promise<void>;
+  deleteAccount: () => Promise<{ success: boolean; error?: string }>;
   resetPassword: (email: string) => Promise<{ success: boolean; error?: string }>;
   // Google Sign-In
   signInWithGoogle: (idToken: string) => Promise<{ success: boolean; error?: string }>;
@@ -344,6 +320,40 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   };
 
   /**
+   * Delete account - Remove Firebase user, Firestore data, and local data
+   */
+  const deleteAccount = async (): Promise<{ success: boolean; error?: string }> => {
+    try {
+      const auth = getAuthInstance();
+      const currentUser = auth.currentUser;
+      if (!currentUser) {
+        return { success: false, error: 'No user signed in.' };
+      }
+
+      // Delete Firestore user document first (while still authenticated)
+      await deleteUserData(currentUser.uid);
+
+      // Delete Firebase Auth user
+      await deleteUser(currentUser);
+
+      // Clear all local data
+      await StorageService.resetAll();
+      await AsyncStorage.removeItem(GUEST_MODE_KEY);
+      await AsyncStorage.removeItem(LAST_LOGIN_KEY);
+
+      setIsGuest(false);
+      setUser(null);
+      return { success: true };
+    } catch (error: any) {
+      console.error('Delete account error:', error);
+      if (error.code === 'auth/requires-recent-login') {
+        return { success: false, error: 'Please log out and log back in before deleting your account.' };
+      }
+      return { success: false, error: error.message || 'Failed to delete account.' };
+    }
+  };
+
+  /**
    * Reset password
    */
   const resetPassword = async (email: string): Promise<{ success: boolean; error?: string }> => {
@@ -376,6 +386,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     signUp,
     signIn,
     logOut,
+    deleteAccount,
     resetPassword,
     signInWithGoogle,
     continueAsGuest,

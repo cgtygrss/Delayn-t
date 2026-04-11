@@ -53,7 +53,7 @@ const StatBadge = ({ value, label, icon, color, theme, delay }: { value: number;
 
 const ProfileScreen = () => {
   const { theme, isDark, toggleTheme } = useTheme();
-  const { user, isGuest, logOut, dataVersion } = useAuth();
+  const { user, isGuest, logOut, deleteAccount, dataVersion } = useAuth();
   const navigation = useNavigation();
   const [profile, setProfile] = useState<UserProfile>({
     name: 'Achiever', level: 1, xp: 0, totalGoalsCompleted: 0, totalGoalsCreated: 0,
@@ -162,18 +162,39 @@ const ProfileScreen = () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
   };
 
-  const handleResetData = () => {
-    Alert.alert('⚠️ Reset All Data', 'This will delete all your goals, achievements, and progress. This cannot be undone!', [
-      { text: 'Cancel', style: 'cancel' },
-      {
-        text: 'Reset Everything', style: 'destructive', onPress: async () => {
-          await StorageService.resetAll();
-          await loadData();
-          Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
-          Alert.alert('✅ Done', 'All data has been reset.');
-        }
-      },
-    ]);
+  const handleDeleteAccount = () => {
+    Alert.alert(
+      '⚠️ Delete Account',
+      'This will permanently delete your account, all goals, achievements, and progress. This cannot be undone!',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Delete My Account',
+          style: 'destructive',
+          onPress: () => {
+            Alert.alert(
+              'Are you sure?',
+              'This action is irreversible. Your account and all data will be permanently deleted.',
+              [
+                { text: 'Cancel', style: 'cancel' },
+                {
+                  text: 'Yes, Delete',
+                  style: 'destructive',
+                  onPress: async () => {
+                    const result = await deleteAccount();
+                    if (result.success) {
+                      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
+                    } else {
+                      Alert.alert('Error', result.error || 'Failed to delete account.');
+                    }
+                  },
+                },
+              ],
+            );
+          },
+        },
+      ],
+    );
   };
 
   const handleShare = () => {
@@ -394,7 +415,7 @@ const ProfileScreen = () => {
             <Text style={[styles.sectionTitle, { color: theme.text }]}>Danger Zone</Text>
           </View>
           <View style={[styles.settingsCard, { backgroundColor: theme.card }]}>
-            <SettingsItem icon="trash" title="Reset All Data" subtitle="Delete everything and start fresh" onPress={handleResetData} danger theme={theme} />
+            <SettingsItem icon="trash" title="Delete Account" subtitle="Permanently delete your account and all data" onPress={handleDeleteAccount} danger theme={theme} />
           </View>
         </View>
 
