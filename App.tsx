@@ -173,9 +173,13 @@ function AppContent() {
     return () => stopAppOpenAdListener();
   }, []);
 
+  // Re-check onboarding every time the user becomes authenticated
+  // (covers sign-up, Google sign-in, sign-in after account deletion, etc.)
   useEffect(() => {
-    checkOnboarding();
-  }, []);
+    if (!authLoading) {
+      checkOnboarding();
+    }
+  }, [isAuthenticated, authLoading]);
 
   // Set up notifications when authenticated
   useEffect(() => {

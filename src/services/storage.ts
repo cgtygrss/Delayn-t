@@ -680,6 +680,7 @@ export const StorageService = {
       KEYS.ACHIEVEMENTS,
       KEYS.USER_PROFILE,
       KEYS.ONBOARDING_COMPLETE,
+      KEYS.ONBOARDING_PROFILE,
       KEYS.DAILY_CHECKINS,
     ]);
   },
