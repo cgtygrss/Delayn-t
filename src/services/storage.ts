@@ -584,7 +584,12 @@ export const StorageService = {
   async isOnboardingComplete(): Promise<boolean> {
     try {
       const data = await AsyncStorage.getItem(KEYS.ONBOARDING_COMPLETE);
-      return data === 'true';
+      if (data !== 'true') return false;
+      // Old onboarding users who haven't done Dela chat should see it
+      const profile = await AsyncStorage.getItem(KEYS.ONBOARDING_PROFILE);
+      if (!profile) return false;
+      const parsed = JSON.parse(profile);
+      return !!parsed.completedAt;
     } catch (error) {
       return false;
     }
