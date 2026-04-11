@@ -362,6 +362,7 @@ export const FirestoreService = {
     streak: StreakData | null;
     achievements: Achievement[] | null;
     profile: UserProfile | null;
+    onboardingProfile: OnboardingProfile | null;
   } | null> {
     try {
       const db = getDb();
@@ -377,6 +378,7 @@ export const FirestoreService = {
           streak: data.streak || null,
           achievements: data.achievements || null,
           profile: data.profile || null,
+          onboardingProfile: data.onboardingProfile || null,
         };
       }
       return null;

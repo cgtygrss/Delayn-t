@@ -734,6 +734,11 @@ export const StorageService = {
         if (cloudData.profile) {
           await AsyncStorage.setItem(KEYS.USER_PROFILE, JSON.stringify(cloudData.profile));
         }
+        // Restore onboarding completion so existing users don't see Dela again
+        if (cloudData.onboardingProfile?.completedAt) {
+          await AsyncStorage.setItem(KEYS.ONBOARDING_COMPLETE, 'true');
+          await AsyncStorage.setItem(KEYS.ONBOARDING_PROFILE, JSON.stringify(cloudData.onboardingProfile));
+        }
 
         console.log('☁️ Data restored from cloud!');
         return true;
