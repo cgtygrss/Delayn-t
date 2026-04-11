@@ -30,10 +30,14 @@ export const TextInput: React.FC<TextInputProps> = ({
 }) => {
   const [isFocused, setIsFocused] = useState(false);
 
+  const currentLength = typeof props.value === 'string' ? props.value.length : 0;
+  const maxLength = props.maxLength;
+  const showCounter = maxLength !== undefined && currentLength >= maxLength - 10;
+
   return (
     <View style={[styles.container, containerStyle]}>
       {label && <Text style={styles.label}>{label}</Text>}
-      
+
       <View
         style={[
           styles.inputContainer,
@@ -63,8 +67,13 @@ export const TextInput: React.FC<TextInputProps> = ({
           }}
         />
       </View>
-      
+
       {error && <Text style={styles.error}>{error}</Text>}
+      {showCounter && !error && (
+        <Text style={[styles.counter, currentLength >= maxLength! && styles.counterAtLimit]}>
+          {currentLength}/{maxLength}
+        </Text>
+      )}
     </View>
   );
 };
@@ -109,6 +118,15 @@ const styles = StyleSheet.create({
     fontSize: 12,
     color: Colors.error[500],
     marginTop: Spacing.xs,
+  },
+  counter: {
+    fontSize: 11,
+    color: Colors.neutral[400],
+    textAlign: 'right',
+    marginTop: 4,
+  },
+  counterAtLimit: {
+    color: Colors.error[500],
   },
 });
 

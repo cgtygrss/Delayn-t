@@ -419,7 +419,7 @@ export async function generateMotivationalQuote(): Promise<AIQuote> {
     const record = toRecord(payload);
     const quote: AIQuote = {
       text: asString(record?.text, 'Small steps every day lead to big changes.'),
-      author: asString(record?.author, 'Original'),
+      author: asString(record?.author, 'Unknown'),
     };
     await setCache(quoteCacheKey, quote);
     return quote;

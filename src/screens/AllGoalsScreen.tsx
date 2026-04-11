@@ -18,6 +18,7 @@ const filters = [
   { id: 'high', label: '🔥 High' },
   { id: 'medium', label: '⚡ Medium' },
   { id: 'low', label: '🌱 Low' },
+  { id: 'done', label: '✅ Done' },
 ];
 
 const getCategoryEmoji = (cat: string) => {
@@ -79,6 +80,7 @@ const AllGoalsScreen = ({ navigation }: { navigation?: any }) => {
   const onRefresh = async () => { setRefreshing(true); await loadGoals(); setRefreshing(false); };
 
   const filteredGoals = goals.filter(g => {
+    if (activeFilter === 'done') return g.isCompleted;
     if (activeFilter === 'all') return !g.isCompleted;
     return g.priority === activeFilter && !g.isCompleted;
   });
@@ -103,7 +105,7 @@ const AllGoalsScreen = ({ navigation }: { navigation?: any }) => {
               </TouchableOpacity>
             </View>
             <Text style={styles.headerTitle}>📋 All Goals</Text>
-            <Text style={styles.headerSubtitle}>{filteredGoals.length} goal{filteredGoals.length !== 1 ? 's' : ''} waiting for you</Text>
+            <Text style={styles.headerSubtitle}>{activeFilter === 'done' ? `${filteredGoals.length} goal${filteredGoals.length !== 1 ? 's' : ''} completed` : `${filteredGoals.length} goal${filteredGoals.length !== 1 ? 's' : ''} waiting for you`}</Text>
           </View>
         </SafeAreaView>
       </LinearGradient>
@@ -130,15 +132,17 @@ const AllGoalsScreen = ({ navigation }: { navigation?: any }) => {
       >
         {filteredGoals.length === 0 ? (
           <View style={styles.emptyState}>
-            <Text style={styles.emptyEmoji}>🎉</Text>
-            <Text style={[styles.emptyTitle, { color: theme.text }]}>No goals here!</Text>
-            <Text style={[styles.emptyText, { color: theme.textSecondary }]}>All caught up in this category.</Text>
-            <TouchableOpacity
-              style={[styles.emptyAddButton, { backgroundColor: theme.primary }]}
-              onPress={() => navigation?.navigate('AddTab')}
-            >
-              <Text style={styles.emptyAddButtonText}>+ Add a goal</Text>
-            </TouchableOpacity>
+            <Text style={styles.emptyEmoji}>{activeFilter === 'done' ? '🏆' : '🎉'}</Text>
+            <Text style={[styles.emptyTitle, { color: theme.text }]}>{activeFilter === 'done' ? 'No completed goals yet!' : 'No goals here!'}</Text>
+            <Text style={[styles.emptyText, { color: theme.textSecondary }]}>{activeFilter === 'done' ? 'Complete your first goal to see it here.' : 'All caught up in this category.'}</Text>
+            {activeFilter !== 'done' && (
+              <TouchableOpacity
+                style={[styles.emptyAddButton, { backgroundColor: theme.primary }]}
+                onPress={() => navigation?.navigate('AddTab')}
+              >
+                <Text style={styles.emptyAddButtonText}>+ Add a goal</Text>
+              </TouchableOpacity>
+            )}
           </View>
         ) : (
           filteredGoals.map(goal => <GoalCard key={goal.id} goal={goal} onPress={() => handleGoalPress(goal)} theme={theme} />)

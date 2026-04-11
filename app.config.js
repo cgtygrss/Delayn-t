@@ -5,7 +5,7 @@ export default {
     owner: "cgtygrss",
     name: "Delayn't",
     slug: "delaynt",
-    version: "1.0.0",
+    version: "1.1.0",
     scheme: "delaynt",
     orientation: "portrait",
     icon: "./assets/icon.png",
@@ -18,7 +18,7 @@ export default {
     updates: {
       url: "https://u.expo.dev/f3b77929-f21f-47ee-891c-6a586c70044d"
     },
-    runtimeVersion: "1.0.0",
+    runtimeVersion: "1.1.0",
     assetBundlePatterns: ["**/*"],
     ios: {
       supportsTablet: true,

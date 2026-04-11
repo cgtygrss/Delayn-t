@@ -232,6 +232,20 @@ export default function OnboardingChatScreen({ onComplete }: OnboardingChatProps
     const trimmed = textValue.trim();
     if (!trimmed || isProcessing) return;
 
+    const step = stepsRef.current[currentStep];
+
+    // BUG #1: Validate name — must contain at least one letter
+    if (step.id === 'name' && !/[a-zA-ZÀ-ÿ]/.test(trimmed)) {
+      addChatItems([
+        {
+          id: `dela-name-error-${Date.now()}`,
+          type: 'dela',
+          text: "Hmm, that doesn't look like a name 🤔 Please use at least one letter!",
+        },
+      ]);
+      return;
+    }
+
     setIsProcessing(true);
     setShowTextInput(false);
 
@@ -240,8 +254,6 @@ export default function OnboardingChatScreen({ onComplete }: OnboardingChatProps
     } catch {
       // Haptics not available
     }
-
-    const step = stepsRef.current[currentStep];
 
     // Show user bubble
     addChatItems([

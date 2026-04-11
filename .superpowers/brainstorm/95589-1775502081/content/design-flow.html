@@ -1,0 +1,149 @@
+<h2>Design: Onboarding Chat Flow</h2>
+<p class="subtitle">Section 1 of 4 — The conversation experience</p>
+
+<div class="mockup" style="margin-top: 20px;">
+  <div class="mockup-header">Onboarding Chat Screen — Full Flow</div>
+  <div class="mockup-body" style="background: #0F172A; color: #fff; padding: 0; max-height: none;">
+
+    <!-- Phone mockup -->
+    <div style="max-width: 380px; margin: 0 auto; padding: 20px;">
+
+      <!-- Dela avatar area -->
+      <div style="text-align: center; padding: 24px 0 16px;">
+        <div style="width: 120px; height: 120px; margin: 0 auto; background: linear-gradient(135deg, #F47B64, #F0A53A); border-radius: 60px; display: flex; align-items: center; justify-content: center; font-size: 60px; box-shadow: 0 8px 32px rgba(244,123,100,0.3);">
+          🦊
+        </div>
+        <p style="font-size: 11px; color: rgba(255,255,255,0.4); margin-top: 8px;">[ Rive animation here — idle: tail wag + blink ]</p>
+      </div>
+
+      <!-- Chat bubbles -->
+      <div style="display: flex; flex-direction: column; gap: 12px;">
+
+        <!-- Dela message -->
+        <div style="display: flex; gap: 8px; align-items: flex-start;">
+          <div style="width: 28px; height: 28px; background: #F47B64; border-radius: 14px; display: flex; align-items: center; justify-content: center; font-size: 14px; flex-shrink: 0;">🦊</div>
+          <div style="background: #1E293B; border-radius: 16px 16px 16px 4px; padding: 12px 16px; max-width: 280px;">
+            <p style="font-size: 14px; line-height: 1.5; margin: 0;">Hey there! I'm <strong style="color: #F47B64;">Dela</strong> 🦊</p>
+            <p style="font-size: 14px; line-height: 1.5; margin: 8px 0 0;">I'm your personal goal coach. I hate procrastination almost as much as I love snacks. Let's fix your life, shall we?</p>
+          </div>
+        </div>
+
+        <!-- Dela asks name -->
+        <div style="display: flex; gap: 8px; align-items: flex-start;">
+          <div style="width: 28px; height: 28px; background: #F47B64; border-radius: 14px; display: flex; align-items: center; justify-content: center; font-size: 14px; flex-shrink: 0;">🦊</div>
+          <div style="background: #1E293B; border-radius: 16px 16px 16px 4px; padding: 12px 16px;">
+            <p style="font-size: 14px; margin: 0;">First things first — what should I call you?</p>
+          </div>
+        </div>
+
+        <!-- Name input -->
+        <div style="align-self: flex-end; display: flex; gap: 8px; align-items: center; width: 100%;">
+          <div style="flex: 1; background: #1E293B; border-radius: 24px; padding: 12px 16px; border: 1px solid #334155;">
+            <span style="color: #64748B; font-size: 14px;">Your name...</span>
+          </div>
+          <div style="width: 36px; height: 36px; background: #F47B64; border-radius: 18px; display: flex; align-items: center; justify-content: center;">
+            <span style="font-size: 14px;">→</span>
+          </div>
+        </div>
+
+        <!-- User response -->
+        <div style="align-self: flex-end; background: #F47B64; border-radius: 16px 16px 4px 16px; padding: 12px 16px;">
+          <p style="font-size: 14px; margin: 0;">Sarah</p>
+        </div>
+
+        <!-- Dela reacts -->
+        <div style="display: flex; gap: 8px; align-items: flex-start;">
+          <div style="width: 28px; height: 28px; background: #F47B64; border-radius: 14px; display: flex; align-items: center; justify-content: center; font-size: 14px; flex-shrink: 0;">🦊</div>
+          <div style="background: #1E293B; border-radius: 16px 16px 16px 4px; padding: 12px 16px;">
+            <p style="font-size: 14px; margin: 0;">Nice to meet you, <strong style="color: #F0A53A;">Sarah</strong>! Now tell me...</p>
+            <p style="font-size: 14px; margin: 8px 0 0;">What area of your life needs the most attention right now?</p>
+          </div>
+        </div>
+
+        <!-- Choice chips -->
+        <div style="display: flex; flex-wrap: wrap; gap: 8px; padding-left: 36px;">
+          <div style="background: #1E293B; border: 1px solid #334155; border-radius: 20px; padding: 10px 16px; font-size: 13px;">💼 Career</div>
+          <div style="background: #1E293B; border: 1px solid #334155; border-radius: 20px; padding: 10px 16px; font-size: 13px;">💪 Health</div>
+          <div style="background: #1E293B; border: 1px solid #334155; border-radius: 20px; padding: 10px 16px; font-size: 13px;">📚 Education</div>
+          <div style="background: linear-gradient(135deg, #F47B64, #E06550); border-radius: 20px; padding: 10px 16px; font-size: 13px; box-shadow: 0 2px 8px rgba(244,123,100,0.3);">💰 Finance ✓</div>
+          <div style="background: #1E293B; border: 1px solid #334155; border-radius: 20px; padding: 10px 16px; font-size: 13px;">❤️ Relationships</div>
+          <div style="background: #1E293B; border: 1px solid #334155; border-radius: 20px; padding: 10px 16px; font-size: 13px;">🎨 Creativity</div>
+          <div style="background: #1E293B; border: 1px solid #334155; border-radius: 20px; padding: 10px 16px; font-size: 13px;">✈️ Travel</div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+</div>
+
+<div style="margin-top: 24px;">
+  <h3>Conversation Script (6 Steps)</h3>
+  <table style="width: 100%; border-collapse: collapse; font-size: 14px;">
+    <thead>
+      <tr style="border-bottom: 2px solid #333;">
+        <th style="text-align: left; padding: 10px;">#</th>
+        <th style="text-align: left; padding: 10px;">Dela Says</th>
+        <th style="text-align: left; padding: 10px;">Input Type</th>
+        <th style="text-align: left; padding: 10px;">Dela's Rive State</th>
+        <th style="text-align: left; padding: 10px;">Saved As</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr style="border-bottom: 1px solid #222;">
+        <td style="padding: 10px;">1</td>
+        <td style="padding: 10px;">Intro + "What should I call you?"</td>
+        <td style="padding: 10px;">Text input</td>
+        <td style="padding: 10px;">greeting → idle</td>
+        <td style="padding: 10px;"><code>profile.displayName</code></td>
+      </tr>
+      <tr style="border-bottom: 1px solid #222;">
+        <td style="padding: 10px;">2</td>
+        <td style="padding: 10px;">"Nice! What area needs attention?"</td>
+        <td style="padding: 10px;">7 choice chips</td>
+        <td style="padding: 10px;">curious</td>
+        <td style="padding: 10px;"><code>profile.focusArea</code></td>
+      </tr>
+      <tr style="border-bottom: 1px solid #222;">
+        <td style="padding: 10px;">3</td>
+        <td style="padding: 10px;">"What usually stops you?"</td>
+        <td style="padding: 10px;">5 choice chips</td>
+        <td style="padding: 10px;">thinking</td>
+        <td style="padding: 10px;"><code>profile.blocker</code></td>
+      </tr>
+      <tr style="border-bottom: 1px solid #222;">
+        <td style="padding: 10px;">4</td>
+        <td style="padding: 10px;">"How much daily time?"</td>
+        <td style="padding: 10px;">4 choice chips</td>
+        <td style="padding: 10px;">encouraging</td>
+        <td style="padding: 10px;"><code>profile.dailyTime</code></td>
+      </tr>
+      <tr style="border-bottom: 1px solid #222;">
+        <td style="padding: 10px;">5</td>
+        <td style="padding: 10px;">"What motivates you more?"</td>
+        <td style="padding: 10px;">4 choice chips</td>
+        <td style="padding: 10px;">curious</td>
+        <td style="padding: 10px;"><code>profile.motivationStyle</code></td>
+      </tr>
+      <tr style="border-bottom: 1px solid #222;">
+        <td style="padding: 10px;">6</td>
+        <td style="padding: 10px;">"What's the ONE thing you keep delaying?"</td>
+        <td style="padding: 10px;">Text input</td>
+        <td style="padding: 10px;">excited → thinking (AI call) → celebrating</td>
+        <td style="padding: 10px;"><code>profile.delayedDream</code> + AI creates goal</td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+
+<div style="margin-top: 24px;">
+  <h3>Dela's Personality Lines (Pre-scripted reactions)</h3>
+  <p style="color: #888; font-size: 13px;">After each choice, Dela gives a short reaction before the next question. These are randomly picked from 2-3 variants per choice to feel natural.</p>
+  <div style="background: #1a1a2e; border-radius: 12px; padding: 16px; margin-top: 12px; font-size: 13px; line-height: 1.8;">
+    <p><strong style="color: #F47B64;">After name:</strong> "Nice to meet you, {name}! A fox never forgets a name. 🧠"</p>
+    <p><strong style="color: #F0A53A;">After Career:</strong> "Career moves? Love it. Let's make your boss jealous. 💼"</p>
+    <p><strong style="color: #F0A53A;">After Health:</strong> "Health first — smart fox move. Your future self is already thanking you. 💪"</p>
+    <p><strong style="color: #F0A53A;">After "No time":</strong> "Ah, the classic. Spoiler: you have time. We'll find it together. ⏰"</p>
+    <p><strong style="color: #F0A53A;">After "Fear of failure":</strong> "Fun fact: every fox fails at hunting 7 out of 10 times. We just try again. 🦊"</p>
+    <p><strong style="color: #10B981;">After goal text:</strong> "Oh, I LOVE this one! Give me a second to craft something special... 🪄"</p>
+  </div>
+</div>

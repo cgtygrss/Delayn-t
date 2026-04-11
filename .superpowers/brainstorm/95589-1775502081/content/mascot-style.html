@@ -1,0 +1,65 @@
+<h2>How should Dela the Fox look & move?</h2>
+<p class="subtitle">Pick the visual approach for your 3D animated mascot</p>
+
+<div class="options" style="margin-top: 24px;">
+
+  <div class="option" data-choice="lottie" onclick="toggleSelect(this)" style="padding: 24px;">
+    <div class="letter">A</div>
+    <div class="content">
+      <h3>Lottie Animations (Recommended)</h3>
+      <p style="margin-bottom: 12px;">Pre-designed 3D-style animated character using <strong>Lottie</strong> (lottie-react-native). Smooth vector animations that look 3D — bouncing, waving, thinking, celebrating.</p>
+      <div style="display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 12px;">
+        <span style="background: #e8f5e9; padding: 4px 10px; border-radius: 12px; font-size: 13px;">Lightweight (~50-200KB per animation)</span>
+        <span style="background: #e8f5e9; padding: 4px 10px; border-radius: 12px; font-size: 13px;">60fps smooth</span>
+        <span style="background: #e8f5e9; padding: 4px 10px; border-radius: 12px; font-size: 13px;">Works on iOS + Android</span>
+        <span style="background: #e8f5e9; padding: 4px 10px; border-radius: 12px; font-size: 13px;">Industry standard</span>
+      </div>
+      <p style="font-size: 13px; color: #888;"><strong>Mood states:</strong> idle (tail wag), thinking (paw on chin), happy (jumping), greeting (waving), encouraging (thumbs up)</p>
+      <div class="pros-cons" style="margin-top: 12px;">
+        <div class="pros"><h4>Pros</h4><ul><li>Best performance</li><li>Crisp on all screen sizes</li><li>Easy to swap/add animations later</li><li>Can be designed to look 3D with shading & depth</li></ul></div>
+        <div class="cons"><h4>Cons</h4><ul><li>Need to source/create animation files</li><li>Not truly 3D (rendered 2.5D style)</li></ul></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="option" data-choice="rive" onclick="toggleSelect(this)" style="padding: 24px;">
+    <div class="letter">B</div>
+    <div class="content">
+      <h3>Rive Interactive Animations</h3>
+      <p style="margin-bottom: 12px;">State-machine driven character using <strong>Rive</strong>. Dela reacts in real-time — eyes follow input, mood changes with context, transitions are seamless between states.</p>
+      <div style="display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 12px;">
+        <span style="background: #e3f2fd; padding: 4px 10px; border-radius: 12px; font-size: 13px;">Interactive state machine</span>
+        <span style="background: #e3f2fd; padding: 4px 10px; border-radius: 12px; font-size: 13px;">Reactive to user input</span>
+        <span style="background: #e3f2fd; padding: 4px 10px; border-radius: 12px; font-size: 13px;">Small file size</span>
+        <span style="background: #e3f2fd; padding: 4px 10px; border-radius: 12px; font-size: 13px;">Modern & premium feel</span>
+      </div>
+      <p style="font-size: 13px; color: #888;"><strong>State machine:</strong> idle → talking → thinking → celebrating → encouraging — all smooth transitions driven by code</p>
+      <div class="pros-cons" style="margin-top: 12px;">
+        <div class="pros"><h4>Pros</h4><ul><li>Most interactive & alive feeling</li><li>Single file handles all states</li><li>Code-driven state transitions</li><li>Smaller than Lottie for complex animations</li></ul></div>
+        <div class="cons"><h4>Cons</h4><ul><li>Rive editor learning curve to create assets</li><li>Newer ecosystem than Lottie</li></ul></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="option" data-choice="css3d-reanimated" onclick="toggleSelect(this)" style="padding: 24px;">
+    <div class="letter">C</div>
+    <div class="content">
+      <h3>Custom SVG + Reanimated (Code-Only)</h3>
+      <p style="margin-bottom: 12px;">Build Dela entirely in code using <strong>react-native-svg</strong> + <strong>Reanimated</strong>. A stylized fox face with 3D-ish shading, animated eyes, bouncing body, wagging tail — all pure code, no external assets needed.</p>
+      <div style="display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 12px;">
+        <span style="background: #fff3e0; padding: 4px 10px; border-radius: 12px; font-size: 13px;">Zero external assets</span>
+        <span style="background: #fff3e0; padding: 4px 10px; border-radius: 12px; font-size: 13px;">Fully customizable</span>
+        <span style="background: #fff3e0; padding: 4px 10px; border-radius: 12px; font-size: 13px;">You already have Reanimated</span>
+        <span style="background: #fff3e0; padding: 4px 10px; border-radius: 12px; font-size: 13px;">Ship immediately</span>
+      </div>
+      <p style="font-size: 13px; color: #888;"><strong>Animations:</strong> breathing idle, eye blinks, tail wag, bounce on tap, speech bubble wiggle, confetti burst on goal creation</p>
+      <div class="pros-cons" style="margin-top: 12px;">
+        <div class="pros"><h4>Pros</h4><ul><li>No new dependencies (you have Reanimated + SVG)</li><li>Total control over every pixel</li><li>Can ship TODAY</li><li>Theme-aware (light/dark mode)</li></ul></div>
+        <div class="cons"><h4>Cons</h4><ul><li>More code to maintain</li><li>Complex animations = complex code</li><li>Won't look as polished as professional Lottie/Rive</li></ul></div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<p style="text-align: center; margin-top: 20px; color: #888; font-size: 14px;">Click to select, then tell me in the terminal</p>

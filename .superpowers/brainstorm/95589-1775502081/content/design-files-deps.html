@@ -1,0 +1,146 @@
+<h2>Design: File Structure & Dependencies</h2>
+<p class="subtitle">Section 4 of 4 — What files change, what's new, what to install</p>
+
+<!-- New Dependencies -->
+<div style="margin-top: 20px;">
+  <h3>New Dependencies</h3>
+  <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+    <div style="background: #1a1a2e; border-radius: 12px; padding: 16px;">
+      <h4 style="color: #F47B64; margin: 0 0 8px;">rive-react-native</h4>
+      <p style="font-size: 12px; color: #888; margin: 0;">Rive runtime for React Native. Renders .riv files with state machine control. ~200KB bundle impact.</p>
+      <div style="margin-top: 8px; font-size: 11px; background: #0d0d1a; padding: 4px 10px; border-radius: 6px; color: #666; display: inline-block;">npm install rive-react-native</div>
+    </div>
+    <div style="background: #1a1a2e; border-radius: 12px; padding: 16px;">
+      <h4 style="color: #F47B64; margin: 0 0 8px;">dela.riv (asset)</h4>
+      <p style="font-size: 12px; color: #888; margin: 0;">The Rive animation file. Needs to be created in Rive editor or sourced from a designer. Placeholder: use static SVG fox until .riv is ready.</p>
+      <div style="margin-top: 8px; font-size: 11px; background: #0d0d1a; padding: 4px 10px; border-radius: 6px; color: #666; display: inline-block;">assets/animations/dela.riv</div>
+    </div>
+  </div>
+</div>
+
+<!-- File Map -->
+<div style="margin-top: 28px;">
+  <h3>File Change Map</h3>
+
+  <table style="width: 100%; border-collapse: collapse; font-size: 13px;">
+    <thead>
+      <tr style="border-bottom: 2px solid #333;">
+        <th style="text-align: left; padding: 10px;">Action</th>
+        <th style="text-align: left; padding: 10px;">File</th>
+        <th style="text-align: left; padding: 10px;">What & Why</th>
+      </tr>
+    </thead>
+    <tbody>
+      <!-- NEW FILES -->
+      <tr style="border-bottom: 1px solid #222; background: rgba(16, 185, 129, 0.05);">
+        <td style="padding: 10px;"><span style="background: #10B981; color: #fff; padding: 2px 8px; border-radius: 4px; font-size: 11px;">NEW</span></td>
+        <td style="padding: 10px; font-family: monospace; font-size: 12px;">src/screens/OnboardingChatScreen.tsx</td>
+        <td style="padding: 10px;">Main onboarding screen — chat simulation, Dela avatar, step engine, choice chips, text input, AI goal creation</td>
+      </tr>
+      <tr style="border-bottom: 1px solid #222; background: rgba(16, 185, 129, 0.05);">
+        <td style="padding: 10px;"><span style="background: #10B981; color: #fff; padding: 2px 8px; border-radius: 4px; font-size: 11px;">NEW</span></td>
+        <td style="padding: 10px; font-family: monospace; font-size: 12px;">src/components/dela/DelaAvatar.tsx</td>
+        <td style="padding: 10px;">Reusable Dela component — wraps Rive animation, exposes state triggers (greet, think, celebrate). Used in onboarding + AI chat + empty states</td>
+      </tr>
+      <tr style="border-bottom: 1px solid #222; background: rgba(16, 185, 129, 0.05);">
+        <td style="padding: 10px;"><span style="background: #10B981; color: #fff; padding: 2px 8px; border-radius: 4px; font-size: 11px;">NEW</span></td>
+        <td style="padding: 10px; font-family: monospace; font-size: 12px;">src/components/dela/ChatBubble.tsx</td>
+        <td style="padding: 10px;">Animated chat bubble component — Dela bubbles (left) and user bubbles (right). Typing animation, fade-in entrance</td>
+      </tr>
+      <tr style="border-bottom: 1px solid #222; background: rgba(16, 185, 129, 0.05);">
+        <td style="padding: 10px;"><span style="background: #10B981; color: #fff; padding: 2px 8px; border-radius: 4px; font-size: 11px;">NEW</span></td>
+        <td style="padding: 10px; font-family: monospace; font-size: 12px;">src/components/dela/ChoiceChips.tsx</td>
+        <td style="padding: 10px;">Tappable choice chips component — animated entrance, selection highlight with haptic feedback</td>
+      </tr>
+      <tr style="border-bottom: 1px solid #222; background: rgba(16, 185, 129, 0.05);">
+        <td style="padding: 10px;"><span style="background: #10B981; color: #fff; padding: 2px 8px; border-radius: 4px; font-size: 11px;">NEW</span></td>
+        <td style="padding: 10px; font-family: monospace; font-size: 12px;">src/data/delaScript.ts</td>
+        <td style="padding: 10px;">Conversation script data — all 6 steps, Dela's lines, choice options, reaction variants. Pure data, no logic</td>
+      </tr>
+      <tr style="border-bottom: 1px solid #222; background: rgba(16, 185, 129, 0.05);">
+        <td style="padding: 10px;"><span style="background: #10B981; color: #fff; padding: 2px 8px; border-radius: 4px; font-size: 11px;">NEW</span></td>
+        <td style="padding: 10px; font-family: monospace; font-size: 12px;">assets/animations/dela.riv</td>
+        <td style="padding: 10px;">Rive animation file (placeholder until designed — fallback to static SVG fox)</td>
+      </tr>
+
+      <!-- MODIFIED FILES -->
+      <tr style="border-bottom: 1px solid #222; background: rgba(240, 165, 58, 0.05);">
+        <td style="padding: 10px;"><span style="background: #F0A53A; color: #000; padding: 2px 8px; border-radius: 4px; font-size: 11px;">EDIT</span></td>
+        <td style="padding: 10px; font-family: monospace; font-size: 12px;">App.tsx</td>
+        <td style="padding: 10px;">Replace <code>OnboardingScreen</code> import → <code>OnboardingChatScreen</code>. Same prop interface (onComplete callback)</td>
+      </tr>
+      <tr style="border-bottom: 1px solid #222; background: rgba(240, 165, 58, 0.05);">
+        <td style="padding: 10px;"><span style="background: #F0A53A; color: #000; padding: 2px 8px; border-radius: 4px; font-size: 11px;">EDIT</span></td>
+        <td style="padding: 10px; font-family: monospace; font-size: 12px;">src/screens/AIAssistantScreen.tsx</td>
+        <td style="padding: 10px;">Rebrand to Dela: header gradient, avatar emoji, welcome message with user name, updated system prompt context</td>
+      </tr>
+      <tr style="border-bottom: 1px solid #222; background: rgba(240, 165, 58, 0.05);">
+        <td style="padding: 10px;"><span style="background: #F0A53A; color: #000; padding: 2px 8px; border-radius: 4px; font-size: 11px;">EDIT</span></td>
+        <td style="padding: 10px; font-family: monospace; font-size: 12px;">src/services/storage.ts</td>
+        <td style="padding: 10px;">Add <code>saveOnboardingProfile()</code> and <code>getOnboardingProfile()</code> methods for AsyncStorage persistence</td>
+      </tr>
+      <tr style="border-bottom: 1px solid #222; background: rgba(240, 165, 58, 0.05);">
+        <td style="padding: 10px;"><span style="background: #F0A53A; color: #000; padding: 2px 8px; border-radius: 4px; font-size: 11px;">EDIT</span></td>
+        <td style="padding: 10px; font-family: monospace; font-size: 12px;">src/services/firestoreService.ts</td>
+        <td style="padding: 10px;">Add <code>saveOnboardingProfile(uid, profile)</code> to write onboardingProfile into user doc</td>
+      </tr>
+      <tr style="border-bottom: 1px solid #222; background: rgba(240, 165, 58, 0.05);">
+        <td style="padding: 10px;"><span style="background: #F0A53A; color: #000; padding: 2px 8px; border-radius: 4px; font-size: 11px;">EDIT</span></td>
+        <td style="padding: 10px; font-family: monospace; font-size: 12px;">src/services/aiService.ts</td>
+        <td style="padding: 10px;">Add <code>generateOnboardingGoal(profile)</code> — calls existing cloud function with Dela persona + profile context</td>
+      </tr>
+      <tr style="border-bottom: 1px solid #222; background: rgba(240, 165, 58, 0.05);">
+        <td style="padding: 10px;"><span style="background: #F0A53A; color: #000; padding: 2px 8px; border-radius: 4px; font-size: 11px;">EDIT</span></td>
+        <td style="padding: 10px; font-family: monospace; font-size: 12px;">functions/src/index.ts</td>
+        <td style="padding: 10px;">Update AI system prompt to include Dela personality when onboarding profile is present in context</td>
+      </tr>
+
+      <!-- DELETED -->
+      <tr style="border-bottom: 1px solid #222; background: rgba(244, 123, 100, 0.05);">
+        <td style="padding: 10px;"><span style="background: #F47B64; color: #fff; padding: 2px 8px; border-radius: 4px; font-size: 11px;">DELETE</span></td>
+        <td style="padding: 10px; font-family: monospace; font-size: 12px;">src/screens/OnboardingScreen.tsx</td>
+        <td style="padding: 10px;">Old carousel onboarding — fully replaced by OnboardingChatScreen</td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+
+<!-- Rive Placeholder Strategy -->
+<div style="margin-top: 28px; background: #1a1520; border: 1px solid #3a2540; border-radius: 12px; padding: 20px;">
+  <h3 style="color: #E0A0FF; margin-top: 0;">⚠️ Rive Asset Strategy</h3>
+  <p style="font-size: 13px; color: #aaa; line-height: 1.6;">
+    The <code>dela.riv</code> file needs to be created in the <strong>Rive editor</strong> (rive.app) by a designer/animator. This is a creative asset, not code-generated.
+  </p>
+  <p style="font-size: 13px; color: #aaa; line-height: 1.6; margin-top: 8px;">
+    <strong>Phase 1 (ship now):</strong> DelaAvatar renders a <strong>static SVG fox</strong> with simple Reanimated micro-animations (breathing scale, blink opacity, tail rotation). Looks polished, ships immediately.
+  </p>
+  <p style="font-size: 13px; color: #aaa; line-height: 1.6; margin-top: 8px;">
+    <strong>Phase 2 (when .riv ready):</strong> DelaAvatar swaps to Rive runtime. Same component API — parent code doesn't change. Just drop in the asset file.
+  </p>
+  <p style="font-size: 13px; color: #aaa; line-height: 1.6; margin-top: 8px;">
+    The DelaAvatar component abstracts this: <code>&lt;DelaAvatar state="greeting" size={120} /&gt;</code> works the same whether backed by SVG+Reanimated or Rive.
+  </p>
+</div>
+
+<!-- Summary Stats -->
+<div style="margin-top: 28px;">
+  <h3>Impact Summary</h3>
+  <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px;">
+    <div style="background: #10B981; border-radius: 12px; padding: 16px; text-align: center;">
+      <div style="font-size: 28px; font-weight: bold;">6</div>
+      <div style="font-size: 12px; opacity: 0.8;">New files</div>
+    </div>
+    <div style="background: #F0A53A; border-radius: 12px; padding: 16px; text-align: center; color: #000;">
+      <div style="font-size: 28px; font-weight: bold;">6</div>
+      <div style="font-size: 12px; opacity: 0.8;">Modified files</div>
+    </div>
+    <div style="background: #F47B64; border-radius: 12px; padding: 16px; text-align: center;">
+      <div style="font-size: 28px; font-weight: bold;">1</div>
+      <div style="font-size: 12px; opacity: 0.8;">Deleted file</div>
+    </div>
+    <div style="background: #667eea; border-radius: 12px; padding: 16px; text-align: center;">
+      <div style="font-size: 28px; font-weight: bold;">1</div>
+      <div style="font-size: 12px; opacity: 0.8;">New dependency</div>
+    </div>
+  </div>
+</div>

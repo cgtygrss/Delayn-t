@@ -112,6 +112,9 @@ export const Button: React.FC<ButtonProps> = ({
         onPress={handlePress}
         disabled={disabled || loading}
         activeOpacity={0.8}
+        accessible
+        accessibilityRole="button"
+        accessibilityState={{ disabled: disabled || loading }}
         style={[fullWidth && styles.fullWidth, style]}
       >
         <LinearGradient
@@ -137,6 +140,9 @@ export const Button: React.FC<ButtonProps> = ({
       onPress={handlePress}
       disabled={disabled || loading}
       activeOpacity={0.7}
+      accessible
+      accessibilityRole="button"
+      accessibilityState={{ disabled: disabled || loading }}
       style={[
         styles.button,
         { height: sizeStyles[size].height, paddingHorizontal: sizeStyles[size].paddingHorizontal },

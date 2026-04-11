@@ -1,0 +1,156 @@
+<h2>Design: Data Model & Rive States</h2>
+<p class="subtitle">Section 2 of 4 — What gets saved & how Dela moves</p>
+
+<!-- Data Model -->
+<div style="margin-top: 20px;">
+  <h3>Firestore User Profile (Extended)</h3>
+  <p style="color: #888; font-size: 13px; margin-bottom: 16px;">New fields added to the existing <code>users/{uid}</code> document. Existing fields untouched.</p>
+
+  <div style="background: #111; border-radius: 12px; padding: 20px; font-family: monospace; font-size: 13px; line-height: 1.8; overflow-x: auto;">
+    <pre style="margin: 0; color: #e0e0e0;">
+<span style="color: #888;">// Firestore: users/{uid}</span>
+{
+  <span style="color: #888;">// ... existing fields (email, avatar, level, xp, etc.) ...</span>
+
+  <span style="color: #F47B64;">"onboardingProfile"</span>: {
+    <span style="color: #F0A53A;">"displayName"</span>: <span style="color: #10B981;">"Sarah"</span>,
+    <span style="color: #F0A53A;">"focusArea"</span>: <span style="color: #10B981;">"finance"</span>,
+    <span style="color: #F0A53A;">"blocker"</span>: <span style="color: #10B981;">"no_time"</span>,
+    <span style="color: #F0A53A;">"dailyTime"</span>: <span style="color: #10B981;">"15min"</span>,
+    <span style="color: #F0A53A;">"motivationStyle"</span>: <span style="color: #10B981;">"tough_love"</span>,
+    <span style="color: #F0A53A;">"delayedDream"</span>: <span style="color: #10B981;">"Start saving for a house"</span>,
+    <span style="color: #F0A53A;">"completedAt"</span>: <span style="color: #10B981;">"2026-04-06T14:30:00Z"</span>
+  }
+}
+    </pre>
+  </div>
+
+  <div style="margin-top: 16px; display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+    <div style="background: #1a1a2e; border-radius: 10px; padding: 14px;">
+      <h4 style="color: #F47B64; margin: 0 0 8px;">focusArea values</h4>
+      <p style="font-size: 12px; color: #aaa; line-height: 1.6; margin: 0;">career | health | education | finance | relationships | creativity | travel</p>
+    </div>
+    <div style="background: #1a1a2e; border-radius: 10px; padding: 14px;">
+      <h4 style="color: #F47B64; margin: 0 0 8px;">blocker values</h4>
+      <p style="font-size: 12px; color: #aaa; line-height: 1.6; margin: 0;">no_time | no_motivation | dont_know_start | fear_of_failure | too_many_goals</p>
+    </div>
+    <div style="background: #1a1a2e; border-radius: 10px; padding: 14px;">
+      <h4 style="color: #F47B64; margin: 0 0 8px;">dailyTime values</h4>
+      <p style="font-size: 12px; color: #aaa; line-height: 1.6; margin: 0;">5min | 15min | 30min | 1hour_plus</p>
+    </div>
+    <div style="background: #1a1a2e; border-radius: 10px; padding: 14px;">
+      <h4 style="color: #F47B64; margin: 0 0 8px;">motivationStyle values</h4>
+      <p style="font-size: 12px; color: #aaa; line-height: 1.6; margin: 0;">gentle | tough_love | data_tracking | social</p>
+    </div>
+  </div>
+</div>
+
+<!-- Also saved locally -->
+<div style="margin-top: 24px;">
+  <h3>Local Storage (AsyncStorage)</h3>
+  <p style="color: #888; font-size: 13px;">Same data cached locally for offline access. AI Assistant reads this to personalize responses.</p>
+  <div style="background: #111; border-radius: 12px; padding: 16px; font-family: monospace; font-size: 13px; line-height: 1.6;">
+    <pre style="margin: 0; color: #e0e0e0;">
+<span style="color: #888;">// AsyncStorage key: @delayn_onboarding_profile</span>
+<span style="color: #888;">// Same shape as Firestore onboardingProfile</span>
+<span style="color: #888;">// Written immediately after each step (progressive save)</span>
+<span style="color: #888;">// Firestore sync happens at onboarding completion</span>
+    </pre>
+  </div>
+</div>
+
+<!-- Rive States -->
+<div style="margin-top: 32px;">
+  <h3>Rive Animation — State Machine</h3>
+  <p style="color: #888; font-size: 13px; margin-bottom: 16px;">Single <code>.riv</code> file with one state machine called <strong>"DelaController"</strong>. Code triggers state changes via inputs.</p>
+
+  <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 16px;">
+
+    <div style="background: #1a1a2e; border-radius: 12px; padding: 20px; text-align: center;">
+      <div style="font-size: 40px; margin-bottom: 8px;">😊</div>
+      <h4 style="color: #F0A53A; margin: 0 0 4px;">idle</h4>
+      <p style="font-size: 12px; color: #888; margin: 0;">Default state. Gentle breathing, slow tail wag, occasional blink. Plays while waiting for user input.</p>
+      <div style="margin-top: 8px; font-size: 11px; background: #0d0d1a; padding: 4px 8px; border-radius: 6px; color: #666;">Loop: true</div>
+    </div>
+
+    <div style="background: #1a1a2e; border-radius: 12px; padding: 20px; text-align: center;">
+      <div style="font-size: 40px; margin-bottom: 8px;">👋</div>
+      <h4 style="color: #F0A53A; margin: 0 0 4px;">greeting</h4>
+      <p style="font-size: 12px; color: #888; margin: 0;">Waves paw, ears perk up, big smile. Plays once at onboarding start. Transitions to idle.</p>
+      <div style="margin-top: 8px; font-size: 11px; background: #0d0d1a; padding: 4px 8px; border-radius: 6px; color: #666;">One-shot → idle</div>
+    </div>
+
+    <div style="background: #1a1a2e; border-radius: 12px; padding: 20px; text-align: center;">
+      <div style="font-size: 40px; margin-bottom: 8px;">🧐</div>
+      <h4 style="color: #F0A53A; margin: 0 0 4px;">curious</h4>
+      <p style="font-size: 12px; color: #888; margin: 0;">Head tilts, ears rotate, eyes widen. Plays when asking questions. Transitions to idle.</p>
+      <div style="margin-top: 8px; font-size: 11px; background: #0d0d1a; padding: 4px 8px; border-radius: 6px; color: #666;">One-shot → idle</div>
+    </div>
+
+    <div style="background: #1a1a2e; border-radius: 12px; padding: 20px; text-align: center;">
+      <div style="font-size: 40px; margin-bottom: 8px;">🤔</div>
+      <h4 style="color: #F0A53A; margin: 0 0 4px;">thinking</h4>
+      <p style="font-size: 12px; color: #888; margin: 0;">Paw on chin, eyes look up, tail slow. Plays during AI goal generation loading.</p>
+      <div style="margin-top: 8px; font-size: 11px; background: #0d0d1a; padding: 4px 8px; border-radius: 6px; color: #666;">Loop until exit</div>
+    </div>
+
+    <div style="background: #1a1a2e; border-radius: 12px; padding: 20px; text-align: center;">
+      <div style="font-size: 40px; margin-bottom: 8px;">💪</div>
+      <h4 style="color: #F0A53A; margin: 0 0 4px;">encouraging</h4>
+      <p style="font-size: 12px; color: #888; margin: 0;">Thumbs up, nodding, warm smile. Plays after user makes a choice — "great pick!"</p>
+      <div style="margin-top: 8px; font-size: 11px; background: #0d0d1a; padding: 4px 8px; border-radius: 6px; color: #666;">One-shot → idle</div>
+    </div>
+
+    <div style="background: #1a1a2e; border-radius: 12px; padding: 20px; text-align: center;">
+      <div style="font-size: 40px; margin-bottom: 8px;">🎉</div>
+      <h4 style="color: #F0A53A; margin: 0 0 4px;">celebrating</h4>
+      <p style="font-size: 12px; color: #888; margin: 0;">Jumping, confetti particles, tail rapid wag. Plays when goal is created & onboarding completes.</p>
+      <div style="margin-top: 8px; font-size: 11px; background: #0d0d1a; padding: 4px 8px; border-radius: 6px; color: #666;">One-shot → idle</div>
+    </div>
+
+  </div>
+
+  <div style="margin-top: 20px; background: #111; border-radius: 12px; padding: 16px; font-family: monospace; font-size: 13px; line-height: 1.6;">
+    <pre style="margin: 0; color: #e0e0e0;">
+<span style="color: #888;">// Rive inputs (triggered from React Native code)</span>
+<span style="color: #F47B64;">stateMachine</span>: "DelaController"
+<span style="color: #F0A53A;">trigger inputs</span>:
+  - greet        <span style="color: #888;">// fire once at start</span>
+  - askQuestion  <span style="color: #888;">// fire when new question appears</span>
+  - react        <span style="color: #888;">// fire when user answers (encouraging)</span>
+  - startThink   <span style="color: #888;">// fire when AI call starts</span>
+  - celebrate    <span style="color: #888;">// fire when goal created</span>
+
+<span style="color: #F0A53A;">boolean inputs</span>:
+  - isThinking   <span style="color: #888;">// true during AI call, false when done</span>
+    </pre>
+  </div>
+</div>
+
+<!-- AI Integration -->
+<div style="margin-top: 32px;">
+  <h3>AI Goal Creation (Step 6)</h3>
+  <p style="color: #888; font-size: 13px; margin-bottom: 12px;">After user types their delayed dream, one AI call generates a personalized goal with milestones.</p>
+
+  <div style="background: #111; border-radius: 12px; padding: 16px; font-family: monospace; font-size: 13px; line-height: 1.6;">
+    <pre style="margin: 0; color: #e0e0e0;">
+<span style="color: #888;">// Prompt sent to existing aiGenerateContent cloud function</span>
+<span style="color: #F47B64;">System</span>: You are Dela, a clever fox AI assistant for Delayn't app.
+  Create a goal for a user who wants to: "{delayedDream}"
+  Their profile: focus={focusArea}, blocker={blocker},
+  daily_time={dailyTime}, motivation={motivationStyle}
+
+  Return a goal with title, description, category, priority,
+  and 4-6 realistic subtasks/milestones.
+  Tailor difficulty to their available time.
+  Match tone to their motivation style.
+
+<span style="color: #F47B64;">Response</span>: Same ChatGoalSuggestion shape already used by
+  AIAssistantScreen → reuse existing createRandomGoal()
+    </pre>
+  </div>
+
+  <p style="color: #888; font-size: 13px; margin-top: 12px;">
+    <strong>Fallback:</strong> If AI call fails (offline/error), show a generic goal template based on focusArea + delayedDream text, and let user edit it. Onboarding never blocks.
+  </p>
+</div>

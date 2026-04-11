@@ -42,7 +42,7 @@ export async function getWeeklyMotivation(): Promise<WeeklyMotivationData | null
       weekId: typeof data?.weekId === 'string' ? data.weekId : '',
       quote: {
         text: quote.text.trim(),
-        author: typeof quote.author === 'string' && quote.author.trim() ? quote.author.trim() : 'Original',
+        author: typeof quote.author === 'string' && quote.author.trim() ? quote.author.trim() : 'Unknown',
       },
     };
   } catch {

@@ -17,9 +17,12 @@
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.cgtygrss.delaynt",
-      "buildNumber": "1",
+      "buildNumber": "4",
       "infoPlist": {
-        "UIBackgroundModes": ["fetch", "remote-notification"]
+        "UIBackgroundModes": [
+          "fetch",
+          "remote-notification"
+        ]
       }
     },
     "android": {

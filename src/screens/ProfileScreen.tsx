@@ -63,6 +63,7 @@ const ProfileScreen = () => {
   const [showNameModal, setShowNameModal] = useState(false);
   const [showAvatarModal, setShowAvatarModal] = useState(false);
   const [newName, setNewName] = useState('');
+  const [nameError, setNameError] = useState('');
   const [streakData, setStreakData] = useState({ currentStreak: 0, longestStreak: 0, totalCheckIns: 0 });
   const [notificationsEnabled, setNotificationsEnabled] = useState(false);
 
@@ -123,12 +124,16 @@ const ProfileScreen = () => {
   useFocusEffect(useCallback(() => { loadData(); }, [dataVersion]));
 
   const handleUpdateName = async () => {
-    if (newName.trim().length > 0) {
-      await StorageService.updateProfileName(newName.trim());
-      setProfile({ ...profile, name: newName.trim() });
-      setShowNameModal(false);
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    if (!newName.trim()) {
+      setNameError('Name cannot be empty.');
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+      return;
     }
+    setNameError('');
+    await StorageService.updateProfileName(newName.trim());
+    setProfile({ ...profile, name: newName.trim() });
+    setShowNameModal(false);
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
   };
 
   const handleUpdateAvatar = async () => {
@@ -349,7 +354,7 @@ const ProfileScreen = () => {
             {isGuest && (
               <SettingsItem icon="person-circle" title="Guest Mode" subtitle="Sign in to sync across devices" onPress={handleLogout} theme={theme} />
             )}
-            <SettingsItem icon="create" title="Edit Name" subtitle={profile.name} onPress={() => setShowNameModal(true)} theme={theme} />
+            <SettingsItem icon="create" title="Edit Name" subtitle={profile.name} onPress={() => { setNameError(''); setShowNameModal(true); }} theme={theme} />
             <SettingsItem icon="happy" title="Change Avatar" subtitle={profile.avatarEmoji} onPress={() => setShowAvatarModal(true)} theme={theme} />
             <SettingsItem icon="calendar" title="Member Since" subtitle={memberSince} onPress={() => { }} showArrow={false} theme={theme} />
             <SettingsItem icon="diamond" title="Go Premium" subtitle="Unlock premium features" onPress={() => navigation.navigate('Premium' as never)} theme={theme} />
@@ -432,7 +437,8 @@ const ProfileScreen = () => {
         <View style={[styles.modalOverlay, { backgroundColor: theme.overlay }]}>
           <View style={[styles.modalContent, { backgroundColor: theme.card }]}>
             <Text style={[styles.modalTitle, { color: theme.text }]}>Edit Your Name</Text>
-            <TextInput style={[styles.modalInput, { backgroundColor: theme.inputBackground, borderColor: theme.border, color: theme.text }]} value={newName} onChangeText={setNewName} placeholder="Enter your name" placeholderTextColor={theme.placeholder} maxLength={20} autoFocus />
+            <TextInput style={[styles.modalInput, { backgroundColor: theme.inputBackground, borderColor: nameError ? '#EF4444' : theme.border, color: theme.text }]} value={newName} onChangeText={(t) => { setNewName(t); if (nameError) setNameError(''); }} placeholder="Enter your name" placeholderTextColor={theme.placeholder} maxLength={20} autoFocus />
+            {nameError ? <Text style={styles.nameErrorText}>{nameError}</Text> : null}
             <View style={styles.modalButtons}>
               <TouchableOpacity style={[styles.modalButton, { backgroundColor: theme.surfaceSubtle }]} onPress={() => setShowNameModal(false)}>
                 <Text style={[styles.cancelButtonText, { color: theme.text }]}>Cancel</Text>
@@ -521,6 +527,7 @@ const styles = StyleSheet.create({
   modalContent: { borderRadius: 28, padding: 28, width: width - 48, maxWidth: 400, shadowColor: '#000', shadowOffset: { width: 0, height: 12 }, shadowOpacity: 0.15, shadowRadius: 24, elevation: 12 },
   modalTitle: { fontSize: 22, fontWeight: '700', textAlign: 'center', marginBottom: 20 },
   modalInput: { borderRadius: 14, padding: 16, fontSize: 18, borderWidth: 1 },
+  nameErrorText: { color: '#EF4444', fontSize: 13, marginTop: 6 },
   modalButtons: { flexDirection: 'row', gap: 12, marginTop: 20 },
   modalButton: { flex: 1, padding: 16, borderRadius: 14, alignItems: 'center' },
   cancelButtonText: { fontWeight: '600', fontSize: 16 },

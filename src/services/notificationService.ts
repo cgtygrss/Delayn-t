@@ -200,7 +200,7 @@ export const getPushToken = async (): Promise<string | null> => {
 
   try {
     const { data: token } = await Notifications.getExpoPushTokenAsync({
-      projectId: 'your-project-id', // Replace with your Expo project ID if using EAS
+      projectId: 'f3b77929-f21f-47ee-891c-6a586c70044d',
     });
     return token;
   } catch (error) {

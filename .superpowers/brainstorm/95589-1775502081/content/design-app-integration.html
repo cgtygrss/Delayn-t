@@ -1,0 +1,172 @@
+<h2>Design: Dela Across the App</h2>
+<p class="subtitle">Section 3 of 4 — How the mascot lives beyond onboarding</p>
+
+<!-- AI Assistant rebrand -->
+<div style="margin-top: 20px;">
+  <h3>AI Assistant Screen → "Chat with Dela"</h3>
+  <p style="color: #888; font-size: 13px; margin-bottom: 16px;">The existing AI Assistant screen gets a personality upgrade. Same functionality, new face.</p>
+
+  <div class="split" style="gap: 20px;">
+    <div class="mockup">
+      <div class="mockup-header">Before (Current)</div>
+      <div class="mockup-body" style="background: #1a1a2e; padding: 20px;">
+        <div style="text-align: center; padding: 12px; background: linear-gradient(135deg, #667eea, #764ba2); border-radius: 12px; margin-bottom: 16px;">
+          <p style="font-size: 16px; font-weight: bold; margin: 0;">✨ AI Assistant</p>
+          <p style="font-size: 11px; color: rgba(255,255,255,0.7); margin: 4px 0 0;">Your goal coach</p>
+        </div>
+        <div style="display: flex; gap: 8px; align-items: flex-start;">
+          <span style="font-size: 20px;">🤖</span>
+          <div style="background: #2a2a3e; border-radius: 12px; padding: 10px 14px; font-size: 13px; color: #ccc;">
+            Hey there! 👋 I'm your AI assistant...
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="mockup">
+      <div class="mockup-header">After (Dela)</div>
+      <div class="mockup-body" style="background: #0F172A; padding: 20px;">
+        <div style="text-align: center; padding: 12px; background: linear-gradient(135deg, #F47B64, #F0A53A); border-radius: 12px; margin-bottom: 16px;">
+          <p style="font-size: 16px; font-weight: bold; margin: 0;">🦊 Dela</p>
+          <p style="font-size: 11px; color: rgba(255,255,255,0.7); margin: 4px 0 0;">Your clever fox coach</p>
+        </div>
+        <div style="display: flex; gap: 8px; align-items: flex-start;">
+          <div style="width: 28px; height: 28px; background: linear-gradient(135deg, #F47B64, #F0A53A); border-radius: 14px; display: flex; align-items: center; justify-content: center; font-size: 14px; flex-shrink: 0;">🦊</div>
+          <div style="background: #1E293B; border-radius: 12px; padding: 10px 14px; font-size: 13px; color: #ccc;">
+            Hey <strong style="color: #F0A53A;">Sarah</strong>! 🦊 Ready to chase some goals today?
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Changes to AI Assistant -->
+<div style="margin-top: 28px;">
+  <h3>What Changes in AIAssistantScreen</h3>
+  <table style="width: 100%; border-collapse: collapse; font-size: 14px;">
+    <thead>
+      <tr style="border-bottom: 2px solid #333;">
+        <th style="text-align: left; padding: 10px;">Element</th>
+        <th style="text-align: left; padding: 10px;">Before</th>
+        <th style="text-align: left; padding: 10px;">After</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr style="border-bottom: 1px solid #222;">
+        <td style="padding: 10px;">Header title</td>
+        <td style="padding: 10px;"><code>✨ AI Assistant</code></td>
+        <td style="padding: 10px;"><code>🦊 Dela</code></td>
+      </tr>
+      <tr style="border-bottom: 1px solid #222;">
+        <td style="padding: 10px;">Header subtitle</td>
+        <td style="padding: 10px;"><code>Your goal coach</code></td>
+        <td style="padding: 10px;"><code>Your clever fox coach</code></td>
+      </tr>
+      <tr style="border-bottom: 1px solid #222;">
+        <td style="padding: 10px;">Header gradient</td>
+        <td style="padding: 10px;"><code>#667eea → #764ba2</code></td>
+        <td style="padding: 10px;"><code>#F47B64 → #F0A53A</code> (brand coral)</td>
+      </tr>
+      <tr style="border-bottom: 1px solid #222;">
+        <td style="padding: 10px;">AI avatar emoji</td>
+        <td style="padding: 10px;">🤖</td>
+        <td style="padding: 10px;">🦊 (with coral gradient circle)</td>
+      </tr>
+      <tr style="border-bottom: 1px solid #222;">
+        <td style="padding: 10px;">Welcome message</td>
+        <td style="padding: 10px;">Generic greeting</td>
+        <td style="padding: 10px;">Personalized: "Hey {name}! Ready to chase goals?"</td>
+      </tr>
+      <tr style="border-bottom: 1px solid #222;">
+        <td style="padding: 10px;">AI system prompt</td>
+        <td style="padding: 10px;">Generic assistant</td>
+        <td style="padding: 10px;">Dela personality + user profile context</td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+
+<!-- AI System Prompt Update -->
+<div style="margin-top: 28px;">
+  <h3>Updated AI System Prompt</h3>
+  <p style="color: #888; font-size: 13px; margin-bottom: 12px;">The cloud function's system prompt gets Dela's personality + user's onboarding answers for personalization.</p>
+  <div style="background: #111; border-radius: 12px; padding: 16px; font-family: monospace; font-size: 12px; line-height: 1.7;">
+    <pre style="margin: 0; color: #e0e0e0;">
+You are <span style="color: #F47B64;">Dela</span>, a clever fox AI coach in the Delayn't app.
+
+<span style="color: #F0A53A;">Personality:</span>
+- Witty, warm, slightly sassy — like a smart friend
+- Use fox metaphors occasionally ("outfox your excuses")
+- Keep responses concise and actionable
+- Match the user's motivation style: <span style="color: #10B981;">{motivationStyle}</span>
+
+<span style="color: #F0A53A;">User context:</span>
+- Name: <span style="color: #10B981;">{displayName}</span>
+- Focus area: <span style="color: #10B981;">{focusArea}</span>
+- Biggest blocker: <span style="color: #10B981;">{blocker}</span>
+- Daily time: <span style="color: #10B981;">{dailyTime}</span>
+- Delayed dream: <span style="color: #10B981;">{delayedDream}</span>
+
+Tailor advice to their time constraints and blocker.
+If they said "no_time", suggest micro-actions.
+If they said "fear_of_failure", be encouraging.
+If motivation is "tough_love", be direct and challenging.
+    </pre>
+  </div>
+</div>
+
+<!-- Where Dela appears -->
+<div style="margin-top: 28px;">
+  <h3>Dela Touchpoints Across the App</h3>
+  <p style="color: #888; font-size: 13px; margin-bottom: 16px;">Consistent mascot presence without being obnoxious.</p>
+
+  <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px;">
+
+    <div style="background: #1a1a2e; border-radius: 12px; padding: 16px;">
+      <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 8px;">
+        <span style="font-size: 20px;">💬</span>
+        <h4 style="margin: 0; color: #F47B64;">AI Chat Screen</h4>
+      </div>
+      <p style="font-size: 12px; color: #888; margin: 0;">Full Dela personality. Header, avatar, personalized welcome. <strong>Primary home.</strong></p>
+    </div>
+
+    <div style="background: #1a1a2e; border-radius: 12px; padding: 16px;">
+      <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 8px;">
+        <span style="font-size: 20px;">🏠</span>
+        <h4 style="margin: 0; color: #F47B64;">Home Screen</h4>
+      </div>
+      <p style="font-size: 12px; color: #888; margin: 0;">Empty state: Dela says "No goals yet? Let's fix that!" with link to add goal. Small avatar only.</p>
+    </div>
+
+    <div style="background: #1a1a2e; border-radius: 12px; padding: 16px;">
+      <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 8px;">
+        <span style="font-size: 20px;">🎉</span>
+        <h4 style="margin: 0; color: #F47B64;">Goal Completion</h4>
+      </div>
+      <p style="font-size: 12px; color: #888; margin: 0;">Achievement popup: Dela celebrates with you. "Another dream un-delayed! 🦊🎉"</p>
+    </div>
+
+    <div style="background: #1a1a2e; border-radius: 12px; padding: 16px;">
+      <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 8px;">
+        <span style="font-size: 20px;">🔔</span>
+        <h4 style="margin: 0; color: #F47B64;">Push Notifications</h4>
+      </div>
+      <p style="font-size: 12px; color: #888; margin: 0;">Notification copy from Dela's voice: "Hey {name}, your fox senses are tingling — you haven't checked in today!"</p>
+    </div>
+
+  </div>
+</div>
+
+<!-- What does NOT change -->
+<div style="margin-top: 28px; background: #0a1a0a; border: 1px solid #1a3a1a; border-radius: 12px; padding: 20px;">
+  <h3 style="color: #10B981; margin-top: 0;">What Does NOT Change</h3>
+  <ul style="font-size: 13px; color: #aaa; line-height: 1.8; margin: 0; padding-left: 20px;">
+    <li>AI service logic, caching, daily limits — all untouched</li>
+    <li>Goal data model, streaks, milestones — all untouched</li>
+    <li>Chat with friends (real messaging) — completely separate from Dela</li>
+    <li>Premium/freemium model — Dela works within existing limits</li>
+    <li>Navigation structure — no new tabs, no new routes (onboarding replaces existing)</li>
+    <li>Auth flow — onboarding still comes after auth, same as before</li>
+  </ul>
+</div>

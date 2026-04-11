@@ -392,8 +392,10 @@ const HomeScreen = ({ navigation }: { navigation?: any }) => {
     }
   };
 
-  const activeGoals = goals.slice(0, 5);
   const highPriorityGoals = goals.filter(g => g.priority === 'high').slice(0, 3);
+  const highPriorityIds = new Set(highPriorityGoals.map(g => g.id));
+  // Exclude goals already shown in "Focus on these" to avoid duplicates
+  const activeGoals = goals.filter(g => !highPriorityIds.has(g.id)).slice(0, 5);
 
   return (
     <SafeAreaView style={[styles.container, { backgroundColor: theme.background }]} edges={['top']}>

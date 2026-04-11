@@ -143,12 +143,49 @@ const CategorySection = ({
 // Main Screen
 // =================================================================
 
+// Maps focus areas to category IDs that are most relevant
+const FOCUS_AREA_CATEGORY_MAP: Record<string, string[]> = {
+  health:        ['mindfulness', 'productivity', 'cooking'],
+  education:     ['books', 'languages', 'productivity'],
+  creativity:    ['creativity', 'cooking', 'books'],
+  career:        ['productivity', 'books', 'languages'],
+  finance:       ['productivity', 'books'],
+  relationships: ['mindfulness', 'cooking', 'creativity'],
+  travel:        ['languages', 'cooking', 'mindfulness'],
+  personal:      ['mindfulness', 'productivity', 'creativity'],
+};
+
+const FOCUS_AREA_LABELS: Record<string, string> = {
+  health: 'health & wellness',
+  education: 'learning',
+  creativity: 'creativity',
+  career: 'career growth',
+  finance: 'finance',
+  relationships: 'relationships',
+  travel: 'travel',
+  personal: 'personal growth',
+};
+
+function sortByFocusArea(cats: DynamicCategory[], focusArea: string | null): DynamicCategory[] {
+  if (!focusArea) return cats;
+  const preferred = FOCUS_AREA_CATEGORY_MAP[focusArea] || [];
+  return [...cats].sort((a, b) => {
+    const aIdx = preferred.indexOf(a.id);
+    const bIdx = preferred.indexOf(b.id);
+    if (aIdx === -1 && bIdx === -1) return 0;
+    if (aIdx === -1) return 1;
+    if (bIdx === -1) return -1;
+    return aIdx - bIdx;
+  });
+}
+
 const DiscoverScreen = ({ navigation }: { navigation?: any }) => {
   const { theme, isDark } = useTheme();
   const [categories, setCategories] = useState<DynamicCategory[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [addedItemIds, setAddedItemIds] = useState<string[]>([]);
   const [isAIContent, setIsAIContent] = useState(false);
+  const [focusArea, setFocusArea] = useState<string | null>(null);
 
   useEffect(() => {
     const loadContent = async () => {
@@ -175,6 +212,9 @@ const DiscoverScreen = ({ navigation }: { navigation?: any }) => {
 
   useFocusEffect(useCallback(() => {
     StorageService.getAddedDiscoverItems().then(setAddedItemIds);
+    StorageService.getOnboardingProfile().then((profile) => {
+      if (profile?.focusArea) setFocusArea(profile.focusArea);
+    });
   }, []));
 
   return (
@@ -187,7 +227,11 @@ const DiscoverScreen = ({ navigation }: { navigation?: any }) => {
             <View style={{ flex: 1 }}>
               <Text style={[styles.title, { color: theme.text }]}>Discover</Text>
               <Text style={[styles.subtitle, { color: theme.textSecondary }]}>
-                {isAIContent ? '✨ Personalized just for you' : 'Find new goals and challenges ✨'}
+                {focusArea
+                  ? `✨ Picked for your ${FOCUS_AREA_LABELS[focusArea] || focusArea} goals`
+                  : isAIContent
+                    ? '✨ Personalized just for you'
+                    : 'Find new goals and challenges ✨'}
               </Text>
             </View>
             <TouchableOpacity
@@ -203,8 +247,8 @@ const DiscoverScreen = ({ navigation }: { navigation?: any }) => {
           {isLoading && <ActivityIndicator size="small" color={theme.primary} style={{ marginTop: 8 }} />}
         </View>
 
-        {/* Dynamic Category Sections */}
-        {categories.map((category) => {
+        {/* Dynamic Category Sections — sorted by user's focus area */}
+        {sortByFocusArea(categories, focusArea).map((category) => {
           const filteredItems = category.items.filter(i => !addedItemIds.includes(i.id));
           if (filteredItems.length === 0) return null;
           return (
