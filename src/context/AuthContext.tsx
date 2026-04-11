@@ -18,13 +18,12 @@ import {
   sendPasswordResetEmail,
   GoogleAuthProvider,
   signInWithCredential,
-  deleteUser,
 } from 'firebase/auth';
 import { getAuthInstance, initializeFirebase } from '../config/firebase';
+import { getFunctions, httpsCallable } from 'firebase/functions';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { StorageService } from '../services/storage';
 import { saveUserProfile } from '../services/friendsService';
-import { deleteUserData } from '../services/firestoreService';
 
 // Types
 interface AuthContextType {
@@ -320,35 +319,35 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   };
 
   /**
-   * Delete account - Remove Firebase user, Firestore data, and local data
+   * Delete account - Server-side deletion via cloud function
+   * Bypasses Firestore rules and re-auth requirements
    */
   const deleteAccount = async (): Promise<{ success: boolean; error?: string }> => {
     try {
       const auth = getAuthInstance();
-      const currentUser = auth.currentUser;
-      if (!currentUser) {
+      if (!auth.currentUser) {
         return { success: false, error: 'No user signed in.' };
       }
 
-      // Delete Firestore user document first (while still authenticated)
-      await deleteUserData(currentUser.uid);
-
-      // Delete Firebase Auth user
-      await deleteUser(currentUser);
+      // Call server-side cloud function (has admin privileges)
+      const { app } = initializeFirebase();
+      const fns = getFunctions(app);
+      const callable = httpsCallable(fns, 'deleteAccount');
+      await callable({});
 
       // Clear all local data
       await StorageService.resetAll();
       await AsyncStorage.removeItem(GUEST_MODE_KEY);
       await AsyncStorage.removeItem(LAST_LOGIN_KEY);
 
+      // Sign out locally (auth user already deleted server-side)
+      await signOut(auth).catch(() => {});
+
       setIsGuest(false);
       setUser(null);
       return { success: true };
     } catch (error: any) {
       console.error('Delete account error:', error);
-      if (error.code === 'auth/requires-recent-login') {
-        return { success: false, error: 'Please log out and log back in before deleting your account.' };
-      }
       return { success: false, error: error.message || 'Failed to delete account.' };
     }
   };

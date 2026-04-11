@@ -1541,3 +1541,46 @@ async function validateGooglePurchase(
   );
   return true;
 }
+
+// =============================================
+// Account Deletion (server-side)
+// =============================================
+
+export const deleteAccount = functions
+  .runWith({timeoutSeconds: 30, memory: "256MB"})
+  .https.onCall(async (
+    _data: unknown,
+    context: functions.https.CallableContext
+  ) => {
+    if (!context.auth?.uid) {
+      throw new functions.https.HttpsError(
+        "unauthenticated",
+        "Must be logged in to delete account."
+      );
+    }
+
+    const uid = context.auth.uid;
+    const db = admin.firestore();
+
+    try {
+      // Delete user document from Firestore
+      await db.collection("users").doc(uid).delete().catch(() => {
+        // Document may not exist — that's fine
+      });
+
+      // Delete AI chat usage records
+      const usageRef = db.collection(CHAT_USAGE_COLLECTION).doc(uid);
+      await usageRef.delete().catch(() => {});
+
+      // Delete Firebase Auth user
+      await admin.auth().deleteUser(uid);
+
+      return {success: true};
+    } catch (error) {
+      functions.logger.error("deleteAccount failed", {uid, error});
+      throw new functions.https.HttpsError(
+        "internal",
+        "Failed to delete account. Please try again."
+      );
+    }
+  });

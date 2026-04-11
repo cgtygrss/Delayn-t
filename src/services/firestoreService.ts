@@ -459,13 +459,4 @@ export const FirestoreService = {
   },
 };
 
-export async function deleteUserData(uid: string): Promise<void> {
-  try {
-    const db = getDb();
-    await deleteDoc(doc(db, 'users', uid));
-  } catch (error) {
-    console.error('Error deleting user data:', error);
-  }
-}
-
 export default FirestoreService;
