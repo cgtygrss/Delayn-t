@@ -15,6 +15,7 @@
       "**/*"
     ],
     "ios": {
+      "icon": "./assets/app-icon.icon",
       "supportsTablet": true,
       "bundleIdentifier": "com.cgtygrss.delaynt",
       "buildNumber": "4",
@@ -27,7 +28,9 @@
     },
     "android": {
       "adaptiveIcon": {
-        "foregroundImage": "./assets/adaptive-icon.png",
+        "foregroundImage": "./assets/android-icon.png",
+        "backgroundImage": "./assets/android-icon.png",
+        "monochromeImage": "./assets/android-icon.png",
         "backgroundColor": "#F9A570"
       },
       "package": "com.cgtygrss.delaynt"

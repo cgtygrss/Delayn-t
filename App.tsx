@@ -7,6 +7,7 @@ import { NavigationContainer, NavigationContainerRef } from '@react-navigation/n
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { createStackNavigator } from '@react-navigation/stack';
 import * as Notifications from 'expo-notifications';
+import DelaAvatar from './src/components/dela/DelaAvatar';
 import HomeScreen from './src/screens/HomeScreen';
 import AddGoalScreen from './src/screens/AddGoalScreen';
 import AllGoalsScreen from './src/screens/AllGoalsScreen';
@@ -148,7 +149,10 @@ function LoadingScreen() {
   const { theme } = useTheme();
   return (
     <View style={[styles.loadingContainer, { backgroundColor: theme.background }]}>
-      <Text style={styles.loadingEmoji}>🪄</Text>
+      <View style={styles.loadingAvatarWrap}>
+        <View style={styles.loadingAvatarBg} />
+        <DelaAvatar state="greeting" size={160} />
+      </View>
       <Text style={[styles.loadingText, { color: theme.primary }]}>Delayn't</Text>
       <ActivityIndicator size="large" color={theme.primary} style={{ marginTop: 20 }} />
     </View>
@@ -291,8 +295,9 @@ const styles = StyleSheet.create({
   iconWrap: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
   icon: { fontSize: 22 },
   loadingContainer: { flex: 1, justifyContent: 'center', alignItems: 'center' },
-  loadingEmoji: { fontSize: 80, marginBottom: 16 },
-  loadingText: { fontSize: 32, fontWeight: 'bold' },
+  loadingAvatarWrap: { width: 200, height: 200, alignItems: 'center', justifyContent: 'center', overflow: 'visible' },
+  loadingAvatarBg: { position: 'absolute', width: 190, height: 190, borderRadius: 95, backgroundColor: 'rgba(244,123,100,0.15)' },
+  loadingText: { fontSize: 32, fontWeight: 'bold', marginTop: 8 },
   badge: {
     position: 'absolute',
     top: -2,

@@ -5,53 +5,106 @@
       <stop offset="0.48" stop-color="#F9A570"/>
       <stop offset="1" stop-color="#F47B64"/>
     </linearGradient>
-    <linearGradient id="splashEarth" x1="642" y1="1570" x2="642" y2="2778" gradientUnits="userSpaceOnUse">
-      <stop offset="0" stop-color="#D84E30"/>
-      <stop offset="1" stop-color="#A83420"/>
-    </linearGradient>
-    <radialGradient id="splashSun" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(642 1538) rotate(90) scale(232)">
-      <stop offset="0" stop-color="#FFFFFF"/>
-      <stop offset="0.44" stop-color="#FFF6E2"/>
-      <stop offset="1" stop-color="#FFE090"/>
+    <radialGradient id="faceGrad" cx="45%" cy="40%" r="50%">
+      <stop offset="0" stop-color="#FF9B80"/>
+      <stop offset="0.5" stop-color="#F47B64"/>
+      <stop offset="1" stop-color="#D9604A"/>
     </radialGradient>
-    <radialGradient id="splashHalo" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(642 1516) rotate(90) scale(520)">
-      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.4"/>
-      <stop offset="0.35" stop-color="#FFE8A0" stop-opacity="0.24"/>
-      <stop offset="1" stop-color="#FFA040" stop-opacity="0"/>
+    <radialGradient id="bellyGrad" cx="50%" cy="35%" r="50%">
+      <stop offset="0" stop-color="#FEEBD6"/>
+      <stop offset="0.7" stop-color="#FDD9B5"/>
+      <stop offset="1" stop-color="#F5C8A8"/>
+    </radialGradient>
+    <linearGradient id="earLeftGrad" x1="0" y1="0" x2="0.5" y2="1">
+      <stop offset="0" stop-color="#F98C70"/>
+      <stop offset="1" stop-color="#E05A45"/>
+    </linearGradient>
+    <linearGradient id="earRightGrad" x1="0.5" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#F98C70"/>
+      <stop offset="1" stop-color="#E05A45"/>
+    </linearGradient>
+    <linearGradient id="tailGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#F47B64"/>
+      <stop offset="1" stop-color="#E05A45"/>
+    </linearGradient>
+    <radialGradient id="pupilGrad" cx="55%" cy="40%">
+      <stop offset="0" stop-color="#4A2810"/>
+      <stop offset="1" stop-color="#1A0A02"/>
+    </radialGradient>
+    <radialGradient id="noseGrad" cx="40%" cy="35%">
+      <stop offset="0" stop-color="#3D2215"/>
+      <stop offset="1" stop-color="#1A0A02"/>
+    </radialGradient>
+    <radialGradient id="glowGrad" cx="50%" cy="50%" r="50%">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.35"/>
+      <stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/>
     </radialGradient>
   </defs>
 
+  <!-- Full screen background -->
   <rect width="1284" height="2778" fill="url(#splashSky)"/>
-  <ellipse cx="642" cy="1500" rx="520" ry="420" fill="url(#splashHalo)"/>
 
-  <g transform="translate(642 1538)">
-    <ellipse cx="0" cy="-370" rx="24" ry="70" fill="white" opacity="0.94"/>
-    <ellipse cx="0" cy="-354" rx="22" ry="64" fill="white" opacity="0.86" transform="rotate(-22)"/>
-    <ellipse cx="0" cy="-354" rx="22" ry="64" fill="white" opacity="0.86" transform="rotate(22)"/>
-    <ellipse cx="0" cy="-322" rx="20" ry="56" fill="white" opacity="0.78" transform="rotate(-44)"/>
-    <ellipse cx="0" cy="-322" rx="20" ry="56" fill="white" opacity="0.78" transform="rotate(44)"/>
-    <ellipse cx="0" cy="-286" rx="17" ry="46" fill="white" opacity="0.64" transform="rotate(-64)"/>
-    <ellipse cx="0" cy="-286" rx="17" ry="46" fill="white" opacity="0.64" transform="rotate(64)"/>
-    <ellipse cx="0" cy="-246" rx="14" ry="38" fill="white" opacity="0.5" transform="rotate(-82)"/>
-    <ellipse cx="0" cy="-246" rx="14" ry="38" fill="white" opacity="0.5" transform="rotate(82)"/>
+  <!-- Warm glow behind Dela -->
+  <circle cx="642" cy="1050" r="420" fill="url(#glowGrad)"/>
+
+  <!-- Dela fox - large and centered -->
+  <g transform="translate(242, 680) scale(8)">
+    <!-- Tail -->
+    <ellipse cx="73" cy="78" rx="11" ry="18" fill="url(#tailGrad)" transform="rotate(-30 73 78)"/>
+    <ellipse cx="73" cy="78" rx="6" ry="11" fill="#FFEEDD" transform="rotate(-30 73 78)"/>
+
+    <!-- Left ear -->
+    <path d="M 25 35 L 18 12 L 40 28 Z" fill="url(#earLeftGrad)"/>
+    <path d="M 27 32 L 22 17 L 36 28 Z" fill="#FFB89A"/>
+
+    <!-- Right ear -->
+    <path d="M 75 35 L 82 12 L 60 28 Z" fill="url(#earRightGrad)"/>
+    <path d="M 73 32 L 78 17 L 64 28 Z" fill="#FFB89A"/>
+
+    <!-- Face -->
+    <circle cx="50" cy="55" r="35" fill="url(#faceGrad)"/>
+    <ellipse cx="44" cy="42" rx="14" ry="10" fill="rgba(255,255,255,0.12)"/>
+
+    <!-- Belly -->
+    <ellipse cx="50" cy="68" rx="22" ry="16" fill="url(#bellyGrad)"/>
+    <ellipse cx="50" cy="82" rx="18" ry="6" fill="rgba(0,0,0,0.06)"/>
+
+    <!-- Eye whites -->
+    <circle cx="38" cy="48" r="7" fill="white"/>
+    <circle cx="62" cy="48" r="7" fill="white"/>
+
+    <!-- Pupils -->
+    <circle cx="38" cy="48" r="5" fill="url(#pupilGrad)"/>
+    <circle cx="40.5" cy="45.5" r="2" fill="white"/>
+    <circle cx="62" cy="48" r="5" fill="url(#pupilGrad)"/>
+    <circle cx="64.5" cy="45.5" r="2" fill="white"/>
+
+    <!-- Nose -->
+    <ellipse cx="50" cy="59.5" rx="4.5" ry="3.5" fill="url(#noseGrad)"/>
+    <ellipse cx="48.5" cy="58.5" rx="1.5" ry="1" fill="rgba(255,255,255,0.25)"/>
+
+    <!-- Mouth -->
+    <path d="M 41 64 Q 50 75 59 64" stroke="#2D1B0E" stroke-width="1.8" stroke-linecap="round" fill="none"/>
+
+    <!-- Whiskers -->
+    <path d="M 28 56 L 15 53" stroke="rgba(45,27,14,0.2)" stroke-width="0.7" stroke-linecap="round"/>
+    <path d="M 28 59 L 14 59" stroke="rgba(45,27,14,0.2)" stroke-width="0.7" stroke-linecap="round"/>
+    <path d="M 28 62 L 15 65" stroke="rgba(45,27,14,0.2)" stroke-width="0.7" stroke-linecap="round"/>
+    <path d="M 72 56 L 85 53" stroke="rgba(45,27,14,0.2)" stroke-width="0.7" stroke-linecap="round"/>
+    <path d="M 72 59 L 86 59" stroke="rgba(45,27,14,0.2)" stroke-width="0.7" stroke-linecap="round"/>
+    <path d="M 72 62 L 85 65" stroke="rgba(45,27,14,0.2)" stroke-width="0.7" stroke-linecap="round"/>
+
+    <!-- Cheeks -->
+    <ellipse cx="28" cy="58" rx="7" ry="4.5" fill="rgba(255,130,100,0.4)"/>
+    <ellipse cx="72" cy="58" rx="7" ry="4.5" fill="rgba(255,130,100,0.4)"/>
   </g>
 
-  <circle cx="642" cy="1538" r="232" fill="url(#splashSun)"/>
-  <circle cx="642" cy="1516" r="144" fill="white" opacity="0.16"/>
+  <!-- App name -->
+  <text x="642" y="1520" text-anchor="middle" fill="#FFF7EA" font-family="Avenir Next, Nunito, Trebuchet MS, sans-serif" font-size="144" font-weight="800" letter-spacing="2">Delayn't</text>
 
-  <path d="M0 1530C194 1462 408 1426 642 1426C876 1426 1090 1462 1284 1530V2778H0V1530Z" fill="url(#splashEarth)"/>
-  <path d="M88 1528C250 1475 436 1448 642 1448C848 1448 1034 1475 1196 1528" stroke="white" stroke-width="6" stroke-linecap="round" stroke-opacity="0.32"/>
+  <!-- Tagline -->
+  <text x="642" y="1628" text-anchor="middle" fill="#FFE3BE" font-family="Avenir Next, Nunito, Trebuchet MS, sans-serif" font-size="52" font-weight="700" letter-spacing="6">STOP DELAYING. START LIVING.</text>
 
-  <g transform="translate(642 1528)" stroke="#9C3820" fill="#9C3820" stroke-linecap="round" stroke-linejoin="round">
-    <circle cx="0" cy="-122" r="24"/>
-    <line x1="0" y1="-100" x2="0" y2="-42" stroke-width="24"/>
-    <line x1="-6" y1="-85" x2="-66" y2="-130" stroke-width="20"/>
-    <line x1="6" y1="-85" x2="66" y2="-130" stroke-width="20"/>
-    <line x1="-8" y1="-42" x2="-24" y2="2" stroke-width="21"/>
-    <line x1="8" y1="-42" x2="24" y2="2" stroke-width="21"/>
-  </g>
-
-  <text x="642" y="1820" text-anchor="middle" fill="#FFF7EA" font-family="Avenir Next, Nunito, Trebuchet MS, sans-serif" font-size="144" font-weight="800" letter-spacing="2">Delayn't</text>
-  <text x="642" y="1928" text-anchor="middle" fill="#FFE3BE" font-family="Avenir Next, Nunito, Trebuchet MS, sans-serif" font-size="52" font-weight="700" letter-spacing="6">STOP DELAYING. START LIVING.</text>
-  <text x="642" y="2010" text-anchor="middle" fill="#FFF1DA" font-family="Avenir Next, Nunito, Trebuchet MS, sans-serif" font-size="34" font-weight="500" letter-spacing="0.6">A focused planner that turns intent into motion</text>
+  <!-- Subtitle -->
+  <text x="642" y="1710" text-anchor="middle" fill="#FFF1DA" font-family="Avenir Next, Nunito, Trebuchet MS, sans-serif" font-size="34" font-weight="500" letter-spacing="0.6">Your clever fox coach</text>
 </svg>

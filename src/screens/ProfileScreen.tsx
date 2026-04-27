@@ -131,7 +131,7 @@ const ProfileScreen = () => {
     }
     setNameError('');
     await StorageService.updateProfileName(newName.trim());
-    setProfile({ ...profile, name: newName.trim() });
+    await loadData();
     setShowNameModal(false);
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
   };
@@ -162,7 +162,7 @@ const ProfileScreen = () => {
 
   const handleSelectAvatar = async (emoji: string) => {
     await StorageService.updateProfileAvatar(emoji);
-    setProfile({ ...profile, avatarEmoji: emoji });
+    await loadData();
     setShowAvatarModal(false);
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
   };

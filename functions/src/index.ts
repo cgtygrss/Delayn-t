@@ -1,12 +1,17 @@
 import * as functions from "firebase-functions";
 import * as admin from "firebase-admin";
 import Groq from "groq-sdk";
+import {google} from "googleapis";
 import {defineSecret} from "firebase-functions/params";
 
 admin.initializeApp();
 
 const groqApiKey = defineSecret("GROQ_API_KEY");
 const appleSharedSecret = defineSecret("APPLE_SHARED_SECRET");
+const googlePlayServiceAccountKey = defineSecret(
+  "GOOGLE_PLAY_SERVICE_ACCOUNT_KEY"
+);
+const ANDROID_PACKAGE_NAME = "com.cgtygrss.delaynt";
 const GROQ_MODEL_FAST = "llama-3.1-8b-instant";
 const GROQ_MODEL_SMART = "llama-3.3-70b-versatile";
 
@@ -15,6 +20,10 @@ const QUOTE_CACHE_TTL_MS = 7 * 24 * 60 * 60 * 1000; // 7 days
 const INSPIRE_BATCH_CACHE_TTL_MS = 4 * 60 * 60 * 1000; // 4 hours
 const DISCOVER_CACHE_TTL_MS = 6 * 60 * 60 * 1000; // 6 hours
 const USERS_COLLECTION = "users";
+const PREMIUM_PRODUCT_IDS = new Set([
+  "com.cgtygrss.delaynt.premium.monthly",
+  "com.cgtygrss.delaynt.premium.annual",
+]);
 const CHAT_USAGE_COLLECTION = "ai_chat_daily_usage";
 const FREE_CHAT_DAILY_LIMIT = 10;
 const FREE_CHAT_LIMIT_MESSAGE =
@@ -1395,7 +1404,9 @@ interface ValidatePurchaseData {
 }
 
 export const validatePurchase = functions
-  .runWith({secrets: ["APPLE_SHARED_SECRET"]})
+  .runWith({
+    secrets: ["APPLE_SHARED_SECRET", "GOOGLE_PLAY_SERVICE_ACCOUNT_KEY"],
+  })
   .https.onCall(
     async (
       data: ValidatePurchaseData,
@@ -1414,6 +1425,20 @@ export const validatePurchase = functions
         throw new functions.https.HttpsError(
           "invalid-argument",
           "Missing required fields: receipt, productId, platform."
+        );
+      }
+
+      if (!PREMIUM_PRODUCT_IDS.has(productId)) {
+        throw new functions.https.HttpsError(
+          "invalid-argument",
+          "Unknown premium product id."
+        );
+      }
+
+      if (platform === "android" && !transactionId) {
+        throw new functions.https.HttpsError(
+          "invalid-argument",
+          "Missing Android transaction identifier."
         );
       }
 
@@ -1441,6 +1466,24 @@ export const validatePurchase = functions
           "failed-precondition",
           "Purchase could not be verified with the store."
         );
+      }
+
+      // Prevent Android token/order replay across different user accounts.
+      if (platform === "android" && transactionId) {
+        const existing = await admin
+          .firestore()
+          .collection(USERS_COLLECTION)
+          .where("premiumTransactionId", "==", transactionId)
+          .limit(1)
+          .get();
+
+        const existingDoc = existing.docs[0];
+        if (existingDoc && existingDoc.id !== context.auth.uid) {
+          throw new functions.https.HttpsError(
+            "failed-precondition",
+            "This purchase is already linked to another account."
+          );
+        }
       }
 
       // Write premium status via Admin SDK — only the server can write
@@ -1522,24 +1565,92 @@ async function validateAppleReceipt(
 }
 
 /**
- * Stub for Google Play purchase validation.
- * TODO: replace with real Google Play Developer API call before release.
- * @return {Promise<boolean>} Always true until real validation is added.
+ * Validates a Google Play subscription purchase token via Android Publisher.
+ * @param {string} purchaseToken Google Play purchase token from the client.
+ * @param {string} productId Subscription product ID.
+ * @return {Promise<boolean>} True when subscription is currently active.
  */
 async function validateGooglePurchase(
-  ...args: unknown[]
+  purchaseToken: string,
+  productId: string
 ): Promise<boolean> {
-  void args; // intentionally unused in stub
-  // Real validation requires a Google Cloud service account key.
-  // Set it up before publishing to Google Play:
-  //   1. Create service account with "Android Publisher" role.
-  //   2. firebase functions:secrets:set GOOGLE_PLAY_SERVICE_ACCOUNT_KEY
-  //   3. Add `googleapis` to functions/package.json.
-  //   4. Call purchases.subscriptions.get(packageName, id, token).
-  console.warn(
-    "Google Play validation not implemented — accepted provisionally."
-  );
-  return true;
+  const rawKey = asString(googlePlayServiceAccountKey.value());
+  if (!rawKey) {
+    throw new functions.https.HttpsError(
+      "failed-precondition",
+      "GOOGLE_PLAY_SERVICE_ACCOUNT_KEY secret is not configured."
+    );
+  }
+
+  let serviceAccount: {
+    client_email?: string;
+    private_key?: string;
+  };
+
+  try {
+    const maybeJson = rawKey.trim().startsWith("{") ?
+      rawKey : Buffer.from(rawKey, "base64").toString("utf8");
+    serviceAccount = JSON.parse(maybeJson) as {
+      client_email?: string;
+      private_key?: string;
+    };
+  } catch (error) {
+    console.error("Invalid Google Play service account secret format", error);
+    throw new functions.https.HttpsError(
+      "failed-precondition",
+      "GOOGLE_PLAY_SERVICE_ACCOUNT_KEY is not valid JSON (or base64 JSON)."
+    );
+  }
+
+  const clientEmail = asString(serviceAccount.client_email);
+  const privateKey = asString(serviceAccount.private_key).replace(/\\n/g, "\n");
+
+  if (!clientEmail || !privateKey) {
+    throw new functions.https.HttpsError(
+      "failed-precondition",
+      "Google Play service account is missing client_email/private_key."
+    );
+  }
+
+  const auth = new google.auth.JWT({
+    email: clientEmail,
+    key: privateKey,
+    scopes: ["https://www.googleapis.com/auth/androidpublisher"],
+  });
+
+  const androidPublisher = google.androidpublisher({version: "v3", auth});
+
+  try {
+    const response = await androidPublisher.purchases.subscriptions.get({
+      packageName: ANDROID_PACKAGE_NAME,
+      subscriptionId: productId,
+      token: purchaseToken,
+    });
+
+    const expiryMs = parseInt(response.data.expiryTimeMillis || "0", 10);
+
+    if (!expiryMs) {
+      console.warn("Google Play validation: missing expiryTimeMillis", {
+        productId,
+      });
+      return false;
+    }
+
+    return expiryMs > Date.now();
+  } catch (error) {
+    const errorStatus =
+      error && typeof error === "object" && "code" in error ?
+        (error as {code?: unknown}).code : undefined;
+    const errorMessage =
+      error instanceof Error ? error.message : "Unknown Google API error";
+    console.error("Google Play receipt validation failed", {
+      productId,
+      packageName: ANDROID_PACKAGE_NAME,
+      errorStatus,
+      errorMessage,
+    });
+    return false;
+  }
 }
 
 // =============================================

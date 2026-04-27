@@ -27,9 +27,7 @@ export default function ChatBubble({ text, isUser, delay = 0 }: ChatBubbleProps)
 
   return (
     <Animated.View entering={entering} style={[styles.container, styles.delaContainer]}>
-      <View style={styles.avatar}>
-        <Text style={styles.avatarEmoji}>🦊</Text>
-      </View>
+      <View style={styles.dot} />
       <View style={[styles.bubble, styles.delaBubble]}>
         <Text style={[styles.text, styles.delaText]}>{text}</Text>
       </View>
@@ -47,9 +45,7 @@ export function TypingIndicator({ delay = 0 }: TypingIndicatorProps) {
       entering={FadeInDown.delay(delay).springify()}
       style={[styles.container, styles.delaContainer]}
     >
-      <View style={styles.avatar}>
-        <Text style={styles.avatarEmoji}>🦊</Text>
-      </View>
+      <View style={styles.dot} />
       <View style={[styles.bubble, styles.delaBubble]}>
         <Text style={styles.typingDots}>...</Text>
       </View>
@@ -62,6 +58,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     marginBottom: 8,
     paddingHorizontal: 16,
+    alignItems: 'flex-end',
   },
   delaContainer: {
     justifyContent: 'flex-start',
@@ -69,18 +66,13 @@ const styles = StyleSheet.create({
   userContainer: {
     justifyContent: 'flex-end',
   },
-  avatar: {
-    width: 28,
-    height: 28,
-    borderRadius: 14,
+  dot: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
     backgroundColor: '#F47B64',
-    alignItems: 'center',
-    justifyContent: 'center',
     marginRight: 8,
-    alignSelf: 'flex-end',
-  },
-  avatarEmoji: {
-    fontSize: 14,
+    marginBottom: 14,
   },
   bubble: {
     maxWidth: SCREEN_WIDTH * 0.7,

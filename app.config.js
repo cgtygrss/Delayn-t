@@ -24,7 +24,7 @@ export default {
       supportsTablet: true,
       icon: "./assets/icon-ios.png",
       bundleIdentifier: "com.cgtygrss.delaynt",
-      buildNumber: "1",
+      buildNumber: "10",
       infoPlist: {
         UIBackgroundModes: ["fetch", "remote-notification"],
         ITSAppUsesNonExemptEncryption: false

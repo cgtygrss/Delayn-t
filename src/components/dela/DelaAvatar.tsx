@@ -506,10 +506,10 @@ const DelaAvatar: React.FC<DelaAvatarProps> = ({ state = 'idle', size = 120 }) =
               <Stop offset="0.5" stopColor="#F47B64" />
               <Stop offset="1" stopColor="#D9604A" />
             </RadialGradient>
-            <RadialGradient id="bellyGrad" cx="50%" cy="35%" rx="25" ry="22">
-              <Stop offset="0" stopColor="#FFF5EC" />
-              <Stop offset="0.7" stopColor="#FFEEDD" />
-              <Stop offset="1" stopColor="#F5DCC8" />
+            <RadialGradient id="bellyGrad" cx="50%" cy="35%" rx="22" ry="16">
+              <Stop offset="0" stopColor="#FEEBD6" />
+              <Stop offset="0.7" stopColor="#FDD9B5" />
+              <Stop offset="1" stopColor="#F5C8A8" />
             </RadialGradient>
           </Defs>
 
@@ -520,7 +520,7 @@ const DelaAvatar: React.FC<DelaAvatarProps> = ({ state = 'idle', size = 120 }) =
           <Ellipse cx={44} cy={42} rx={14} ry={10} fill="rgba(255,255,255,0.12)" />
 
           {/* Belly with gradient */}
-          <Ellipse cx={50} cy={65} rx={25} ry={22} fill="url(#bellyGrad)" />
+          <Ellipse cx={50} cy={68} rx={22} ry={16} fill="url(#bellyGrad)" />
 
           {/* Subtle chin shadow */}
           <Ellipse cx={50} cy={82} rx={18} ry={6} fill="rgba(0,0,0,0.06)" />
@@ -608,6 +608,7 @@ const styles = StyleSheet.create({
     position: 'relative',
     alignItems: 'center',
     justifyContent: 'center',
+    overflow: 'visible',
   },
   glowCircle: {
     position: 'absolute',

@@ -23,6 +23,7 @@ import { StatusBar } from 'expo-status-bar';
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import Animated, { FadeInDown } from 'react-native-reanimated';
+import DelaAvatar from '../components/dela/DelaAvatar';
 import { useTheme } from '../context/ThemeContext';
 import { usePremium } from '../context/PremiumContext';
 import { chatWithAI, isAIAvailable, ChatGoalSuggestion, ChatHistoryMessage, DetailedPlan, PlanTask, getDailyUsage, incrementDailyUsage, FREE_DAILY_LIMIT } from '../services/aiService';
@@ -200,8 +201,9 @@ const AIAssistantScreen = ({ navigation }: { navigation?: any }) => {
 
   useEffect(() => {
     const loadWelcome = async () => {
+      const profile = await StorageService.getProfile();
       const onboardingProfile = await StorageService.getOnboardingProfile();
-      const name = onboardingProfile?.displayName;
+      const name = profile?.name || onboardingProfile?.displayName;
       const welcomeMsg: ChatMessage = {
         id: 'welcome',
         text: aiAvailable
@@ -353,8 +355,13 @@ const AIAssistantScreen = ({ navigation }: { navigation?: any }) => {
           <Ionicons name="arrow-back" size={24} color="#FFF" />
         </TouchableOpacity>
         <View style={styles.headerCenter}>
-          <Text style={styles.headerTitle}>🦊 Dela</Text>
-          <Text style={styles.headerSubtitle}>Your clever fox coach</Text>
+          <View style={styles.headerAvatarRow}>
+            <DelaAvatar state="greeting" size={36} />
+            <View>
+              <Text style={styles.headerTitle}>Dela</Text>
+              <Text style={styles.headerSubtitle}>Your clever fox coach</Text>
+            </View>
+          </View>
         </View>
         <View style={{ width: 24 }} />
       </LinearGradient>
@@ -385,7 +392,7 @@ const AIAssistantScreen = ({ navigation }: { navigation?: any }) => {
                 ]}
               >
                 {!msg.isUser && (
-                  <Text style={styles.aiAvatar}>🦊</Text>
+                  <View style={styles.aiDot} />
                 )}
                 <Text style={[
                   msg.isUser ? styles.userMessageText : styles.aiMessageText,
@@ -426,7 +433,7 @@ const AIAssistantScreen = ({ navigation }: { navigation?: any }) => {
 
           {isTyping && (
             <View style={[styles.messageBubble, styles.aiBubble, { backgroundColor: theme.card }]}>
-              <Text style={styles.aiAvatar}>🦊</Text>
+              <View style={styles.aiDot} />
               <ActivityIndicator size="small" color={theme.primary} />
               <Text style={[styles.typingText, { color: theme.textSecondary }]}>Thinking...</Text>
             </View>
@@ -559,7 +566,8 @@ const styles = StyleSheet.create({
     alignItems: 'flex-start',
     gap: 8,
   },
-  aiAvatar: { fontSize: 20, marginTop: 2 },
+  aiDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: '#F47B64', marginRight: 6, alignSelf: 'center' },
+  headerAvatarRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   userMessageText: { fontSize: 15, lineHeight: 22 },
   aiMessageText: { fontSize: 15, lineHeight: 22, flex: 1, flexShrink: 1 },
   typingText: { fontSize: 14, marginLeft: 8 },
