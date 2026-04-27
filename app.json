@@ -9,7 +9,7 @@
     "splash": {
       "image": "./assets/splash.png",
       "resizeMode": "contain",
-      "backgroundColor": "#F9A570"
+      "backgroundColor": "#101214"
     },
     "assetBundlePatterns": [
       "**/*"
@@ -31,7 +31,7 @@
         "foregroundImage": "./assets/android-icon.png",
         "backgroundImage": "./assets/android-icon.png",
         "monochromeImage": "./assets/android-icon.png",
-        "backgroundColor": "#F9A570"
+        "backgroundColor": "#101214"
       },
       "package": "com.cgtygrss.delaynt"
     },

@@ -13,7 +13,7 @@ export default {
     splash: {
       image: "./assets/splash.png",
       resizeMode: "contain",
-      backgroundColor: "#0F0F0F"
+      backgroundColor: "#101214"
     },
     updates: {
       url: "https://u.expo.dev/f3b77929-f21f-47ee-891c-6a586c70044d"
@@ -22,7 +22,7 @@ export default {
     assetBundlePatterns: ["**/*"],
     ios: {
       supportsTablet: true,
-      icon: "./assets/icon-ios.png",
+      icon: "./assets/app-icon.icon",
       bundleIdentifier: "com.cgtygrss.delaynt",
       buildNumber: "10",
       infoPlist: {
@@ -32,8 +32,10 @@ export default {
     },
     android: {
       adaptiveIcon: {
-        foregroundImage: "./assets/adaptive-icon.png",
-        backgroundColor: "#0F0F0F"
+        foregroundImage: "./assets/android-icon.png",
+        backgroundImage: "./assets/android-icon.png",
+        monochromeImage: "./assets/android-icon.png",
+        backgroundColor: "#101214"
       },
       package: "com.cgtygrss.delaynt"
     },

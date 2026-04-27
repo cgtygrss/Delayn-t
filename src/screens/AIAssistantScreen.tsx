@@ -42,12 +42,12 @@ interface ChatMessage {
 }
 
 const QUICK_PROMPTS = [
-  { emoji: '🎯', text: 'Suggest a goal for me' },
-  { emoji: '✈️', text: 'Plan a trip to Japan' },
-  { emoji: '💪', text: 'Create a workout plan' },
-  { emoji: '📚', text: 'Plan to learn programming' },
-  { emoji: '💰', text: 'Help me build a savings plan' },
-  { emoji: '🪄', text: 'Plan to start a side hustle' },
+  { text: 'Suggest a meaningful goal' },
+  { text: 'Build a realistic travel plan' },
+  { text: 'Create a practical workout routine' },
+  { text: 'Map a learning roadmap for coding' },
+  { text: 'Help me structure a savings plan' },
+  { text: 'Plan a small side business launch' },
 ];
 
 const GOAL_INTENT_KEYWORDS = [
@@ -208,9 +208,9 @@ const AIAssistantScreen = ({ navigation }: { navigation?: any }) => {
         id: 'welcome',
         text: aiAvailable
           ? name
-            ? `Hey ${name}! 🦊 Ready to chase some goals today? I remember everything about you — let's make progress!`
-            : "Hey there! 🦊 I'm Dela, your clever fox coach. What would you like to work on today?"
-          : "🦊 I'm having a fox nap moment — AI is temporarily unavailable. Check your internet connection and try again!",
+            ? `Hi ${name}. Ready to focus on one meaningful goal today? Let's make measurable progress.`
+            : "Hi. I'm Dela, your goal coach. What would you like to work on today?"
+          : "AI assistant is temporarily unavailable. Check your connection and try again.",
         isUser: false,
         timestamp: new Date(),
       };
@@ -317,7 +317,7 @@ const AIAssistantScreen = ({ navigation }: { navigation?: any }) => {
       // Add confirmation message
       const confirmMsg: ChatMessage = {
         id: `confirm_${Date.now()}`,
-        text: `✅ Great! I've added "${suggestion.title}" to your goals with ${suggestion.subtasks.length} milestones. You're one step closer to making it happen! 🪄`,
+        text: `Done. I added "${suggestion.title}" with ${suggestion.subtasks.length} milestones. You're one step closer to completion.`,
         isUser: false,
         timestamp: new Date(),
       };
@@ -350,16 +350,16 @@ const AIAssistantScreen = ({ navigation }: { navigation?: any }) => {
       <StatusBar style={isDark ? "light" : "dark"} />
 
       {/* Header */}
-      <LinearGradient colors={['#F47B64', '#F0A53A']} style={styles.header}>
+      <LinearGradient colors={['#232A34', '#161B23']} style={styles.header}>
         <TouchableOpacity style={styles.backButton} onPress={() => navigation?.goBack()}>
           <Ionicons name="arrow-back" size={24} color="#FFF" />
         </TouchableOpacity>
         <View style={styles.headerCenter}>
           <View style={styles.headerAvatarRow}>
-            <DelaAvatar state="greeting" size={36} />
+            <DelaAvatar state="greeting" size={32} />
             <View>
-              <Text style={styles.headerTitle}>Dela</Text>
-              <Text style={styles.headerSubtitle}>Your clever fox coach</Text>
+              <Text style={styles.headerTitle}>AI Coach</Text>
+              <Text style={styles.headerSubtitle}>Clear plans. Real progress.</Text>
             </View>
           </View>
         </View>
@@ -454,7 +454,6 @@ const AIAssistantScreen = ({ navigation }: { navigation?: any }) => {
                     disabled={isTyping || dailyLimitReached}
                     activeOpacity={0.7}
                   >
-                    <Text style={styles.quickPromptEmoji}>{prompt.emoji}</Text>
                     <Text style={[styles.quickPromptText, { color: theme.text }]}>{prompt.text}</Text>
                   </TouchableOpacity>
                 ))}
@@ -544,29 +543,29 @@ const styles = StyleSheet.create({
   },
   backButton: { padding: 4 },
   headerCenter: { alignItems: 'center' },
-  headerTitle: { fontSize: 18, fontWeight: 'bold', color: '#FFFFFF' },
-  headerSubtitle: { fontSize: 11, color: 'rgba(255,255,255,0.7)', marginTop: 2 },
+  headerTitle: { fontSize: 17, fontWeight: '700', color: '#FFFFFF' },
+  headerSubtitle: { fontSize: 11, color: 'rgba(255,255,255,0.75)', marginTop: 2 },
   chatContainer: { flex: 1 },
   messagesContainer: { flex: 1 },
   messagesContent: { padding: 16, paddingBottom: 8 },
   messageBubble: {
     maxWidth: width * 0.8,
     padding: 14,
-    borderRadius: 20,
+    borderRadius: 14,
     marginBottom: 10,
   },
   userBubble: {
     alignSelf: 'flex-end',
-    borderBottomRightRadius: 4,
+    borderBottomRightRadius: 6,
   },
   aiBubble: {
     alignSelf: 'flex-start',
-    borderBottomLeftRadius: 4,
+    borderBottomLeftRadius: 6,
     flexDirection: 'row',
     alignItems: 'flex-start',
     gap: 8,
   },
-  aiDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: '#F47B64', marginRight: 6, alignSelf: 'center' },
+  aiDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: '#6B7280', marginRight: 6, alignSelf: 'center' },
   headerAvatarRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   userMessageText: { fontSize: 15, lineHeight: 22 },
   aiMessageText: { fontSize: 15, lineHeight: 22, flex: 1, flexShrink: 1 },
@@ -579,11 +578,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingHorizontal: 14,
     paddingVertical: 10,
-    borderRadius: 20,
+    borderRadius: 12,
     borderWidth: 1,
-    gap: 6,
+    gap: 4,
   },
-  quickPromptEmoji: { fontSize: 16 },
   quickPromptText: { fontSize: 13, fontWeight: '500' },
   upgradeBanner: {
     flexDirection: 'row',
