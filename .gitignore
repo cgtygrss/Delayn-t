@@ -1,57 +1,7 @@
-# Dependencies
+# ─── Dependencies ────────────────────────────────────────────────────────────
 node_modules/
 
-# Expo
-.expo/
-dist/
-web-build/
-
-# Native builds
-*.orig.*
-*.jks
-*.p8
-*.p12
-*.key
-*.mobileprovision
-
-# React Native / Expo native generated files
-android/.gradle/
-android/local.properties
-android/**/build/
-android/build*/
-
-ios/Pods/
-ios/Pods*/
-ios/build/
-ios/build*/
-ios/DerivedData/
-ios/.xcode.env*.local
-ios/*.xcodeproj/xcuserdata/
-ios/*.xcworkspace/xcuserdata/
-
-# Metro
-.metro-health-check*
-
-# Debug
-npm-debug.*
-yarn-debug.*
-yarn-error.*
-firebase-debug.log
-firebase-debug.*.log
-**/firebase-debug.log
-
-# Firebase Functions compiled output
-functions/lib/
-
-# MCP server artifacts
-mcp/firebase-server/debug.log
-mcp/firebase-server/node_modules/
-
-# macOS
-.DS_Store
-*.pem
-
-# Local env files - CRITICAL: Never commit secrets
+# ─── Environment & Secrets ───────────────────────────────────────────────────
 .env
 .env.*
 .env.local
@@ -66,12 +16,61 @@ service-account*.json
 google-services.json
 GoogleService-Info.plist
 
-# TypeScript
+# Native signing credentials
+*.jks
+*.p8
+*.p12
+*.key
+*.mobileprovision
+*.pem
+
+# ─── Expo ────────────────────────────────────────────────────────────────────
+.expo/
+dist/
+web-build/
+
+# ─── Android ─────────────────────────────────────────────────────────────────
+android/.gradle/
+android/local.properties
+android/**/build/
+android/build*/
+
+# ─── iOS ─────────────────────────────────────────────────────────────────────
+ios/Pods/
+ios/Pods*/
+ios/build/
+ios/build*/
+ios/DerivedData/
+ios/.xcode.env*.local
+ios/*.xcodeproj/xcuserdata/
+ios/*.xcworkspace/xcuserdata/
+
+# ─── Metro ───────────────────────────────────────────────────────────────────
+.metro-health-check*
+
+# ─── Firebase ────────────────────────────────────────────────────────────────
+firebase-debug.log
+firebase-debug.*.log
+**/firebase-debug.log
+functions/lib/
+
+# ─── MCP ─────────────────────────────────────────────────────────────────────
+mcp/firebase-server/debug.log
+mcp/firebase-server/node_modules/
+
+# ─── TypeScript ──────────────────────────────────────────────────────────────
 *.tsbuildinfo
 
-# IDE
+# ─── Testing ─────────────────────────────────────────────────────────────────
+coverage/
+
+# ─── Debug Logs ──────────────────────────────────────────────────────────────
+npm-debug.*
+yarn-debug.*
+yarn-error.*
+
+# ─── Misc ────────────────────────────────────────────────────────────────────
+*.orig.*
+.DS_Store
 .idea/
 .vscode/
-
-# Testing
-coverage/
