@@ -1,12 +1,8 @@
-<img src="docs/portfolio-cover.webp" alt="Concept illustration for Delaynt" width="180" align="right" />
-
 # Delaynt
 
 Turn postponed plans into daily progress with goals, reminders and a clearer view of what you want to accomplish.
 
 **React Native · Expo · TypeScript · Firebase**
-
-<br clear="all" />
 
 ## Experience
 
